@@ -31,7 +31,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, UU
     Page<PurchaseOrder> findAllByTenantIdAndStatusOrderByCreatedAtDesc(
             UUID tenantId, PurchaseOrder.Status status, Pageable pageable);
 
-    boolean existsByRequestId(UUID requestId);
+    boolean existsByRequestIdAndStatusNot(UUID requestId, PurchaseOrder.Status status);
 
     boolean existsByTenantIdAndSupplierId(UUID tenantId, UUID supplierId);
 

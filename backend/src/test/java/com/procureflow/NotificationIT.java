@@ -55,13 +55,14 @@ class NotificationIT extends AbstractIntegrationTest {
     @Test
     void approveAndRejectNotifyRequester() {
         Fixture admin = provision(uniqueSlug("acme"));
-        UUID approved = submitted(admin.token(), "Laptops");
-        UUID rejected = submitted(admin.token(), "Monitors");
+        String requester = memberToken(admin.token());
+        UUID approved = submitted(requester, "Laptops");
+        UUID rejected = submitted(requester, "Monitors");
 
         decide(admin.token(), approved, "APPROVED");
         decide(admin.token(), rejected, "REJECTED", "Over budget");
 
-        List<Map<String, Object>> inbox = inbox(admin.token());
+        List<Map<String, Object>> inbox = inbox(requester);
         assertEquals(4, inbox.size());
         assertEquals("REQUEST_REJECTED", inbox.get(0).get("type"));
         assertTrue(inbox.get(0).get("body").toString().contains("Over budget"));
@@ -115,12 +116,13 @@ class NotificationIT extends AbstractIntegrationTest {
     @Test
     void failedApprovalNotifiesNothingNew() {
         Fixture admin = provision(uniqueSlug("acme"));
+        String requester = memberToken(admin.token());
         createBudget(admin.token(), 100000L);
-        UUID request = submitted(admin.token(), "Laptops");
+        UUID request = submitted(requester, "Laptops");
 
         assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
 
-        List<Map<String, Object>> rows = inbox(admin.token());
+        List<Map<String, Object>> rows = inbox(requester);
         assertEquals(1, rows.size());
         assertEquals("REQUEST_SUBMITTED", rows.get(0).get("type"));
     }

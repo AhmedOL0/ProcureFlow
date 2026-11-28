@@ -71,7 +71,10 @@ class MetricsIT extends AbstractIntegrationTest {
         return new Fixture(slug, response.getBody().accessToken());
     }
 
-    private UUID submitted(String token) {
+    private UUID submitted(String adminToken) {
+        // Requester and approver are different users: the admin approves,
+        // a MEMBER raises the request.
+        String requester = memberToken(adminToken);
         ResponseEntity<Map> created = rest.exchange(
                 "/api/v1/purchase-requests",
                 HttpMethod.POST,
@@ -82,14 +85,14 @@ class MetricsIT extends AbstractIntegrationTest {
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
-                        withIdempotency(token)),
+                        withIdempotency(requester)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class).getStatusCode());
         return id;
     }
 

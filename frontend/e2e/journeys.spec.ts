@@ -516,6 +516,9 @@ test.describe('critical journeys', () => {
         match: '/purchase-requests/r-1/submit',
         handle: () => {
           requests[0]['status'] = 'SUBMITTED';
+          // Four-eyes: a different user raised the request, so the signed-in
+          // admin is allowed to approve it.
+          requests[0]['requesterId'] = 'u-member';
           return { status: 200, body: requests[0] };
         },
       },

@@ -138,7 +138,12 @@ public class PurchaseRequestService {
 
     @Transactional
     public PurchaseRequest cancel(String tenantSlug, UUID id, UUID callerId, boolean admin) {
-        PurchaseRequest request = scoped(tenantSlug, id);
+        // Lock the request: approval locks the same row before flipping it to
+        // APPROVED and reserving budget. Reading without the lock let a
+        // concurrent cancel overwrite an approval and skip the release.
+        PurchaseRequest request = requests
+                .lockByIdAndTenantSlug(id, tenantSlug)
+                .orElseThrow(() -> ApiException.notFound("REQUEST_NOT_FOUND", "Purchase request not found"));
         if (request.getStatus() != PurchaseRequest.Status.DRAFT
                 && request.getStatus() != PurchaseRequest.Status.SUBMITTED
                 && request.getStatus() != PurchaseRequest.Status.APPROVED) {

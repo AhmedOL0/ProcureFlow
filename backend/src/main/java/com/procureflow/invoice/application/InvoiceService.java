@@ -14,6 +14,7 @@ import com.procureflow.audit.application.AuditTrailLogged;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -80,35 +81,47 @@ public class InvoiceService {
         }
         Map<UUID, InvoiceOrderPort.Line> orderLines = order.lines().stream()
                 .collect(Collectors.toMap(InvoiceOrderPort.Line::id, Function.identity()));
+        // Aggregate duplicate lines for the same order item before validating:
+        // a client may send the same item twice, and the ordered quantity must
+        // be checked against the sum, not each fragment. Insertion order is
+        // preserved so the invoice line order mirrors the request.
+        Map<UUID, Long> requested = new LinkedHashMap<>();
+        for (LineInput input : inputs) {
+            if (input.quantity() < 1) {
+                throw ApiException.badRequest("INVALID_QTY", "Invoiced quantity must be positive");
+            }
+            requested.merge(input.orderItemId(), (long) input.quantity(), InvoiceService::addQuantity);
+        }
         // One grouped sum for all input lines, not one query per line: same
         // snapshot (same locked transaction), identical over-invoice math.
         Map<UUID, Long> invoiced = new HashMap<>();
         for (Object[] row : lines.sumQuantityByTenantAndOrderItems(
-                tenantId, inputs.stream().map(LineInput::orderItemId).toList())) {
+                tenantId, requested.keySet().stream().toList())) {
             invoiced.put((UUID) row[0], (Long) row[1]);
         }
         long total = 0;
-        for (LineInput input : inputs) {
-            InvoiceOrderPort.Line orderLine = orderLines.get(input.orderItemId());
+        for (Map.Entry<UUID, Long> entry : requested.entrySet()) {
+            InvoiceOrderPort.Line orderLine = orderLines.get(entry.getKey());
             if (orderLine == null) {
                 throw ApiException.notFound("ORDER_ITEM_NOT_FOUND", "Order line not found on this order");
             }
-            if (input.quantity() < 1) {
-                throw ApiException.badRequest("INVALID_QTY", "Invoiced quantity must be positive");
-            }
-            long already = invoiced.getOrDefault(input.orderItemId(), 0L);
-            if (already + input.quantity() > orderLine.quantity()) {
+            long quantity = entry.getValue();
+            long already = invoiced.getOrDefault(entry.getKey(), 0L);
+            if (already + quantity > orderLine.quantity()) {
                 throw ApiException.conflict("OVER_INVOICED", "Cannot invoice more than ordered");
             }
-            total += (long) input.quantity() * orderLine.unitPriceMinor();
+            total = addTotal(total, lineTotal(quantity, orderLine.unitPriceMinor()));
         }
         try {
             Invoice invoice = new Invoice(tenantId, orderId, number.trim(), total, order.currency());
             invoices.saveAndFlush(invoice);
-            for (LineInput input : inputs) {
-                InvoiceOrderPort.Line orderLine = orderLines.get(input.orderItemId());
+            for (Map.Entry<UUID, Long> entry : requested.entrySet()) {
+                InvoiceOrderPort.Line orderLine = orderLines.get(entry.getKey());
                 lines.save(new InvoiceLine(
-                        invoice, input.orderItemId(), input.quantity(), orderLine.unitPriceMinor(),
+                        invoice,
+                        entry.getKey(),
+                        Math.toIntExact(entry.getValue()),
+                        orderLine.unitPriceMinor(),
                         orderLine.currency()));
             }
             events.publishEvent(AuditTrailLogged.now(
@@ -188,6 +201,30 @@ public class InvoiceService {
         return invoices
                 .findByIdAndTenantId(id, tenants.requireTenantId(tenantSlug))
                 .orElseThrow(() -> ApiException.notFound("INVOICE_NOT_FOUND", "Invoice not found"));
+    }
+
+    private static long addQuantity(long left, long right) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException e) {
+            throw ApiException.badRequest("INVALID_QTY", "Invoiced quantity is too large");
+        }
+    }
+
+    private static long lineTotal(long quantity, long unitPriceMinor) {
+        try {
+            return Math.multiplyExact(quantity, unitPriceMinor);
+        } catch (ArithmeticException e) {
+            throw ApiException.badRequest("AMOUNT_OVERFLOW", "Invoice total is too large");
+        }
+    }
+
+    private static long addTotal(long left, long right) {
+        try {
+            return Math.addExact(left, right);
+        } catch (ArithmeticException e) {
+            throw ApiException.badRequest("AMOUNT_OVERFLOW", "Invoice total is too large");
+        }
     }
 
     public record LineInput(UUID orderItemId, int quantity) {

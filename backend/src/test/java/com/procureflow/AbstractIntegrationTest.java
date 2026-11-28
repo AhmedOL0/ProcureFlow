@@ -6,9 +6,19 @@ import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import com.procureflow.identity.api.AuthResponse;
+import com.procureflow.identity.api.UserResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Shared integration-test bootstrap: random web port, test profile, HTTP
@@ -58,5 +68,38 @@ public abstract class AbstractIntegrationTest {
 
     protected <T> ResponseEntity<T> get(String url, String accessToken, Class<T> type) {
         return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(bearer(accessToken)), type);
+    }
+
+    /**
+     * Creates a MEMBER in the admin's tenant through the admin API and
+     * returns that member's access token. Tests that need a requester
+     * distinct from the approver (the four-eyes rule) use this instead of
+     * making the admin approve their own request.
+     */
+    protected String memberToken(String adminAccessToken) {
+        String email = "member-" + UUID.randomUUID().toString().substring(0, 8) + "@audit.test";
+        ResponseEntity<UserResponse> created = rest.exchange(
+                "/api/v1/users",
+                HttpMethod.POST,
+                new HttpEntity<>(
+                        Map.of(
+                                "email", email,
+                                "password", "correct-horse-123",
+                                "roleNames", List.of("MEMBER")),
+                        bearer(adminAccessToken)),
+                UserResponse.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        assertNotNull(created.getBody());
+        String tenantSlug = created.getBody().tenantSlug();
+        assertNotNull(tenantSlug);
+
+        ResponseEntity<AuthResponse> login = rest.postForEntity(
+                "/api/v1/auth/login",
+                Map.of("email", email, "password", "correct-horse-123", "tenantSlug", tenantSlug),
+                AuthResponse.class);
+        assertEquals(HttpStatus.OK, login.getStatusCode());
+        assertNotNull(login.getBody());
+        assertNotNull(login.getBody().accessToken());
+        return login.getBody().accessToken();
     }
 }

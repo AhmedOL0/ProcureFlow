@@ -78,6 +78,20 @@ class ApprovalIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void requesterCannotApproveOwnRequest() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID own = createRequest(admin.token(), "Own laptops");
+        assertEquals(
+                HttpStatus.OK,
+                post("/api/v1/purchase-requests/" + own + "/submit", admin.token(), Map.of(), Map.class)
+                        .getStatusCode());
+
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                decide(admin.token(), own, "APPROVED", null).getStatusCode());
+    }
+
+    @Test
     void approverRejectsWithComment() {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID request = submitted(admin);
@@ -424,9 +438,14 @@ class ApprovalIT extends AbstractIntegrationTest {
     }
 
     private UUID submitted(Fixture admin) {
-        UUID id = createRequest(admin.token(), "Laptops");
+        // The requester is a different user from the approver: approvals are
+        // four-eyes, so the admin fixture cannot raise and decide the same
+        // request. Tests that need the admin as requester call createRequest
+        // and submit directly.
+        String requester = memberToken(admin.token());
+        UUID id = createRequest(requester, "Laptops");
         ResponseEntity<Map> submitted = post(
-                "/api/v1/purchase-requests/" + id + "/submit", admin.token(), Map.of(), Map.class);
+                "/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         return id;
     }

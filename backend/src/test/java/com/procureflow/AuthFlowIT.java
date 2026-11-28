@@ -9,6 +9,13 @@ import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -254,6 +261,34 @@ class AuthFlowIT extends AbstractIntegrationTest {
                 Map.of("email", "ada@" + slug + ".test", "password", "correct-horse-123"),
                 AuthResponse.class);
         assertEquals(HttpStatus.OK, relogin.getStatusCode());
+    }
+
+    @Test
+    void concurrentRefreshOfSameTokenYieldsOneNewChain() throws Exception {
+        String slug = uniqueSlug("acme");
+        AuthResponse auth = register(slug, "ada@" + slug + ".test");
+        CountDownLatch gate = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<ResponseEntity<String>> attempt = () -> {
+                gate.await(30, TimeUnit.SECONDS);
+                return rest.postForEntity(
+                        "/api/v1/auth/refresh",
+                        Map.of("refreshToken", auth.refreshToken()),
+                        String.class);
+            };
+            Future<ResponseEntity<String>> first = pool.submit(attempt);
+            Future<ResponseEntity<String>> second = pool.submit(attempt);
+            gate.countDown();
+
+            var statusA = first.get(60, TimeUnit.SECONDS).getStatusCode();
+            var statusB = second.get(60, TimeUnit.SECONDS).getStatusCode();
+            assertTrue(
+                    (statusA == HttpStatus.OK && statusB == HttpStatus.UNAUTHORIZED)
+                            || (statusA == HttpStatus.UNAUTHORIZED && statusB == HttpStatus.OK));
+        } finally {
+            pool.shutdownNow();
+        }
     }
 
     @Test

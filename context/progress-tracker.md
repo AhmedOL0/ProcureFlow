@@ -4,25 +4,32 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Dependency security gate (fix/npm-audit-high, this change).** Close
-the `npm-audit` job that has failed on schedule since 2026-11-02:
-Angular 21.2.26 to 21.2.30 and Vitest 4.1.12 clear the MCP SDK,
-body-parser and mocker advisories; pinned overrides move
-`@angular/build`'s vite 7.3.7 to 7.3.8 and undici 7.30.1 to 7.30.2. The
-CI gate now audits **runtime** dependencies only (`--omit=dev`): the
-frontend image is multi-stage, so dev tooling never reaches nginx. The
-full dev audit stays visible as a non-blocking step while picomatch has
-no patched release (GHSA-fc5q-39xc-vjpf, all 16 remaining highs trace
-to it). Also fixed the settings axe test's ambiguous `getByText`, which
-matched the admin note under load. Follow-up: first-party actions moved
-off Node 20 (checkout v7, setup-node v7, setup-java v6 with
-`problem-matcher: true` kept on, upload-artifact v7), the dev audit now
-reports without leaving a failing annotation, the deprecated Mongo
-`ensureIndex` (since 4.5) became `createIndex`, and Node 24 now matches
-across the frontend production image (`node:24-alpine`), root `.nvmrc`
-and `engines` (Docker build unverified locally, Docker Desktop down).
-Gates: `npm ci` 0, build 0, 73 Vitest, 80 passed + 4 flaky on retry
-(CI mode), runtime audit 0.
+**Full-audit P0 hardening (fix/audit-p0, this change).** Close the money
+and authorization defects from the 2026-11-28 audit. Invoice lines are
+aggregated per order item before the over-invoice check, so duplicate
+fragments can no longer overstate a total. The requester can never
+decide their own request: hard four-eyes rule in `ApprovalService`,
+regression test, and the UI no longer offers Approve/Reject to the
+requester. `cancel` locks the request row and releases a reservation
+won by a concurrent approval. Cancelling a sent order reopens its
+request to APPROVED, and a partial unique index on the active order
+lets a replacement be created while cancelled rows stay for the audit
+trail. Refresh rotation locks the token row, so a concurrent replay
+answers TOKEN_REUSED instead of minting a parallel chain. Migration V20
+replaces the one-order-per-request constraint with the active-order
+partial index. Gates: 75 unit/ArchUnit + 203 integration tests (full
+`mvnw verify`, coverage floors met), 73 Vitest, 84 Playwright runs
+(Chromium + Firefox), plus the new duplicate-line, self-approval,
+cancel-vs-approve, replacement-order and concurrent-refresh tests.
+
+## Completed
+
+### Dependency security and CI (merged PRs #42-#45)
+- Runtime-only npm audit gate; Angular 21.2.30 and Vitest 4.1.12 with
+  pinned vite/undici overrides; first-party actions off Node 20; Node
+  24 in the frontend image; dev-audit report-only; Mongo `createIndex`;
+  settings axe test disambiguated.
+
 
 ## Completed
 

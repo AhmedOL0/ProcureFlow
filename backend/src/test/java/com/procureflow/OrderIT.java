@@ -1,6 +1,7 @@
 package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -146,6 +147,39 @@ class OrderIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void cancellingSentOrderReopensRequestForReplacement() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID request = approved(admin.token());
+        UUID first = ordered(admin.token(), supplier, request);
+
+        assertEquals("CANCELLED", transition(admin.token(), first, "cancel").get("status"));
+
+        ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + request, admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, fetched.getStatusCode());
+        assertNotNull(fetched.getBody());
+        assertEquals("APPROVED", fetched.getBody().get("status"));
+
+        UUID replacement = createId(admin.token(), request, supplier);
+        assertNotNull(replacement);
+        assertNotEquals(first, replacement);
+    }
+
+    @Test
+    void cancellingDraftOrderAllowsReplacement() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID request = approved(admin.token());
+        UUID first = createId(admin.token(), request, supplier);
+
+        assertEquals("CANCELLED", transition(admin.token(), first, "cancel").get("status"));
+
+        UUID replacement = createId(admin.token(), request, supplier);
+        assertNotNull(replacement);
+        assertNotEquals(first, replacement);
+    }
+
+    @Test
     void referencedSupplierCannotBeDeleted() {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID used = createSupplier(admin.token(), "Used Parts");
@@ -244,15 +278,16 @@ class OrderIT extends AbstractIntegrationTest {
         return UUID.fromString(response.getBody().get("id").toString());
     }
 
-    private UUID approved(String token) {
-        UUID id = createRequest(token);
+    private UUID approved(String adminToken) {
+        String requester = memberToken(adminToken);
+        UUID id = createRequest(requester);
         ResponseEntity<Map> submitted =
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class);
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         ResponseEntity<Map> decided = rest.exchange(
                 "/api/v1/approvals/decisions",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(token)),
+                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(adminToken)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, decided.getStatusCode());
         return id;

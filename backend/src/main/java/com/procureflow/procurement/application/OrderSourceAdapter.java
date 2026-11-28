@@ -51,4 +51,17 @@ public class OrderSourceAdapter implements OrderSourcePort {
         request.setStatus(PurchaseRequest.Status.ORDERED);
         requests.save(request);
     }
+
+    @Override
+    @Transactional
+    public void reopen(String tenantSlug, UUID requestId) {
+        PurchaseRequest request = requests
+                .lockByIdAndTenantSlug(requestId, tenantSlug)
+                .orElseThrow(() -> ApiException.notFound("REQUEST_NOT_FOUND", "Purchase request not found"));
+        if (request.getStatus() != PurchaseRequest.Status.ORDERED) {
+            throw ApiException.conflict("INVALID_TRANSITION", "Only ordered requests can be reopened");
+        }
+        request.setStatus(PurchaseRequest.Status.APPROVED);
+        requests.save(request);
+    }
 }

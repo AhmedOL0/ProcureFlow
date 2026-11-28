@@ -134,6 +134,36 @@ class BudgetIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void concurrentCancelAndApproveLeaveNoReservation() throws Exception {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID budget = createBudget(admin.token(), "Ops", currentPeriod(), 500000L, "MAD");
+        UUID request = submitted(admin.token());
+        CountDownLatch gate = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<ResponseEntity<Map>> approval = pool.submit(decideAfterGate(gate, admin.token(), request));
+            Future<ResponseEntity<Map>> cancellation = pool.submit(() -> {
+                gate.await(30, TimeUnit.SECONDS);
+                return post(
+                        "/api/v1/purchase-requests/" + request + "/cancel",
+                        admin.token(),
+                        Map.of(),
+                        Map.class);
+            });
+            gate.countDown();
+
+            var approvalStatus = approval.get(60, TimeUnit.SECONDS).getStatusCode();
+            var cancelStatus = cancellation.get(60, TimeUnit.SECONDS).getStatusCode();
+
+            assertEquals(HttpStatus.OK, cancelStatus);
+            assertTrue(approvalStatus == HttpStatus.CREATED || approvalStatus == HttpStatus.CONFLICT);
+            assertEquals(0L, reserved(admin.token(), budget));
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
     void budgetsAreInvisibleAcrossTenants() {
         Fixture tenantA = provision(uniqueSlug("acme"));
         Fixture tenantB = provision(uniqueSlug("globex"));
@@ -349,7 +379,10 @@ class BudgetIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.GET, new HttpEntity<>(bearer(token)), byte[].class);
     }
 
-    private UUID submitted(String token) {
+    private UUID submitted(String adminToken) {
+        // The requester is a separate MEMBER so the admin can approve it
+        // under the four-eyes rule.
+        String requester = memberToken(adminToken);
         ResponseEntity<Map> created = rest.exchange(
                 "/api/v1/purchase-requests",
                 HttpMethod.POST,
@@ -360,13 +393,13 @@ class BudgetIT extends AbstractIntegrationTest {
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
-                        withIdempotency(token)),
+                        withIdempotency(requester)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         ResponseEntity<Map> submitted =
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class);
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         return id;
     }
