@@ -16,6 +16,13 @@ public interface OrderSourcePort {
     /** Marks an APPROVED request ORDERED; 409 from any other status. */
     void markOrdered(String tenantSlug, UUID requestId);
 
+    /**
+     * Returns an ORDERED request to APPROVED after its order is cancelled,
+     * so a replacement order can be created and the existing budget hold
+     * remains attached to the still-approved request.
+     */
+    void reopen(String tenantSlug, UUID requestId);
+
     record Snapshot(UUID requestId, String status, String currency, List<Line> lines) {
     }
 

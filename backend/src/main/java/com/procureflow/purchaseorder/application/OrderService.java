@@ -62,8 +62,8 @@ public class OrderService {
         if (!"APPROVED".equals(snapshot.status())) {
             throw ApiException.conflict("NOT_APPROVED", "Only approved requests become orders");
         }
-        if (orders.existsByRequestId(requestId)) {
-            throw ApiException.conflict("ALREADY_ORDERED", "This request already has an order");
+        if (orders.existsByRequestIdAndStatusNot(requestId, PurchaseOrder.Status.CANCELLED)) {
+            throw ApiException.conflict("ALREADY_ORDERED", "This request already has an active order");
         }
         try {
             PurchaseOrder order = new PurchaseOrder(tenantId, requestId, supplierId, snapshot.currency());
@@ -209,9 +209,18 @@ public class OrderService {
         String before = order.getStatus().name();
         order.setStatus(PurchaseOrder.Status.CANCELLED);
         orders.save(order);
+        Map<String, Object> after = new HashMap<>();
+        after.put("status", "CANCELLED");
+        if ("SENT".equals(before)) {
+            // Sending flipped the request to ORDERED. Cancelling the order
+            // must reopen it, otherwise the approved request is unorderable
+            // (the unique link) and the budget reservation never resolves.
+            requests.reopen(tenantSlug, order.getRequestId());
+            after.put("requestStatus", "APPROVED");
+        }
         events.publishEvent(AuditTrailLogged.now(
                 tenantSlug, actorId, "ORDER_CANCELLED", "purchase_order", order.getId(),
-                Map.of("status", before), Map.of("status", "CANCELLED")));
+                Map.of("status", before), after));
         return order;
     }
 

@@ -83,6 +83,13 @@ public class ApprovalService {
         if (!"SUBMITTED".equals(locked.status())) {
             throw ApiException.conflict("INVALID_TRANSITION", "Only submitted requests can be decided");
         }
+        // Four-eyes control: the person who raised the request can never be
+        // the one who approves or rejects it, regardless of permissions or
+        // workflow assignment. This is a hard product rule, not a hint.
+        if (deciderId.equals(locked.requesterId())) {
+            throw ApiException.forbidden(
+                    "SELF_APPROVAL_FORBIDDEN", "Requesters cannot decide their own requests");
+        }
         if (decisions.existsByRequestId(requestId)) {
             throw ApiException.conflict("ALREADY_DECIDED", "This request already has a decision");
         }

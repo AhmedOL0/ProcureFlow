@@ -8,7 +8,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -18,7 +17,7 @@ import java.util.UUID;
  * The supplier is referenced by id only (modules never share entities).
  */
 @Entity
-@Table(name = "purchase_orders", uniqueConstraints = @UniqueConstraint(columnNames = {"request_id"}))
+@Table(name = "purchase_orders")
 public class PurchaseOrder {
 
     @Id
