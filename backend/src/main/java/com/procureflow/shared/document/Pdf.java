@@ -86,7 +86,32 @@ public final class Pdf {
         if (text == null) {
             return "";
         }
-        return text.replace('\u2014', '-').replace('\u00B7', '-').replace('\u2026', '.');
+        String normalized = text
+                .replace('\u2014', '-')
+                .replace('\u2013', '-')
+                .replace('\u00B7', '-')
+                .replace('\u2026', '.')
+                .replace('\u2018', '\'')
+                .replace('\u2019', '\'')
+                .replace('\u201C', '"')
+                .replace('\u201D', '"')
+                .replace('\u00A0', ' ');
+        StringBuilder safe = new StringBuilder(normalized.length());
+        for (int index = 0; index < normalized.length(); ) {
+            int codePoint = normalized.codePointAt(index);
+            if ((codePoint >= 0x20 && codePoint <= 0x7E) || codePoint == '\n' || codePoint == '\t') {
+                safe.appendCodePoint(codePoint);
+            } else if (codePoint >= 0xA0 && codePoint <= 0xFF) {
+                // WinAnsi covers Latin-1; accented names stay readable.
+                safe.appendCodePoint(codePoint);
+            } else {
+                // Arabic, CJK, emoji and other non-WinAnsi glyphs would make
+                // showText throw. Keep the export alive with a visible marker.
+                safe.append('?');
+            }
+            index += Character.charCount(codePoint);
+        }
+        return safe.toString();
     }
 
     /** UTC stamp for document meta lines, e.g. {@code 2026-10-12 13:00 UTC}. */

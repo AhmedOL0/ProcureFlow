@@ -103,7 +103,8 @@ public class PasswordResetService {
      * account (if any) the token belonged to. Success revokes every session.
      */
     @Transactional
-    public void resetPassword(String rawToken, String newPassword) {
+    public void resetPassword(String rawToken, String newPassword, String clientIp) {
+        attempts.checkResetRedeem(clientIp);
         String hash = AuthService.hash(rawToken == null ? "" : rawToken);
         attempts.check("token:" + hash, RESET_MAX_PER_10_MINUTES, Duration.ofMinutes(10));
         PasswordResetToken token = tokens

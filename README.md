@@ -11,7 +11,7 @@ boundaries.
 > Status: **working product, pre-release hardening.** The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 203 integration tests plus unit/ArchUnit gates
+> the backend carries 210 integration tests plus unit/ArchUnit gates
 > (JaCoCo line 0.70 / branch 0.40 floors enforced in CI).
 > Screenshots below capture the real UI (39 uses fixture data, like the
 > e2e suite). See `docs/demo.md` to click
@@ -149,7 +149,7 @@ carries `timestamp` alongside the documented fields.
 Full picture in `docs/testing/strategy.md`. Local gates (must pass before
 every push):
 
-- Backend: `cd backend && ./mvnw verify`: 203 integration tests
+- Backend: `cd backend && ./mvnw verify`: 210 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
   history) plus unit/ArchUnit: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision

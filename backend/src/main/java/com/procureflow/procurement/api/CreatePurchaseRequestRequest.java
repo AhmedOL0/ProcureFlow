@@ -8,7 +8,7 @@ import java.util.List;
 
 public record CreatePurchaseRequestRequest(
         @NotBlank @Size(max = 200) String title,
-        String description,
+        @Size(max = 4000) String description,
         PurchaseRequest.Priority priority,
-        List<@Valid ItemInputDto> items) {
+        @Size(max = 200) List<@Valid ItemInputDto> items) {
 }

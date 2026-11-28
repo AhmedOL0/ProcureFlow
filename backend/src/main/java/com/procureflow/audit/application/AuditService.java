@@ -145,13 +145,39 @@ public class AuditService {
         LinkedHashMap<String, Object> safe = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : payload.entrySet()) {
             String key = entry.getKey() == null ? "" : entry.getKey().toLowerCase(Locale.ROOT);
-            if (key.contains("password") || key.contains("token") || key.contains("secret")
-                    || key.contains("authorization") || key.contains("apikey") || key.contains("api_key")) {
+            if (isSensitive(key)) {
                 safe.put(entry.getKey(), "[REDACTED]");
             } else {
-                safe.put(entry.getKey(), entry.getValue());
+                safe.put(entry.getKey(), redactValue(entry.getValue()));
             }
         }
         return safe;
+    }
+
+    private static boolean isSensitive(String key) {
+        return key.contains("password")
+                || key.contains("token")
+                || key.contains("secret")
+                || key.contains("authorization")
+                || key.contains("apikey")
+                || key.contains("api_key")
+                || key.contains("credential")
+                || key.contains("hash");
+    }
+
+    private static Object redactValue(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            LinkedHashMap<String, Object> nested = new LinkedHashMap<>();
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                String key = entry.getKey() == null ? "" : String.valueOf(entry.getKey());
+                String lower = key.toLowerCase(Locale.ROOT);
+                nested.put(key, isSensitive(lower) ? "[REDACTED]" : redactValue(entry.getValue()));
+            }
+            return nested;
+        }
+        if (value instanceof List<?> list) {
+            return list.stream().map(AuditService::redactValue).toList();
+        }
+        return value;
     }
 }

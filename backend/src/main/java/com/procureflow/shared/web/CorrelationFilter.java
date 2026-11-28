@@ -33,6 +33,10 @@ public class CorrelationFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         String header = request.getHeader(HEADER);
         String traceId = header == null || header.isBlank() ? UUID.randomUUID().toString() : header.trim();
+        if (traceId.length() > 128
+                || traceId.chars().anyMatch(code -> code < 0x20 || code > 0x7E)) {
+            traceId = UUID.randomUUID().toString();
+        }
         MDC.put(MDC_KEY, traceId);
         try {
             response.setHeader(HEADER, traceId);

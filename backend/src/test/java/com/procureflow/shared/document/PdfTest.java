@@ -44,6 +44,9 @@ class PdfTest {
     void foldsGlyphsHelveticaLacks() {
         assertThat(Pdf.fold("a — b · c…")).isEqualTo("a - b - c.");
         assertThat(Pdf.fold(null)).isEqualTo("");
+        assertThat(Pdf.fold("café")).isEqualTo("café");
+        assertThat(Pdf.fold("مرحبا")).isEqualTo("?????");
+        assertThat(Pdf.fold("😀")).isEqualTo("?");
     }
 
     @Test
