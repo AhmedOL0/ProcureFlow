@@ -158,7 +158,7 @@ every push):
   account (incl. token races),
   roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
-- Frontend unit: `cd frontend && npm test` (Vitest, 74 tests)
+- Frontend unit: `cd frontend && npm test` (Vitest, 75 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
   (86 runs: 43 tests × chromium + firefox: 20 stubbed critical journeys
   incl. chart drills and document download/import, 7 auth, 7 axe, 4 language,

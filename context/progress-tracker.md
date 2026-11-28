@@ -4,18 +4,26 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P0 frontend and production shape (fix/audit-p0-ui, this
-change).** The order directory no longer slices an already server-paged
-result, so page 2 works; the supplier search is signal-driven. The
-supplier category filter is signal-driven. ECharts HTML tooltips escape
-user labels, closing the stored-XSS path through category names. The
-Mongo named volume now points at `/data/db`. The prod overlay
-authenticates Mongo, unpublishes 27017 and every observer port, and
-gives prod services distinct container names. Gates: build 0, 74
-Vitest, 86 Playwright runs, compose config valid for the base and prod
-profiles.
+**Audit P1 frontend polish (fix/audit-p1-ui, this change).** Charts read
+their axis labels in major units and the active currency (never a silent
+MAD), relative times use `Intl.RelativeTimeFormat` in the app locale,
+`formatInstant` follows the app date locale, login network failures no
+longer masquerade as bad credentials, forgot-password uses the localized
+message, the three hardcoded landmarks became catalog keys, budget,
+workflow and copilot major-amount inputs accept comma decimals, and the
+notification store resets before a new shell fetches. Gates: build 0, 75
+Vitest, 86 Playwright runs.
 
 ## Completed
+
+### Audit P0 frontend and production shape (merged PR #47)
+- Order page 2 works; order search and supplier category filters are
+  signal-driven.
+- ECharts HTML tooltips escape user labels.
+- `mongodata` mounts `/data/db`; prod Mongo is authenticated and
+  unpublished; observer ports are internal; prod services have distinct
+  container names.
+- Gates at merge: 74 Vitest, 86 Playwright runs, compose config valid.
 
 ### Audit P0 backend (merged PR #46)
 - Invoice lines aggregate per order item before the over-invoice check;
