@@ -28,6 +28,20 @@ export interface DonutSliceInput {
   value: number;
 }
 
+/**
+ * Escapes a value before it is interpolated into an ECharts HTML tooltip.
+ * Category and period labels are user or server data; ECharts' default
+ * renderMode is HTML, so an unescaped label is a stored-XSS sink.
+ */
+export function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 /** Rounds up to a 1/2/2.5/5 × 10^n ceiling so axis tops read cleanly. */
 export function niceCeil(value: number): number {
   if (!Number.isFinite(value) || value <= 0) {
@@ -112,9 +126,9 @@ export function buildSpendOption(
         const first = (rows[0] ?? {}) as { name?: string };
         const lines = rows.map((row) => {
           const cell = row as { marker?: string; seriesName?: string; value?: number };
-          return `${cell.marker ?? ''} ${cell.seriesName}: ${formatMinor(Number(cell.value), currency)}`;
+          return `${cell.marker ?? ''} ${escapeHtml(cell.seriesName)}: ${formatMinor(Number(cell.value), currency)}`;
         });
-        return [`<strong>${first.name ?? ''}</strong>`, ...lines].join('<br/>');
+        return [`<strong>${escapeHtml(first.name)}</strong>`, ...lines].join('<br/>');
       },
     },
     series: SPEND_SERIES.map((column) => ({
@@ -148,7 +162,7 @@ export function buildDonutOption(
       trigger: 'item',
       formatter: (params: unknown) => {
         const cell = params as { marker?: string; name?: string; value?: number };
-        return `${cell.marker ?? ''} ${cell.name}: ${formatMinor(Number(cell.value), currency)}`;
+        return `${cell.marker ?? ''} ${escapeHtml(cell.name)}: ${formatMinor(Number(cell.value), currency)}`;
       },
     },
     series: [

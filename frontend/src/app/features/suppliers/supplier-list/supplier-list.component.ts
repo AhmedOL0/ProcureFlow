@@ -100,10 +100,11 @@ export class SupplierListComponent {
   readonly catalog = signal<SupplierCategory[]>([]);
   private readonly rows = signal<SupplierRow[]>([]);
   private readonly sort = signal<Sort>({ active: '', direction: '' });
+  private readonly categoryTerm = signal<string | null>(null);
   protected readonly page = signal<PageEvent>({ pageIndex: 0, pageSize: 10, length: 0 });
 
   protected readonly filtered = computed(() => {
-    const category = this.categoryFilter.value;
+    const category = this.categoryTerm();
     return this.rows().filter((row) => !category || row.categories.some((c) => c.id === category));
   });
 
@@ -167,6 +168,9 @@ export class SupplierListComponent {
       this.page.update((p) => ({ ...p, pageIndex: 0 }));
       this.reload();
     });
+    this.categoryFilter.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((value) => this.categoryTerm.set(value));
     this.suppliers.catalog().subscribe({ next: (rows) => this.catalog.set(rows ?? []) });
   }
 

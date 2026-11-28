@@ -4,25 +4,34 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Full-audit P0 hardening (fix/audit-p0, this change).** Close the money
-and authorization defects from the 2026-11-28 audit. Invoice lines are
-aggregated per order item before the over-invoice check, so duplicate
-fragments can no longer overstate a total. The requester can never
-decide their own request: hard four-eyes rule in `ApprovalService`,
-regression test, and the UI no longer offers Approve/Reject to the
-requester. `cancel` locks the request row and releases a reservation
-won by a concurrent approval. Cancelling a sent order reopens its
-request to APPROVED, and a partial unique index on the active order
-lets a replacement be created while cancelled rows stay for the audit
-trail. Refresh rotation locks the token row, so a concurrent replay
-answers TOKEN_REUSED instead of minting a parallel chain. Migration V20
-replaces the one-order-per-request constraint with the active-order
-partial index. Gates: 75 unit/ArchUnit + 203 integration tests (full
-`mvnw verify`, coverage floors met), 73 Vitest, 84 Playwright runs
-(Chromium + Firefox), plus the new duplicate-line, self-approval,
-cancel-vs-approve, replacement-order and concurrent-refresh tests.
+**Audit P0 frontend and production shape (fix/audit-p0-ui, this
+change).** The order directory no longer slices an already server-paged
+result, so page 2 works; the supplier search is signal-driven. The
+supplier category filter is signal-driven. ECharts HTML tooltips escape
+user labels, closing the stored-XSS path through category names. The
+Mongo named volume now points at `/data/db`. The prod overlay
+authenticates Mongo, unpublishes 27017 and every observer port, and
+gives prod services distinct container names. Gates: build 0, 74
+Vitest, 86 Playwright runs, compose config valid for the base and prod
+profiles.
 
 ## Completed
+
+### Audit P0 backend (merged PR #46)
+- Invoice lines aggregate per order item before the over-invoice check;
+  quantities and totals use exact arithmetic.
+- Four-eyes approvals: the requester can never decide their own request,
+  the UI hides the action, and the IT fixtures use a distinct MEMBER
+  requester.
+- `cancel` locks the request row and releases a reservation won by a
+  concurrent approval.
+- A cancelled sent order reopens its request to APPROVED; V20's partial
+  unique index allows a replacement order while cancelled rows remain
+  for the audit trail.
+- Refresh rotation locks the token row, so a concurrent replay answers
+  TOKEN_REUSED instead of minting a parallel chain.
+- Gates: 203 IT + 75 unit/ArchUnit, coverage floors met, 73 Vitest,
+  84 Playwright runs at merge.
 
 ### Dependency security and CI (merged PRs #42-#45)
 - Runtime-only npm audit gate; Angular 21.2.30 and Vitest 4.1.12 with

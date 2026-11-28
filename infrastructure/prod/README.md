@@ -9,7 +9,10 @@ entirely on this machine against **separate volumes** (`pgdata-prod`,
 
 ```powershell
 $env:BACKUP_ENCRYPT_KEY = 'a-long-random-passphrase-kept-out-of-git'
-$env:EDGE_HOST = 'localhost'   # browser name for emailed links + baked API base
+$env:MONGO_ROOT_USER = 'procureflow'
+$env:MONGO_ROOT_PASSWORD = 'a-url-safe-strong-password'
+$env:APP_FRONTEND_URL = 'https://localhost:8443'   # browser name for emailed links
+$env:ANGULAR_API_URL = 'https://localhost:8443'    # baked API base, same origin
 docker compose -f docker-compose.yml -f docker-compose.prod.yml `
   --profile scan --profile backup --profile observability up -d --build
 # App: https://localhost:8443 (self-signed on first boot: browser warning expected)
@@ -18,13 +21,17 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml `
 ```
 
 Required: `POSTGRES_PASSWORD`, `JWT_SECRET` (≥64 chars, app refuses less),
-`BACKUP_ENCRYPT_KEY`. Everything sensitive travels by env/file, never in git.
+`MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD`, `BACKUP_ENCRYPT_KEY`, and
+`GRAFANA_ADMIN_PASSWORD` (the prod overlay interpolates it even when the
+observability profile is off). Everything sensitive travels by env/file,
+never in git.
 
 Learned drilling (read before operating):
 
-- Dev and prod observability services share container names: `rm` the idle
-  dev observers (`docker rm -f procureflow-{loki,prometheus,grafana,promtail}`)
-  before prod up, or the name conflict aborts the boot.
+- Mongo is authenticated and unpublished in this shape. A pre-existing
+  `mongodata` volume initialized without auth must be recreated before the
+  first authenticated boot; the AI extraction history is derived and
+  rebuildable.
 - Replication access is declarative: `pg-init-hba.sh` (initdb.d hook)
   appends the scram replication line on first init — no manual pg_hba step.
 - WAL archives bind to a database incarnation (system identifier): wiping
@@ -45,6 +52,9 @@ Learned drilling (read before operating):
   no rebuild. HSTS stays commented until a real name serves.
 - **Postgres**: WAL archiving to `pgwal` (`wal_level=replica`,
   `archive_command` to /wal), no published ports, resource-capped.
+- **Mongo**: root-authenticated (`MONGO_ROOT_USER` / `MONGO_ROOT_PASSWORD`)
+  and unpublished. The backend URI carries `authSource=admin`; the
+  `mongodata` volume stays on `/data/db`.
 - **Backend**: `prod` Spring profile (forwarded-header strategy behind
   the proxy), `CLAMAV_HOST=clamav` enforced, no published ports,
   `mem_limit 1g / cpus 1.0`.
@@ -55,8 +65,9 @@ Learned drilling (read before operating):
   `openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_ENCRYPT_KEY
    -in <file>.enc | pg_restore -d <db>`.
 - **Observability/malware profiles** ride along (Prometheus/Grafana/Loki,
-  ClamAV) — in real prod Grafana/Prometheus bind to localhost/VPN, not
-  the world; the published ports here are a local-drill convenience.
+  ClamAV) and stay on the compose network: the prod overlay resets every
+  observer port and uses `procureflow-prod-*` container names, so it can
+  run beside the dev stack. Only the TLS edge publishes a port.
 
 ## RPO / RTO (measured locally, 2026-10-14)
 
