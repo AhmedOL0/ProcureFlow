@@ -4,18 +4,29 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P0 frontend and production shape (fix/audit-p0-ui, this
-change).** The order directory no longer slices an already server-paged
-result, so page 2 works; the supplier search is signal-driven. The
-supplier category filter is signal-driven. ECharts HTML tooltips escape
-user labels, closing the stored-XSS path through category names. The
-Mongo named volume now points at `/data/db`. The prod overlay
-authenticates Mongo, unpublishes 27017 and every observer port, and
-gives prod services distinct container names. Gates: build 0, 74
-Vitest, 86 Playwright runs, compose config valid for the base and prod
-profiles.
+**Audit P1 API robustness (fix/audit-p1-api, this change).** Close the
+API and money-edge defects from the 2026-11-28 audit: explicit 405, 415,
+406, missing-part and `DataIntegrityViolation` handlers; `ApiError.traceId`
+now matches `X-Request-Id` and the log MDC; request DTOs mirror database
+column lengths and money caps; reset redemption has a per-IP
+`REQUIRES_NEW` budget that survives failed transactions; budget best-fit
+filters by currency before choosing a pot; budget import parses dot and
+comma decimals without locale guessing; PDF text is sanitized to WinAnsi
+instead of throwing on Arabic or emoji; audit redaction recurses into
+nested maps and lists; readiness excludes Mongo so a derived-store outage
+does not pull the app from service. Gates: 210 IT + 80 unit/ArchUnit,
+coverage floors met.
 
 ## Completed
+
+### Audit P0 frontend and production shape (merged PR #47)
+- Order page 2 works; order search and supplier category filters are
+  signal-driven.
+- ECharts HTML tooltips escape user labels.
+- `mongodata` mounts `/data/db`; prod Mongo is authenticated and
+  unpublished; observer ports are internal; prod services have distinct
+  container names.
+- Gates at merge: 74 Vitest, 86 Playwright runs, compose config valid.
 
 ### Audit P0 backend (merged PR #46)
 - Invoice lines aggregate per order item before the over-invoice check;
@@ -38,9 +49,6 @@ profiles.
   pinned vite/undici overrides; first-party actions off Node 20; Node
   24 in the frontend image; dev-audit report-only; Mongo `createIndex`;
   settings axe test disambiguated.
-
-
-## Completed
 
 ### Phase 21: French i18n (merged PR #41)
 - Hand-rolled `LanguageService` (`pf-lang`, browser-seeded fr,

@@ -10,16 +10,22 @@ the AI layer all consume it. OpenAPI is served live at `/v3/api-docs`
   breaking changes will ship alongside v1, never as silent edits.
 - Errors: consistent problem envelope `{ code, message, details?,
   traceId, timestamp }`; 4xx for client faults with actionable messages,
-  never stack traces.
+  never stack traces. `traceId` matches the `X-Request-Id` response header
+  and the server log MDC. Wrong methods answer 405, wrong content types 415,
+  missing multipart parts 400, and database uniqueness/foreign-key conflicts
+  409 `CONFLICT`.
+- Validation: request DTOs mirror the database column limits and money caps;
+  oversize or malformed input answers 400 `VALIDATION_FAILED`, never 500.
 - Listing: directory endpoints return `Paged` envelopes
   (`page/size` with `{ content, page, size, totalElements, totalPages }`,
   size 1–100, out-of-range answers 400); unbounded full-array reads remain
   only on small reference/admin paths.
 - Money: integer minor units (`amountMinor`) plus ISO currency code.
 - Time: UTC ISO-8601 (`Instant`) everywhere; no local times cross the wire.
-- Idempotency: creation endpoints require `Idempotency-Key` (replays
-  answer with the original result instead of duplicating work); other
-  mutations are guarded by state machines and versioned decisions.
+- Idempotency: purchase-request creation and AI extraction-to-request
+  creation require `Idempotency-Key` (replays answer with the original
+  result instead of duplicating work); other mutations are guarded by state
+  machines and versioned decisions.
 - Frontend types are generated from `/v3/api-docs` (Phase 3); keep
   `api-types.gen.ts` in sync by regenerating after every API change.
 
