@@ -497,6 +497,61 @@ test.describe('critical journeys', () => {
     expect(uploads).toBe(1);
   });
 
+  test('order directory pages past the first page', async ({ page }) => {
+    const orders = Array.from({ length: 12 }, (_, index) => ({
+      id: `o-${index + 1}`,
+      requestId: `r-${index + 1}`,
+      supplierId: 's-1',
+      status: 'DRAFT',
+      currency: 'MAD',
+      totalMinor: 1000 + index,
+      createdAt: '2026-10-10T10:00:00Z',
+      lines: [],
+    }));
+    await stubApi(page, [
+      {
+        method: 'GET',
+        match: '/purchase-orders?',
+        handle: (url) => {
+          const params = new URL(url).searchParams;
+          const pageIndex = Number(params.get('page') ?? 0);
+          const size = Number(params.get('size') ?? 10);
+          return {
+            status: 200,
+            body: {
+              content: orders.slice(pageIndex * size, pageIndex * size + size),
+              page: pageIndex,
+              size,
+              totalElements: orders.length,
+              totalPages: Math.ceil(orders.length / size),
+            },
+          };
+        },
+      },
+      ...baseStubs({
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders,
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('correct-horse-123');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/orders');
+    await expect(page.getByRole('link', { name: 'o-1', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect(page.getByRole('link', { name: 'o-11', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'o-1', exact: true })).toHaveCount(0);
+  });
+
   test('request draft, submit and approve', async ({ page }) => {
     const requests: Record<string, unknown>[] = [];
     let decision: Record<string, unknown> | null = null;

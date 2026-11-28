@@ -72,6 +72,7 @@ export class OrderListComponent {
   private readonly rows = signal<PurchaseOrder[]>([]);
   private readonly supplierNames = signal(new Map<string, string>());
   private readonly sort = signal<Sort>({ active: '', direction: '' });
+  private readonly searchTerm = signal('');
   protected readonly page = signal<PageEvent>({ pageIndex: 0, pageSize: 10, length: 0 });
 
   protected readonly statuses = STATUSES;
@@ -86,7 +87,7 @@ export class OrderListComponent {
   });
 
   protected readonly filtered = computed(() => {
-    const query = this.searchBox.value.trim().toLowerCase();
+    const query = this.searchTerm().trim().toLowerCase();
     const names = this.supplierNames();
     return this.rows().filter((row) => {
       if (!query) {
@@ -97,19 +98,21 @@ export class OrderListComponent {
     });
   });
 
-  protected readonly pageRows = computed(() => {
-    const sorted = [...this.filtered()].sort(compareOrders(this.sort(), this.supplierNames()));
-    const { pageIndex, pageSize } = this.page();
-    return sorted.slice(pageIndex * pageSize, pageIndex * pageSize + pageSize);
-  });
+  protected readonly pageRows = computed(() =>
+    // The backend already returned exactly one page; slicing again made
+    // page 2 and beyond empty. Search and sort cover this loaded page.
+    [...this.filtered()].sort(compareOrders(this.sort(), this.supplierNames())),
+  );
 
   constructor() {
     this.reload();
     this.searchBox.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
-      .subscribe(() => {
-      this.page.update((p) => ({ ...p, pageIndex: 0 }));
-    });
+      .subscribe((value) => {
+        // Search covers the loaded server page; do not reset the paginator
+        // without re-fetching, or the page label would disagree with the rows.
+        this.searchTerm.set(value);
+      });
     this.statusFilter.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
       this.page.update((p) => ({ ...p, pageIndex: 0 }));
       this.reload();
