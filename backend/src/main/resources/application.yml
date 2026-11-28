@@ -64,6 +64,11 @@ management:
       # readiness reflects dependencies. Compose probes liveness.
       probes:
         enabled: true
+      group:
+        # Mongo is a derived history store: a Mongo outage must not pull a
+        # ready instance out of service. Postgres stays in the group.
+        readiness:
+          include: readinessState,db
 
 springdoc:
   api-docs:

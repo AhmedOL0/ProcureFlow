@@ -3,6 +3,7 @@ package com.procureflow.audit.application;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +31,22 @@ class AuditRedactionTest {
         assertEquals("[REDACTED]", safe.get("refreshToken"));
         assertEquals("[REDACTED]", safe.get("api_key"));
         assertEquals("[REDACTED]", safe.get("Authorization"));
+    }
+
+    @Test
+    void nestedSecretNamingKeysAreMasked() {
+        Map<String, Object> payload = Map.of(
+                "user", Map.of("email", "ada@acme.test", "passwordHash", "nope"),
+                "items", List.of(Map.of("token", "nope", "label", "safe")));
+
+        Map<String, Object> safe = AuditService.redacted(payload);
+
+        assertEquals(
+                Map.of("email", "ada@acme.test", "passwordHash", "[REDACTED]"),
+                safe.get("user"));
+        assertEquals(
+                List.of(Map.of("token", "[REDACTED]", "label", "safe")),
+                safe.get("items"));
     }
 
     @Test

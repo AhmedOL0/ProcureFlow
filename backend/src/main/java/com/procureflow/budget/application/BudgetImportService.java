@@ -4,11 +4,11 @@ import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.identity.application.AuthAttemptThrottle;
 import com.procureflow.shared.antivirus.ClamAvScanner;
 import com.procureflow.shared.document.Csv;
+import com.procureflow.shared.document.MoneyParse;
 import com.procureflow.shared.document.Table;
 import com.procureflow.shared.document.Upload;
 import com.procureflow.shared.document.Xlsx;
 import com.procureflow.shared.web.ApiException;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -137,7 +137,7 @@ public class BudgetImportService {
             return null;
         }
         try {
-            long minor = new BigDecimal(raw.replace(",", "")).movePointRight(2).longValueExact();
+            long minor = MoneyParse.parseMinor(raw);
             if (minor < 0) {
                 errors.add(new RowError(row, "amount", "Amount cannot be negative"));
                 return null;

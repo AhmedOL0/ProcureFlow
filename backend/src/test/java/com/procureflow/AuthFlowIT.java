@@ -92,6 +92,42 @@ class AuthFlowIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void oversizedRegistrationFieldsAnswerValidationError() {
+        ResponseEntity<String> response = rest.postForEntity(
+                "/api/v1/auth/register",
+                Map.of(
+                        "email", "boss@oversize.test",
+                        "password", "correct-horse-123",
+                        "tenantSlug", "a".repeat(101),
+                        "tenantName", "Workspace"),
+                String.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("VALIDATION_FAILED"));
+    }
+
+    @Test
+    void resetRedemptionIsThrottledPerIp() {
+        for (int attempt = 0; attempt < 60; attempt++) {
+            ResponseEntity<String> response = rest.postForEntity(
+                    "/api/v1/auth/reset-password",
+                    Map.of("token", "bad-token-" + attempt, "newPassword", "correct-horse-123"),
+                    String.class);
+            assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        }
+
+        ResponseEntity<String> blocked = rest.postForEntity(
+                "/api/v1/auth/reset-password",
+                Map.of("token", "bad-token-over-limit", "newPassword", "correct-horse-123"),
+                String.class);
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, blocked.getStatusCode());
+        assertNotNull(blocked.getBody());
+        assertTrue(blocked.getBody().contains("TOO_MANY_REQUESTS"));
+    }
+
+    @Test
     void registerJoinRequiresAnInvite() {
         String slug = uniqueSlug("acme");
         AuthResponse admin = register(slug, "boss@" + slug + ".test");

@@ -12,7 +12,10 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 
@@ -79,6 +82,7 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
         ResponseEntity<String> traced = rest.exchange(
                 "/swagger-ui/no-such-asset", HttpMethod.GET, new HttpEntity<>(echo), String.class);
         assertEquals("probe-123", traced.getHeaders().getFirst("X-Request-Id"));
+        assertTrue(traced.getBody().contains("\"traceId\":\"probe-123\""));
     }
 
     @Test
@@ -96,6 +100,51 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
     // design (see MetricsIT javadoc), so the scrape endpoint is never
     // mapped under @SpringBootTest — the allowlist entry in SecurityConfig
     // is verified live instead (Prometheus targets UP + anonymous curl).
+
+    @Test
+    void wrongMethodAnswers405() {
+        String token = provision(uniqueSlug("acme"));
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/suppliers",
+                HttpMethod.PUT,
+                new HttpEntity<>(Map.of("name", "Acme"), bearer(token)),
+                String.class);
+
+        assertEquals(HttpStatus.METHOD_NOT_ALLOWED, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("METHOD_NOT_ALLOWED"));
+    }
+
+    @Test
+    void wrongContentTypeAnswers415() {
+        String token = provision(uniqueSlug("acme"));
+        HttpHeaders headers = bearer(token);
+        headers.setContentType(MediaType.TEXT_PLAIN);
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>("not json", headers), String.class);
+
+        assertEquals(HttpStatus.UNSUPPORTED_MEDIA_TYPE, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("UNSUPPORTED_MEDIA_TYPE"));
+    }
+
+    @Test
+    void missingMultipartPartAnswers400() {
+        String token = provision(uniqueSlug("acme"));
+        HttpHeaders headers = bearer(token);
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("wrongPart", "x");
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().contains("MISSING_"));
+    }
 
     private String provision(String slug) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(

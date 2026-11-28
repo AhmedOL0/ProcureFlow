@@ -7,9 +7,9 @@ import jakarta.validation.constraints.Size;
 import java.util.Set;
 
 public record CreateUserRequest(
-        @Email @NotBlank String email,
+        @Email @NotBlank @Size(max = 320) String email,
         @NotBlank @Size(min = 12, max = 72, message = "Password must be 12 to 72 characters") String password,
-        String firstName,
-        String lastName,
+        @Size(max = 100) String firstName,
+        @Size(max = 100) String lastName,
         @NotEmpty Set<String> roleNames) {
 }
