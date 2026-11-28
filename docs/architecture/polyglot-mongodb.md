@@ -50,8 +50,9 @@ firing (alert on it where receivers exist).
 Tenant slug from the security principal on every read/write/query; id
 reads include the slug (unknown and foreign ids are indistinguishable
 404s); negative cross-tenant IT. No secrets or other tenants' data in
-docs; local Mongo runs without auth (compose network only) — production
-adds credentials + TLS, never committed.
+docs; local dev Mongo runs without auth and publishes 27017 for local
+tooling; the prod overlay adds root credentials, keeps it on the compose
+network, and stores `/data/db` in the named `mongodata` volume.
 
 ## Run it
 

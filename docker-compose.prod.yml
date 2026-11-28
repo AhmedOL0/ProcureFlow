@@ -49,6 +49,17 @@ services:
       - ./infrastructure/prod/pg-entrypoint.sh:/prod-entrypoint.sh:ro
       - ./infrastructure/prod/pg-init-hba.sh:/docker-entrypoint-initdb.d/pg-init-hba.sh:ro
 
+  mongo:
+    extends:
+      service: mongo
+      file: docker-compose.yml
+    container_name: procureflow-prod-mongo
+    # No host port: the database stays on the compose network.
+    ports: !reset []
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?MONGO_ROOT_USER must be set for the prod overlay}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD must be set for the prod overlay}
+
   backend:
     extends:
       service: backend
@@ -58,11 +69,16 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mongo:
+        condition: service_healthy
       clamav:
         condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: "prod"
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://localhost:8443}
+      # Mongo is authenticated in the prod shape: the overlay refuses to
+      # configure without the root credentials.
+      MONGODB_URI: mongodb://${MONGO_ROOT_USER:?MONGO_ROOT_USER must be set for the prod overlay}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD must be set for the prod overlay}@mongo:27017/procureflow?authSource=admin&serverSelectionTimeoutMS=2000&connectTimeoutMS=2000
       # Antivirus enforced in prod shape (fail closed on unreachable).
       CLAMAV_HOST: clamav
     # Plain mem_limit/cpus (not deploy.resources): applied by `up`,
@@ -109,6 +125,35 @@ services:
       - pgbackups-prod:/backups
       - ./infrastructure/docker/backup/backup.sh:/backup.sh:ro
       - ./infrastructure/docker/backup/pitr-base.sh:/pitr-base.sh:ro
+
+  # Observability is opt-in (profiles from the base file). In the prod shape
+  # it stays on the compose network; only the TLS edge is published.
+  prometheus:
+    extends:
+      service: prometheus
+      file: docker-compose.yml
+    container_name: procureflow-prod-prometheus
+    ports: !reset []
+
+  grafana:
+    extends:
+      service: grafana
+      file: docker-compose.yml
+    container_name: procureflow-prod-grafana
+    ports: !reset []
+
+  loki:
+    extends:
+      service: loki
+      file: docker-compose.yml
+    container_name: procureflow-prod-loki
+    ports: !reset []
+
+  promtail:
+    extends:
+      service: promtail
+      file: docker-compose.yml
+    container_name: procureflow-prod-promtail
 
 volumes:
   pgdata-prod:
