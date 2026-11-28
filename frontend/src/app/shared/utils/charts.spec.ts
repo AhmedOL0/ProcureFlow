@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDonutOption,
   buildSpendOption,
+  escapeHtml,
   formatAxisMinor,
   niceCeil,
   segmentAt,
@@ -57,6 +58,16 @@ describe('charts', () => {
   it('disables animation for reduced motion', () => {
     const option = buildSpendOption([], THEME, 'MAD', false);
     expect(option.animation).toBe(false);
+  });
+
+  it('escapes user labels in HTML tooltips', () => {
+    const payload = '<img src=x onerror=alert(1)>';
+    const option = buildDonutOption([{ label: payload, value: 100 }], ['navy'], 'card', 'MAD', true);
+    const tooltip = option.tooltip as { formatter: (params: unknown) => string };
+    const html = tooltip.formatter({ marker: '', name: payload, value: 100 });
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&lt;img');
+    expect(escapeHtml('&<>"\'')).toBe('&amp;&lt;&gt;&quot;&#39;');
   });
 
   it('builds donut data with palette cycling and center total', () => {
