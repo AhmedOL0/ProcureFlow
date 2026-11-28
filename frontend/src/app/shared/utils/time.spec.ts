@@ -27,19 +27,19 @@ describe('timeAgo', () => {
     expect(timeAgo('not-a-date', now)).toBe('N/A');
   });
 
-  it('scales from just now to days, then falls back to absolute', () => {
-    expect(timeAgo('2026-10-11T11:59:40.000Z', now)).toBe('just now');
-    expect(timeAgo('2026-10-11T11:59:00.000Z', now)).toBe('1 min ago');
-    expect(timeAgo('2026-10-11T11:30:00.000Z', now)).toBe('30 mins ago');
-    expect(timeAgo('2026-10-11T11:00:00.000Z', now)).toBe('1 hr ago');
-    expect(timeAgo('2026-10-11T04:00:00.000Z', now)).toBe('8 hrs ago');
-    expect(timeAgo('2026-10-10T12:00:00.000Z', now)).toBe('1 day ago');
+  it('scales from now to days, then falls back to absolute', () => {
+    expect(timeAgo('2026-10-11T11:59:40.000Z', now)).toBe('now');
+    expect(timeAgo('2026-10-11T11:59:00.000Z', now)).toBe('1 minute ago');
+    expect(timeAgo('2026-10-11T11:30:00.000Z', now)).toBe('30 minutes ago');
+    expect(timeAgo('2026-10-11T11:00:00.000Z', now)).toBe('1 hour ago');
+    expect(timeAgo('2026-10-11T04:00:00.000Z', now)).toBe('8 hours ago');
+    expect(timeAgo('2026-10-10T12:00:00.000Z', now)).toBe('yesterday');
     expect(timeAgo('2026-10-08T12:00:00.000Z', now)).toBe('3 days ago');
     expect(timeAgo('2026-10-01T12:00:00.000Z', now)).toContain('2026');
   });
 
-  it('treats future timestamps as just now', () => {
-    expect(timeAgo('2026-10-11T12:05:00.000Z', now)).toBe('just now');
+  it('treats future timestamps as now', () => {
+    expect(timeAgo('2026-10-11T12:05:00.000Z', now)).toBe('now');
   });
 });
 

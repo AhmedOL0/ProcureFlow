@@ -17,7 +17,7 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { ScrollText } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
-import { formatMinor } from '../../shared/utils/money';
+import { formatMinor, MAJOR_INPUT_PATTERN, parseMajorInput } from '../../shared/utils/money';
 import { formatInstant } from '../../shared/utils/time';
 import {
   ApprovalPolicyService,
@@ -88,11 +88,11 @@ export class WorkflowsComponent {
     }),
     minAmount: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)],
+      validators: [Validators.required, Validators.pattern(MAJOR_INPUT_PATTERN)],
     }),
     maxAmount: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.pattern(/^\d+(\.\d{1,2})?$/)],
+      validators: [Validators.pattern(MAJOR_INPUT_PATTERN)],
     }),
     escalateAfterDays: new FormControl('3', {
       nonNullable: true,
@@ -173,8 +173,8 @@ export class WorkflowsComponent {
     this.policies
       .createWorkflow({
         name: value.name.trim(),
-        minAmountMinor: Math.round(Number.parseFloat(value.minAmount) * 100),
-        ...(max === '' ? {} : { maxAmountMinor: Math.round(Number.parseFloat(max) * 100) }),
+        minAmountMinor: Math.round((parseMajorInput(value.minAmount) ?? 0) * 100),
+        ...(max === '' ? {} : { maxAmountMinor: Math.round((parseMajorInput(max) ?? 0) * 100) }),
         escalateAfterDays: Number.parseInt(value.escalateAfterDays, 10),
       })
       .subscribe({

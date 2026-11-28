@@ -262,6 +262,9 @@ export class ShellComponent {
         this.drawerOpened.set(false);
       }
     });
+    // A new shell means a new authenticated session: drop any rows left by
+    // a previous tenant before the first fetch lands.
+    this.inbox.reset();
     this.inbox.refresh();
   }
 

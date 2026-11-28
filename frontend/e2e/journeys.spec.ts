@@ -270,7 +270,7 @@ test.describe('critical journeys', () => {
     await expect(page.getByText('HIGH', { exact: true })).toBeVisible({ timeout: 10000 });
     const awaiting = page.getByRole('region', { name: 'Awaiting approval' });
     await expect(awaiting.getByRole('link', { name: 'Review' })).toBeVisible();
-    await expect(page.getByText('2 hrs ago')).toBeVisible();
+    await expect(page.getByText('2 hours ago')).toBeVisible();
     await page.getByRole('option', { name: 'Category' }).click();
     await expect(page.getByText('Hardware', { exact: true })).toBeVisible();
   });

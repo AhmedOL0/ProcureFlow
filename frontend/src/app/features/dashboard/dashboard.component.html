@@ -114,7 +114,7 @@
               [message]="lang.t('dashboard.mixedMonthMsg')"
             />
           } @else {
-            <app-spend-chart [months]="trendPoints()" (monthSelected)="openAnalytics($event)" />
+            <app-spend-chart [months]="trendPoints()" [currency]="spendCode()" (monthSelected)="openAnalytics($event)" />
           }
         } @else {
           @if (trendSlices().length === 0) {
@@ -128,7 +128,7 @@
               [message]="lang.t('dashboard.mixedCategoryMsg')"
             />
           } @else {
-            <app-donut-chart [slices]="trendSlices()" />
+            <app-donut-chart [slices]="trendSlices()" [currency]="spendCode()" />
           }
         }
       </section>
@@ -208,7 +208,7 @@
     </div>
 
     @if (canSeeAudit) {
-      <div class="dashboard-audit" role="note" aria-label="Audit trail">
+      <div class="dashboard-audit" role="note" [attr.aria-label]="lang.t('a11y.auditTrail')">
         <lucide-angular [img]="icons.shield" [size]="18" aria-hidden="true" />
         <p>
           <strong>{{ lang.t('dashboard.auditTitle') }}</strong>
