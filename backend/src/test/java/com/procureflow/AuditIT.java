@@ -85,7 +85,8 @@ class AuditIT extends AbstractIntegrationTest {
     @Test
     void failedWorkWritesNothing() {
         Fixture admin = provision(uniqueSlug("acme"));
-        UUID request = submitted(admin.token());
+        String requester = memberToken(admin.token());
+        UUID request = submitted(requester);
         assertEquals(
                 HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
         assertEquals(
@@ -275,9 +276,10 @@ class AuditIT extends AbstractIntegrationTest {
         return id;
     }
 
-    private UUID approved(String token) {
-        UUID id = submitted(token);
-        assertEquals(HttpStatus.CREATED, decide(token, id, "APPROVED").getStatusCode());
+    private UUID approved(String adminToken) {
+        String requester = memberToken(adminToken);
+        UUID id = submitted(requester);
+        assertEquals(HttpStatus.CREATED, decide(adminToken, id, "APPROVED").getStatusCode());
         return id;
     }
 

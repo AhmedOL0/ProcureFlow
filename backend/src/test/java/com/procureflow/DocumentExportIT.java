@@ -297,15 +297,16 @@ class DocumentExportIT extends AbstractIntegrationTest {
         return UUID.fromString(response.getBody().get("id").toString());
     }
 
-    private UUID approved(String token) {
-        UUID id = createRequest(token);
+    private UUID approved(String adminToken) {
+        String requester = memberToken(adminToken);
+        UUID id = createRequest(requester);
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", token).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", requester).getStatusCode());
         ResponseEntity<Map> decided = rest.exchange(
                 "/api/v1/approvals/decisions",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(token)),
+                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(adminToken)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, decided.getStatusCode());
         return id;

@@ -443,7 +443,8 @@ class AnalyticsIT extends AbstractIntegrationTest {
     }
 
     private void paidFlow(String token, String tag) {
-        UUID request = submitted(token);
+        String requester = memberToken(token);
+        UUID request = submitted(requester);
         assertEquals(
                 HttpStatus.CREATED,
                 rest.exchange(

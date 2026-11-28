@@ -50,6 +50,41 @@ class InvoiceIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void duplicateLinesAggregateBeforeOverInvoiceCheck() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        Flow flow = sentOrder(admin.token());
+
+        ResponseEntity<Map> created = invoice(
+                admin.token(),
+                flow.order(),
+                "INV-001",
+                List.of(
+                        Map.of("orderItemId", flow.line(), "quantity", 1),
+                        Map.of("orderItemId", flow.line(), "quantity", 1)));
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        assertNotNull(created.getBody());
+        assertEquals(179800L, ((Number) created.getBody().get("totalMinor")).longValue());
+        assertMatch(created.getBody(), 2, 0, 2);
+    }
+
+    @Test
+    void duplicateLinesCannotExceedOrderedQuantity() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        Flow flow = sentOrder(admin.token());
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                invoice(
+                                admin.token(),
+                                flow.order(),
+                                "INV-001",
+                                List.of(
+                                        Map.of("orderItemId", flow.line(), "quantity", 2),
+                                        Map.of("orderItemId", flow.line(), "quantity", 2)))
+                        .getStatusCode());
+    }
+
+    @Test
     void draftOrderCannotBeInvoiced() {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID supplier = supplier(admin.token(), "Acme Parts");
@@ -268,7 +303,8 @@ class InvoiceIT extends AbstractIntegrationTest {
         return UUID.fromString(response.getBody().get("id").toString());
     }
 
-    private UUID approved(String token) {
+    private UUID approved(String adminToken) {
+        String requester = memberToken(adminToken);
         ResponseEntity<Map> created = rest.exchange(
                 "/api/v1/purchase-requests",
                 HttpMethod.POST,
@@ -279,20 +315,20 @@ class InvoiceIT extends AbstractIntegrationTest {
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
-                        withIdempotency(token)),
+                        withIdempotency(requester)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class).getStatusCode());
         assertEquals(
                 HttpStatus.CREATED,
                 rest.exchange(
                                 "/api/v1/approvals/decisions",
                                 HttpMethod.POST,
-                                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(token)),
+                                new HttpEntity<>(Map.of("requestId", id, "decision", "APPROVED"), bearer(adminToken)),
                                 Map.class)
                         .getStatusCode());
         return id;
