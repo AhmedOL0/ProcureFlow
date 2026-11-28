@@ -6,6 +6,9 @@
   plus a rotating refresh token (server-side, single-use, theft-detected).
 - Passwords hashed with BCrypt (cost factor 12); no plaintext anywhere,
   including logs.
+- Four-eyes: a requester can never approve or reject their own purchase
+  request. The rule is enforced in `ApprovalService.decide`, below any
+  role or workflow assignment, and covered by `ApprovalIT`.
 - OAuth2/social login is out of scope for Phase 1; the design does not
   preclude adding it behind the same session model.
 

@@ -50,6 +50,8 @@ Dependency policy (ArchUnit-enforced in CI):
 
 - JWT access (15 min, HS512, ≥64-char secret refused at boot) + opaque
   single-use refresh tokens (SHA-256 at rest, reuse revokes the chain).
+- Four-eyes approvals: the requester can never decide their own request,
+  regardless of role, delegation or workflow assignment.
 - RBAC permission codes as authorities; `@PreAuthorize` on endpoints;
   tenant check before permission check; cross-tenant reads answer 404,
   never 403.

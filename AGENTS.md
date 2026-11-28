@@ -32,9 +32,9 @@ context file (and this file) in the same change.
 | Frontend dev | `cd frontend && npm start` (http://localhost:4200) |
 | Frontend build / unit / e2e | `cd frontend && npm run build && npm test && npm run test:e2e` |
 | Generate API types | boot backend, then `cd frontend && npm run gen:api` |
-| Playwright browsers | `cd frontend && npx playwright install chromium` |
+| Playwright browsers | `cd frontend && npx playwright install chromium firefox` |
 | Compose infra | `docker compose up -d postgres` (dev deps) or `up -d --build` (full) |
-| Compose validate | `docker compose config --quiet` (needs `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD`, `JWT_SECRET` set) |
+| Compose validate | `docker compose config --quiet` (needs `POSTGRES_PASSWORD` and `JWT_SECRET` set; `GRAFANA_ADMIN_PASSWORD` for the observability profile) |
 
 ---
 
@@ -61,10 +61,11 @@ ProcureFlow/
 - **Server-side totals and validation** — money as integer minor units +
   ISO currency; `Idempotency-Key` on creation, replays answer 200 with
   `X-Replay: true`.
-- **Flyway append-only** — V1 core schema, V2 refresh+permissions,
-  V3 suppliers, V4 purchase requests, V5–V13 decisions/workflows/budgets/
-  notifications/orders/invoices/audit/AI/reset; `ddl-auto=validate`
-  everywhere. A DB with a newer migration refuses older code — never
+- **Flyway append-only**: V1 to V20 cover the core schema,
+  refresh+permissions, suppliers, requests, approvals, budgets,
+  notifications, orders, invoices, audit, AI usage, reset/auth throttles,
+  invites, email verification and index guards; `ddl-auto=validate`
+  everywhere. A DB with a newer migration refuses older code, so never
   restart a backend image older than the applied migration head.
 - **AI behind a port** — `AiProvider` + live `GroqAiProvider`
   (`openai/gpt-oss-120b`, needs `GROQ_API_KEY` + `AI_ENABLED=true`,
@@ -251,7 +252,7 @@ ProcureFlow/
 | Tenant scoping | `backend/.../organization/infrastructure/web/TenantFilter.java`, `shared/multitenancy/TenantContext.java` |
 | Auth logic | `backend/.../identity/application/AuthService.java`, `JwtService.java`, `RoleProvisioningService.java` |
 | Problem envelope | `backend/.../shared/web/ApiException.java`, `RestExceptionHandler.java` |
-| Migrations | `backend/src/main/resources/db/migration/` (V1–V4) |
+| Migrations | `backend/src/main/resources/db/migration/` (V1 to V20) |
 | AI port | `backend/.../ai/application/AiProvider.java` (+ records) |
 | Arch tests | `backend/src/test/java/com/procureflow/ArchitectureRulesTest.java` |
 | IT base | `backend/src/test/java/com/procureflow/AbstractIntegrationTest.java` |

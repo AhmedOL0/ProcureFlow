@@ -11,7 +11,7 @@ boundaries.
 > Status: **working product, pre-release hardening.** The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 196 integration tests plus unit/ArchUnit gates
+> the backend carries 203 integration tests plus unit/ArchUnit gates
 > (JaCoCo line 0.70 / branch 0.40 floors enforced in CI).
 > Screenshots below capture the real UI (39 uses fixture data, like the
 > e2e suite). See `docs/demo.md` to click
@@ -149,7 +149,7 @@ carries `timestamp` alongside the documented fields.
 Full picture in `docs/testing/strategy.md`. Local gates (must pass before
 every push):
 
-- Backend: `cd backend && ./mvnw verify`: 196 integration tests
+- Backend: `cd backend && ./mvnw verify`: 203 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
   history) plus unit/ArchUnit: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
@@ -158,12 +158,13 @@ every push):
   account (incl. token races),
   roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
-- Frontend unit: `cd frontend && npm test` (Vitest, 54 tests)
-- Frontend E2E: `cd frontend && npx playwright install chromium && npm run test:e2e`
-  (68 runs: 34 tests × chromium + firefox: 19 stubbed critical journeys
-  incl. chart drills and document download/import, 7 auth, 7 axe, 1 smoke: request-to-approval,
-  unsaved-draft guard, budget, order, invoice, admin, analytics,
-  copilot success/failure, copilot history, notifications, settings, session expiry)
+- Frontend unit: `cd frontend && npm test` (Vitest, 73 tests)
+- Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
+  (84 runs: 42 tests × chromium + firefox: 19 stubbed critical journeys
+  incl. chart drills and document download/import, 7 auth, 7 axe, 4 language,
+  4 theme, 1 smoke: request-to-approval, unsaved-draft guard, budget, order,
+  invoice, admin, analytics, copilot success/failure, copilot history,
+  notifications, settings, session expiry)
 - API types: regenerate after any API change and commit the result.
 
 ## AI architecture
@@ -208,7 +209,7 @@ AI token usage is metered per tenant in `ai_usage`. Failures carry
 ## CI/CD
 
 `.github/workflows/`: `backend-ci.yml` (verify + JaCoCo artifact),
-`frontend-ci.yml` (build + Vitest + Playwright on Chromium),
+`frontend-ci.yml` (build + Vitest + Playwright on Chromium + Firefox),
 `security.yml` (Trivy fs scan, npm audit). Docker images build from
 `backend/Dockerfile` (non-root) and `frontend/Dockerfile` (nginx, gzip,
 immutable caching). No cloud deployment is wired deliberately:
