@@ -87,9 +87,15 @@ export class RequestDetailComponent {
       (!!user && (user.id === request.requesterId || this.auth.hasAuthority('tenant:admin')))
     );
   });
-  protected readonly canDecide = computed(
-    () => this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('procurement:request'),
-  );
+  protected readonly canDecide = computed(() => {
+    const request = this.request();
+    const user = this.auth.currentUser();
+    if (!request || !user || request.requesterId === user.id) {
+      // Four-eyes: the backend rejects self-approval, so never offer it.
+      return false;
+    }
+    return this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('procurement:request');
+  });
   protected readonly supplierNameFor = computed(() => {
     const names = this.supplierNames();
     return (supplierId: string | null | undefined): string => {
