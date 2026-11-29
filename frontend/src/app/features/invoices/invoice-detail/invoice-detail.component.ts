@@ -15,6 +15,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { FileText } from '../../../shared/icons';
 import { ApiFailure, fallbackMessage, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import { newClientReference } from '../../../shared/utils/client-reference';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
 import { Invoice, InvoiceService } from '../invoices.service';
@@ -69,6 +70,8 @@ export class InvoiceDetailComponent {
   protected readonly invoice = signal<Invoice | null>(null);
 
   private readonly routeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
+  /** Kept across a failed attempt so a retry replays instead of double-paying. */
+  private pendingPaymentReference: string | null = null;
 
   private invoiceId(): string {
     return this.routeId();
@@ -77,6 +80,7 @@ export class InvoiceDetailComponent {
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.routeId.set(params.get('id') ?? '');
+      this.pendingPaymentReference = null;
       this.reload();
     });
   }
@@ -149,8 +153,10 @@ export class InvoiceDetailComponent {
       }
       this.acting.set(true);
       this.actionFailure.set(null);
-      this.invoices.pay(current.id, result.amountMinor).subscribe({
+      this.pendingPaymentReference ??= newClientReference('pay');
+      this.invoices.pay(current.id, result.amountMinor, this.pendingPaymentReference).subscribe({
         next: () => {
+          this.pendingPaymentReference = null;
           this.acting.set(false);
           this.snacks.open(this.lang.t('inv.paidSnack'), this.lang.t('common.dismiss'), { duration: 4000 });
           this.reload();

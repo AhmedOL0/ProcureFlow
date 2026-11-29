@@ -51,8 +51,12 @@ export class InvoiceService {
     return this.http.post<Invoice>(`${this.base}/invoices`, { orderId, number, lines });
   }
 
-  pay(id: string, amountMinor: number): Observable<Invoice> {
-    return this.http.post<Invoice>(`${this.base}/invoices/${id}/payments`, { amountMinor });
+  /** The client reference makes a retried payment a server-side replay. */
+  pay(id: string, amountMinor: number, clientReference: string): Observable<Invoice> {
+    return this.http.post<Invoice>(`${this.base}/invoices/${id}/payments`, {
+      amountMinor,
+      clientReference,
+    });
   }
 
   /** Printable invoice (supplier, lines, paid, balance) as PDF. */

@@ -17,6 +17,7 @@ import { PageHeaderComponent } from '../../../shared/components/page-header/page
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { Truck } from '../../../shared/icons';
 import { ApiFailure, fallbackMessage, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import { newClientReference } from '../../../shared/utils/client-reference';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
 import { SuppliersService } from '../../suppliers/suppliers.service';
@@ -112,6 +113,8 @@ export class OrderDetailComponent {
   }
 
   private readonly routeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
+  /** Kept across a failed attempt so a retry replays instead of double-receiving. */
+  private pendingReceiptReference: string | null = null;
 
   private orderId(): string {
     return this.routeId();
@@ -120,6 +123,7 @@ export class OrderDetailComponent {
   constructor() {
     this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
       this.routeId.set(params.get('id') ?? '');
+      this.pendingReceiptReference = null;
       this.reload();
     });
   }
@@ -248,8 +252,10 @@ export class OrderDetailComponent {
       }
       this.acting.set(true);
       this.actionFailure.set(null);
-      this.orders.receive(current.id, result.lines).subscribe({
+      this.pendingReceiptReference ??= newClientReference('rcv');
+      this.orders.receive(current.id, result.lines, this.pendingReceiptReference).subscribe({
         next: () => {
+          this.pendingReceiptReference = null;
           this.acting.set(false);
           this.snacks.open(this.lang.t('ord.receiptSnack'), this.lang.t('common.dismiss'), { duration: 4000 });
           this.reload();
