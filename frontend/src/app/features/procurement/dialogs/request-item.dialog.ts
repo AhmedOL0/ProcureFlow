@@ -11,10 +11,13 @@ import { ProcurementService, RequestItem } from '../procurement.service';
 import { Supplier, SuppliersService } from '../../suppliers/suppliers.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { userMessageFor, parseApiFailure } from '../../../shared/utils/api-errors';
+import { MAJOR_INPUT_PATTERN, parseMajorInput } from '../../../shared/utils/money';
 
 export interface RequestItemDialogData {
   requestId: string;
   item?: RequestItem;
+  /** Request currency, inherited by new lines and shown as the input suffix. */
+  currency?: string;
 }
 
 /** Add/edit one request line, optionally linked to a workspace supplier. */
@@ -29,6 +32,7 @@ export class RequestItemDialogComponent {
   private readonly dialog = inject(MatDialogRef<RequestItemDialogComponent, boolean>);
   protected readonly data = inject<RequestItemDialogData>(MAT_DIALOG_DATA);
   protected readonly lang = inject(LanguageService);
+  protected readonly currency = this.data.item?.currency ?? this.data.currency ?? 'MAD';
 
   readonly form = new FormGroup({
     description: new FormControl(this.data.item?.description ?? '', {
@@ -40,9 +44,9 @@ export class RequestItemDialogComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.min(1)],
     }),
-    unitPriceMinor: new FormControl<number>(this.data.item?.unitPriceMinor ?? 0, {
+    unitPrice: new FormControl<string>(this.initialPrice(), {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(0)],
+      validators: [Validators.required, Validators.pattern(MAJOR_INPUT_PATTERN)],
     }),
     supplierId: new FormControl<string | null>(this.data.item?.supplierId ?? null),
   });
@@ -62,6 +66,11 @@ export class RequestItemDialogComponent {
     return !this.data.item?.id;
   }
 
+  private initialPrice(): string {
+    const minor = this.data.item?.unitPriceMinor ?? 0;
+    return (minor / 100).toFixed(2);
+  }
+
   save(): void {
     if (this.form.invalid || this.busy()) {
       this.form.markAllAsTouched();
@@ -74,7 +83,8 @@ export class RequestItemDialogComponent {
       description: value.description.trim(),
       category: value.category.trim() || undefined,
       quantity: value.quantity,
-      unitPriceMinor: Math.round(value.unitPriceMinor),
+      unitPriceMinor: Math.round((parseMajorInput(value.unitPrice) ?? 0) * 100),
+      currency: this.currency,
     };
     const withSupplier = value.supplierId ? { ...body, supplierId: value.supplierId } : body;
     const request = this.isCreate()

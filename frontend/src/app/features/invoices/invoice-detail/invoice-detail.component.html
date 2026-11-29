@@ -44,6 +44,10 @@
       </div>
     </pf-page-header>
 
+    @if (actionFailure()) {
+      <p class="pf-notice pf-notice--error" role="alert">{{ actionFailureMessage() }}</p>
+    }
+
     @if (exportError()) {
       <p class="pf-notice pf-notice--error" role="alert">{{ exportError() }}</p>
     }

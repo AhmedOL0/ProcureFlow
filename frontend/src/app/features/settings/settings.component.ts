@@ -52,6 +52,7 @@ export class SettingsComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly notice = signal<{ key: I18nKey; vars: Record<string, string | number> } | null>(
     null,
   );
@@ -95,6 +96,7 @@ export class SettingsComponent {
   reload(): void {
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.auth.refreshProfile().subscribe({
       next: (user) => {
         this.profileForm.setValue({
@@ -117,6 +119,7 @@ export class SettingsComponent {
     }
     this.savingProfile.set(true);
     this.notice.set(null);
+    this.actionFailure.set(null);
     const value = this.profileForm.getRawValue();
     this.auth
       .updateOwnProfile(value.firstName.trim() || null, value.lastName.trim() || null)
@@ -127,7 +130,7 @@ export class SettingsComponent {
         },
         error: (error: unknown) => {
           this.savingProfile.set(false);
-          this.failure.set(parseApiFailure(error));
+          this.actionFailure.set(parseApiFailure(error));
         },
       });
   }
@@ -143,6 +146,7 @@ export class SettingsComponent {
       return;
     }
     this.changingPassword.set(true);
+    this.actionFailure.set(null);
     this.auth.changePassword(value.currentPassword, value.newPassword).subscribe({
       next: () => {
         this.auth.logout(false);
@@ -150,13 +154,18 @@ export class SettingsComponent {
       },
       error: (error: unknown) => {
         this.changingPassword.set(false);
-        this.failure.set(parseApiFailure(error));
+        this.actionFailure.set(parseApiFailure(error));
       },
     });
   }
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 

@@ -21,8 +21,9 @@
     </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>{{ lang.t('req.priceLabel') }}</mat-label>
-      <input matInput type="number" formControlName="unitPriceMinor" min="0" step="1" />
-      @if (form.controls.unitPriceMinor.touched && form.controls.unitPriceMinor.invalid) {
+      <input matInput formControlName="unitPrice" inputmode="decimal" placeholder="899.00" />
+      <span matTextSuffix>{{ currency }}</span>
+      @if (form.controls.unitPrice.touched && form.controls.unitPrice.invalid) {
         <mat-error>{{ lang.t('req.priceError') }}</mat-error>
       }
     </mat-form-field>

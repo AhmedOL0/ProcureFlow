@@ -64,7 +64,9 @@ export class MyWorkspaceComponent {
   }
 
   protected rolesLabel(roles: string[]): string {
-    return roles.length > 0 ? roles.join(', ') : this.lang.t('workspace.noRoles');
+    return roles.length > 0
+      ? roles.map((role) => this.lang.roleLabel(role)).join(', ')
+      : this.lang.t('workspace.noRoles');
   }
 
   protected readonly latestUnread = computed(() =>

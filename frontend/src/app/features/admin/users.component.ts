@@ -15,6 +15,7 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import type { I18nKey } from '../../core/i18n/en';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { PromptDialogComponent } from '../../shared/components/prompt-dialog/prompt-dialog.component';
@@ -57,6 +58,7 @@ export class UsersComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly users = signal<WorkspaceUser[]>([]);
   protected readonly invites = signal<WorkspaceInvite[]>([]);
   protected readonly memberships = signal<Membership[]>([]);
@@ -100,6 +102,7 @@ export class UsersComponent {
   reload(): void {
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.notice.set(null);
     this.loadDepartments();
     const { pageIndex, pageSize } = this.page();
@@ -169,6 +172,7 @@ export class UsersComponent {
       this.inviteEmail.markAsTouched();
       return;
     }
+    this.actionFailure.set(null);
     this.org.invite(this.inviteEmail.value.trim(), this.inviteRoles.value).subscribe({
       next: () => {
         this.inviteEmail.reset('');
@@ -176,7 +180,7 @@ export class UsersComponent {
         this.notify('admin.inviteSent');
         this.loadInvites();
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -184,12 +188,29 @@ export class UsersComponent {
     if (!invite.id) {
       return;
     }
-    this.org.revokeInvite(invite.id).subscribe({
-      next: () => {
-        this.notify('admin.inviteRevoked');
-        this.loadInvites();
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '420px',
+        data: {
+          title: this.lang.tx('admin.revokeInviteTitle', { email: invite.email ?? '' }),
+          message: this.lang.t('admin.revokeInviteMsg'),
+          confirmLabel: this.lang.t('admin.revokeInviteConfirm'),
+        },
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed !== true || !invite.id) {
+        return;
+      }
+      this.actionFailure.set(null);
+      this.org.revokeInvite(invite.id).subscribe({
+        next: () => {
+          this.notify('admin.inviteRevoked');
+          this.loadInvites();
+        },
+        error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
+      });
     });
   }
 
@@ -199,6 +220,7 @@ export class UsersComponent {
       this.newPassword.markAsTouched();
       return;
     }
+    this.actionFailure.set(null);
     this.org
       .createUser({
         email: this.newEmail.value.trim(),
@@ -213,12 +235,21 @@ export class UsersComponent {
           this.notify('admin.userCreated');
           this.reload();
         },
-        error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+        error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
       });
+  }
+
+  protected roleLabels(roles: string[] | null | undefined): string {
+    return (roles ?? []).map((role) => this.lang.roleLabel(role)).join(', ');
   }
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 
@@ -239,9 +270,10 @@ export class UsersComponent {
     });
     dialog.afterClosed().subscribe((password) => {
       if (typeof password === 'string' && password && user.id) {
+        this.actionFailure.set(null);
         this.org.resetPassword(user.id, password).subscribe({
           next: () => this.notify('admin.passwordReset', { email: user.email ?? 'user' }),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });

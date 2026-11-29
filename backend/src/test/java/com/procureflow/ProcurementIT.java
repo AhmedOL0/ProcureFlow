@@ -165,6 +165,7 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertNotNull(submitted.getBody());
         assertEquals("SUBMITTED", submitted.getBody().get("status"));
         assertEquals(1798000L, ((Number) submitted.getBody().get("totalMinor")).longValue());
+        assertEquals("MAD", submitted.getBody().get("currency"));
 
         ResponseEntity<String> editAfterSubmit = rest.exchange(
                 "/api/v1/purchase-requests/" + id,
@@ -291,6 +292,25 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertNotNull(itemList);
         assertEquals(1, itemList.size());
         assertEquals("MAD", itemList.get(0).get("currency"));
+        assertEquals("MAD", fetched.getBody().get("currency"));
+    }
+
+    @Test
+    void responseCarriesTheLineCurrency() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID id = createId(
+                admin.token(),
+                "Berlin monitors",
+                List.of(Map.of(
+                        "description", "Dell U2723QE",
+                        "quantity", 2,
+                        "unitPriceMinor", 45000,
+                        "currency", "EUR")));
+
+        ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + id, admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, fetched.getStatusCode());
+        assertNotNull(fetched.getBody());
+        assertEquals("EUR", fetched.getBody().get("currency"));
     }
 
     @Test

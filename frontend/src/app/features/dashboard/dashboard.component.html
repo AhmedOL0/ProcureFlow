@@ -162,7 +162,7 @@
                   <span class="pf-row__meta">
                     <span class="pf-badge" [class]="priorityTone(row.priority)"> {{ row.priority ?? 'MEDIUM' }} </span>
                     ·
-                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor) }}</span>
+                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor, row.currency) }}</span>
                   </span>
                 </div>
                 <a mat-stroked-button [routerLink]="['/requests', row.id]">{{ lang.t('dashboard.review') }}</a>
@@ -195,7 +195,7 @@
                   </a>
                   <span class="pf-row__meta">
                     <pf-status-badge [status]="row.status ?? ''" /> ·
-                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor) }}</span>
+                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor, row.currency) }}</span>
                     ·
                     {{ timeAgo(row.createdAt) }}
                   </span>

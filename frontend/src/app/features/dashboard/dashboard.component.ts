@@ -266,7 +266,10 @@ export class DashboardComponent {
     }
     const currencies = new Set(pots.map((pot) => pot.currency ?? 'MAD'));
     if (currencies.size !== 1) {
-      return { value: `${pots.length} pots`, sub: this.lang.t('dashboard.mixedCurrencies') };
+      return {
+        value: this.lang.tx('dashboard.potsSub', { n: pots.length }),
+        sub: this.lang.t('dashboard.mixedCurrencies'),
+      };
     }
     const currency = [...currencies][0];
     const remaining = pots.reduce((acc, pot) => acc + (pot.remainingMinor ?? 0), 0);

@@ -40,6 +40,10 @@
       </div>
     </pf-page-header>
 
+    @if (actionFailure()) {
+      <p class="pf-notice pf-notice--error" role="alert">{{ actionFailureMessage() }}</p>
+    }
+
     <div class="pf-head-row">
       <pf-status-badge [status]="current.status" />
       @if (scoreSummary(); as summary) {

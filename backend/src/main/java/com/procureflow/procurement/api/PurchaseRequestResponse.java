@@ -15,11 +15,19 @@ public record PurchaseRequestResponse(
         UUID requesterId,
         List<ItemResponse> items,
         long totalMinor,
+        String currency,
         Instant submittedAt,
         Instant createdAt) {
 
     public static PurchaseRequestResponse from(PurchaseRequest request, List<ItemResponse> items) {
         long total = items.stream().mapToLong(ItemResponse::lineTotalMinor).sum();
+        // The request table stores no currency: the single-currency rule
+        // means the first line's code is the request code. An empty draft
+        // has no lines yet, so it answers the same MAD default the export
+        // and document paths already use.
+        String currency = items.isEmpty() || items.get(0).currency() == null
+                ? "MAD"
+                : items.get(0).currency();
         return new PurchaseRequestResponse(
                 request.getId(),
                 request.getTenant().getSlug(),
@@ -30,6 +38,7 @@ public record PurchaseRequestResponse(
                 request.getRequester().getId(),
                 items,
                 total,
+                currency,
                 request.getSubmittedAt(),
                 request.getCreatedAt());
     }

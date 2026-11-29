@@ -52,6 +52,7 @@ export class SupplierDetailComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly supplier = signal<Supplier | null>(null);
   protected readonly contacts = signal<SupplierContact[]>([]);
   protected readonly categories = signal<SupplierCategory[]>([]);
@@ -106,6 +107,7 @@ export class SupplierDetailComponent {
     }
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     forkJoin({
       supplier: this.suppliers.get(id),
       contacts: this.suppliers.contacts(id),
@@ -128,6 +130,11 @@ export class SupplierDetailComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 
@@ -167,7 +174,7 @@ export class SupplierDetailComponent {
       if (confirmed === true && current.id) {
         this.suppliers.remove(current.id).subscribe({
           next: () => void this.router.navigate(['/suppliers']),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });
@@ -192,9 +199,10 @@ export class SupplierDetailComponent {
     if (!contact.id || contact.primary) {
       return;
     }
+    this.actionFailure.set(null);
     this.suppliers.updateContact(contact.id, { primary: true }).subscribe({
       next: () => this.reload(),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -212,9 +220,10 @@ export class SupplierDetailComponent {
     });
     dialog.afterClosed().subscribe((confirmed) => {
       if (confirmed === true && contact.id) {
+        this.actionFailure.set(null);
         this.suppliers.removeContact(contact.id).subscribe({
           next: () => this.reload(),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });

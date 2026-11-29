@@ -69,6 +69,7 @@ export class RequestDetailComponent {
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly request = signal<PurchaseRequest | null>(null);
   protected readonly decision = signal<Decision | null>(null);
   protected readonly lane = signal<ApprovalState | null>(null);
@@ -166,6 +167,7 @@ export class RequestDetailComponent {
     }
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.requests.get(id).subscribe({
       next: (request) => {
         this.request.set(request);
@@ -184,6 +186,11 @@ export class RequestDetailComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 
@@ -290,7 +297,7 @@ export class RequestDetailComponent {
       if (confirmed === true && current.id) {
         this.requests.remove(current.id).subscribe({
           next: () => void this.router.navigate(['/requests']),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });
@@ -314,7 +321,9 @@ export class RequestDetailComponent {
     const current = this.request();
     if (!current?.id || this.acting()) {
       return;
-    }    this.acting.set(true);
+    }
+    this.acting.set(true);
+    this.actionFailure.set(null);
     this.requests.submit(current.id).subscribe({
       next: () => {
         this.acting.set(false);
@@ -323,7 +332,7 @@ export class RequestDetailComponent {
       },
       error: (error: unknown) => {
         this.acting.set(false);
-        this.failure.set(parseApiFailure(error));
+        this.actionFailure.set(parseApiFailure(error));
       },
     });
   }
@@ -333,17 +342,34 @@ export class RequestDetailComponent {
     if (!current?.id || this.acting()) {
       return;
     }
-    this.acting.set(true);
-    this.requests.cancel(current.id).subscribe({
-      next: () => {
-        this.acting.set(false);
-        this.announceKey('req.cancelledSnack');
-        this.reload();
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '400px',
+        data: {
+          title: this.lang.tx('req.cancelTitle', { title: current.title ?? '' }),
+          message: this.lang.t('req.cancelMsg'),
+          confirmLabel: this.lang.t('req.cancelConfirm'),
+        },
       },
-      error: (error: unknown) => {
-        this.acting.set(false);
-        this.failure.set(parseApiFailure(error));
-      },
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed !== true || !current.id || this.acting()) {
+        return;
+      }
+      this.acting.set(true);
+      this.actionFailure.set(null);
+      this.requests.cancel(current.id).subscribe({
+        next: () => {
+          this.acting.set(false);
+          this.announceKey('req.cancelledSnack');
+          this.reload();
+        },
+        error: (error: unknown) => {
+          this.acting.set(false);
+          this.actionFailure.set(parseApiFailure(error));
+        },
+      });
     });
   }
 
@@ -361,6 +387,7 @@ export class RequestDetailComponent {
         return;
       }
       this.acting.set(true);
+      this.actionFailure.set(null);
       this.requests.decide(current.id, approved, result.comment).subscribe({
         next: () => {
           this.acting.set(false);
@@ -369,7 +396,7 @@ export class RequestDetailComponent {
         },
         error: (error: unknown) => {
           this.acting.set(false);
-          this.failure.set(parseApiFailure(error));
+          this.actionFailure.set(parseApiFailure(error));
         },
       });
     });
@@ -382,7 +409,7 @@ export class RequestDetailComponent {
     }
     const dialog = this.dialogs.open<RequestItemDialogComponent, RequestItemDialogData, RequestItemDialogResult>(
       RequestItemDialogComponent,
-      { width: '520px', data: { requestId: current.id, item } },
+      { width: '520px', data: { requestId: current.id, item, currency: current.currency ?? 'MAD' } },
     );
     dialog.afterClosed().subscribe((saved) => {
       if (saved) {
@@ -395,9 +422,26 @@ export class RequestDetailComponent {
     if (!item.id) {
       return;
     }
-    this.requests.removeItem(item.id).subscribe({
-      next: () => this.reload(),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '400px',
+        data: {
+          title: this.lang.tx('req.removeItemTitle', { item: item.description ?? '' }),
+          message: this.lang.t('req.removeItemMsg'),
+          confirmLabel: this.lang.t('req.removeItemConfirm'),
+        },
+      },
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed !== true || !item.id) {
+        return;
+      }
+      this.actionFailure.set(null);
+      this.requests.removeItem(item.id).subscribe({
+        next: () => this.reload(),
+        error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
+      });
     });
   }
 }

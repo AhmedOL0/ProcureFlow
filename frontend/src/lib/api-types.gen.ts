@@ -1646,6 +1646,7 @@ export interface components {
             items?: components["schemas"]["ItemResponse"][];
             /** Format: int64 */
             totalMinor?: number;
+            currency?: string;
             /** Format: date-time */
             submittedAt?: string;
             /** Format: date-time */

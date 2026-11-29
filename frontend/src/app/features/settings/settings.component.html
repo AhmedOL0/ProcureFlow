@@ -9,6 +9,10 @@
     <p class="pf-notice" role="status">{{ lang.tx(note.key, note.vars) }}</p>
   }
 
+  @if (actionFailure()) {
+    <p class="pf-notice pf-notice--error" role="alert">{{ actionFailureMessage() }}</p>
+  }
+
   @if (loading()) {
     <div class="pf-loading" role="status" [attr.aria-label]="lang.t('settings.loading')">
       <mat-spinner diameter="32" />
