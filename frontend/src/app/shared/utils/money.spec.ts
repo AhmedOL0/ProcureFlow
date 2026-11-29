@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatMinor } from './money';
+import { formatMinor, parseMajorInput } from './money';
 
 describe('money', () => {
   it('formats minor units with currency', () => {
@@ -18,5 +18,13 @@ describe('money', () => {
 
   it('formats with an explicit French locale', () => {
     expect(formatMinor(179800, 'MAD', 'fr-MA')).toContain('798,00');
+  });
+
+  it('parses major input with a dot or comma', () => {
+    expect(parseMajorInput('25000.50')).toBe(25000.5);
+    expect(parseMajorInput('25000,50')).toBe(25000.5);
+    expect(parseMajorInput(' 25000 ')).toBe(25000);
+    expect(parseMajorInput('25000.505')).toBeNull();
+    expect(parseMajorInput('abc')).toBeNull();
   });
 });

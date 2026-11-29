@@ -46,6 +46,19 @@ export class NotificationCenterService {
     this.load(current.pageIndex, current.pageSize, unreadOnly);
   }
 
+  /**
+   * Clears every tenant-scoped signal. The shell calls this before its first
+   * fetch, so signing into another tenant never renders the previous
+   * tenant's rows or unread count while the new request is in flight.
+   */
+  reset(): void {
+    this.items.set([]);
+    this.page.set({ pageIndex: 0, pageSize: 20, length: 0 });
+    this.loading.set(false);
+    this.failed.set(false);
+    this.unreadTotal.set(0);
+  }
+
   load(pageIndex: number, pageSize: number, unreadOnly = false): void {
     if (this.loading()) {
       return;

@@ -1,7 +1,7 @@
 <div class="pf-head">
   <div class="pf-head__titles">
     @if (breadcrumbs().length > 0) {
-      <nav class="pf-head__crumbs" aria-label="Breadcrumb">
+      <nav class="pf-head__crumbs" [attr.aria-label]="lang.t('a11y.breadcrumb')">
         @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {
           @if (!last && crumb.url) {
             <a [routerLink]="crumb.url">{{ crumb.label }}</a>

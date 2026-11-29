@@ -26,13 +26,13 @@ describe('charts', () => {
     expect(niceCeil(NaN)).toBe(1);
   });
 
-  it('compacts axis money labels', () => {
+  it('compacts axis money labels from minor units to major units', () => {
     expect(formatAxisMinor(0)).toBe('0');
     expect(formatAxisMinor(null)).toBe('0');
-    expect(formatAxisMinor(950)).toBe('950');
-    expect(formatAxisMinor(250_000)).toBe('250k');
-    expect(formatAxisMinor(1_020_000)).toBe('1M');
-    expect(formatAxisMinor(2_660_000)).toBe('2.7M');
+    expect(formatAxisMinor(950)).toBe('9.5');
+    expect(formatAxisMinor(250_000)).toBe('2.5k');
+    expect(formatAxisMinor(1_020_000)).toBe('10.2k');
+    expect(formatAxisMinor(2_660_000)).toBe('26.6k');
   });
 
   it('builds grouped spend series with themed colors', () => {

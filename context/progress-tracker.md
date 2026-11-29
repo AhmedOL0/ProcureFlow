@@ -32,6 +32,17 @@ unit/ArchUnit, coverage floors met.
   pages 100 rows per transaction.
 - V21 `ai_quota`; Hikari 3 s checkout, 5 s connect, 30 s socket.
 
+### Audit P1 frontend polish (merged PR #49)
+- Charts read their axis labels in major units and the active currency
+  (never a silent MAD); relative times use `Intl.RelativeTimeFormat` in
+  the app locale; `formatInstant` follows the app date locale.
+- Login network failures no longer masquerade as bad credentials;
+  forgot-password uses the localized message; the three hardcoded
+  landmarks became catalog keys.
+- Budget, workflow and copilot major-amount inputs accept comma decimals;
+  the notification store resets before a new shell fetches.
+- Gates: build 0, 75 Vitest, 86 Playwright runs.
+
 ### Audit P1 API robustness (merged PR #48)
 - Explicit 405, 415, 406, missing-part and `DataIntegrityViolation`
   handlers; `ApiError.traceId` matches `X-Request-Id` and the log MDC.

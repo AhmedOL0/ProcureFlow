@@ -19,7 +19,7 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { Plus, Sparkles, Trash2 } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
-import { formatMinor } from '../../shared/utils/money';
+import { formatMinor, MAJOR_INPUT_PATTERN, parseMajorInput } from '../../shared/utils/money';
 import { ProcurementService } from '../procurement/procurement.service';
 import { ChatAnswer, CopilotService, Extraction, RequestDraft } from './copilot.service';
 
@@ -128,7 +128,7 @@ export class CopilotComponent {
       supplier: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       amount: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)],
+        validators: [Validators.required, Validators.pattern(MAJOR_INPUT_PATTERN)],
       }),
     });
   }
@@ -219,7 +219,7 @@ export class CopilotComponent {
     }
     const quotes = this.quoteRows.getRawValue().map((row) => ({
       supplier: (row['supplier'] as string).trim(),
-      amountMinor: Math.round(Number.parseFloat(row['amount'] as string) * 100),
+      amountMinor: Math.round((parseMajorInput(row['amount'] as string) ?? 0) * 100),
     }));
     this.run(this.copilot.compareQuotations(quotes), (answer) => this.answer.set(answer));
   }
