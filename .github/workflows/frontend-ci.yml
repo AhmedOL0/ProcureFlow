@@ -7,11 +7,21 @@ on:
   pull_request:
     paths: ["frontend/**", ".github/workflows/frontend-ci.yml"]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node 24
         uses: actions/setup-node@v7
@@ -41,3 +51,42 @@ jobs:
         run: npm run test:e2e
         env:
           CI: "true"
+
+  format:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install
+        working-directory: frontend
+        run: npm ci
+
+      - name: Prettier on changed frontend files
+        shell: bash
+        run: |
+          base="${{ github.base_ref || 'main' }}"
+          git fetch --no-tags origin "$base" --depth=1
+          mapfile -t files < <(
+            git diff --name-only "origin/$base"...HEAD -- \
+              'frontend/**/*.ts' 'frontend/**/*.html' 'frontend/**/*.scss' \
+              'frontend/*.json' 'frontend/*.md' \
+              | sed 's|^frontend/||'
+          )
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "no frontend files changed"
+            exit 0
+          fi
+          printf '%s\n' "${files[@]}"
+          cd frontend
+          npx prettier --check "${files[@]}"
