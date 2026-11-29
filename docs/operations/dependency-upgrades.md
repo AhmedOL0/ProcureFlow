@@ -1,0 +1,44 @@
+# Dependency upgrade policy
+
+Dependabot opens weekly pull requests for Maven, npm, GitHub Actions and
+Docker. Patch and minor updates are welcome when the gates are green.
+Major versions are blocked in `.github/dependabot.yml` and land only as a
+planned migration with its own PR.
+
+## Why majors are blocked
+
+- **Angular 21 -> 22.** Angular CLI 22 requires Node >= 24.15 and all
+  `@angular/*` packages must move together. This machine pins Node 24.14
+  and Angular 21; upgrading only CDK, router, material or platform-browser
+  produces peer-dependency and compiler failures. Plan Node plus CLI plus
+  core plus Material as one change, then regenerate the lockfile and rerun
+  Vitest/Playwright before merging.
+- **Spring Boot 3.5 -> 4.2.** Boot 4 brings Spring Framework 7, Security 7,
+  Hibernate 7 and a different Testcontainers BOM. It is a code migration
+  (security DSL, test slices, dependency management), not a version bump.
+  The current Testcontainers 1.x direct dependencies fail POM resolution
+  under the Boot 4 BOM.
+- **Runtime images.** Node, Temurin, Maven and nginx majors are ignored
+  until the matching language/CLI versions are tested. Digest and minor
+  updates remain visible.
+- **GitHub Actions majors.** Action majors may change inputs or Node
+  runtime; they land with a workflow review.
+
+## How to take a major upgrade
+
+1. Open a dedicated branch, not the Dependabot PR.
+2. Update the runtime/toolchain first (Node, JDK, Maven, CLI).
+3. Move every package in the family together and regenerate the lockfile.
+4. Run the full local gate and the infrastructure CI image builds.
+5. Update this file and the README pins in the same PR.
+
+## Current pins
+
+| Area | Pin | Reason |
+|---|---|---|
+| Node | 24.x | Angular 21 CLI and CI |
+| Angular | 21.x | Node/CLI alignment |
+| Java | 21 | Spring Boot 3.5 line |
+| Spring Boot | 3.5.x | Boot 4 is a planned migration |
+| PostgreSQL | 16 | Flyway chain and Testcontainers |
+| MongoDB | 8.0 | derived extraction history |
