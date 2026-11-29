@@ -12,6 +12,7 @@ Thumbs.db
 
 # ---- Secrets / local env ----
 .env
+.env.*
 !.env.example
 *.pem
 *.key
@@ -49,7 +50,9 @@ infrastructure/terraform/*.tfstate
 infrastructure/terraform/*.tfstate.backup
 infrastructure/terraform/*.tfvars
 !infrastructure/terraform/*.tfvars.example
-infrastructure/terraform/.terraform.lock.hcl
+# The dependency lock belongs in git: it is what makes provider resolution
+# reproducible in CI and on the release host.
+!infrastructure/terraform/.terraform.lock.hcl
 
 # ---- Monitoring local data ----
 infrastructure/monitoring/prometheus/data/

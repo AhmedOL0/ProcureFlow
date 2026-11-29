@@ -23,6 +23,11 @@ docker compose --profile backup up -d db-backup
 docker compose --profile backup run --rm db-backup ls -t /backups
 ```
 
+With `BACKUP_ENCRYPT_KEY` set, files are GnuPG AES-256 with an MDC
+integrity tag (`*.dump.gpg`), and `RCLONE_REMOTE` copies each dump
+off-host. Decrypt with
+`gpg --batch --decrypt --passphrase "$BACKUP_ENCRYPT_KEY" --pinentry-mode loopback <file>.gpg`.
+
 Restore into a scratch database first — never straight over live data:
 
 ```powershell
@@ -34,6 +39,11 @@ docker compose --profile backup run --rm db-backup sh -c `
 docker compose exec postgres psql -U procureflow -d postgres `
   -c 'DROP DATABASE procureflow_restore;'
 ```
+
+Every successful dump also writes a Prometheus textfile metric for the
+`BackupMissed` alert (mount `metricsdata` and scrape it with
+node-exporter). Off-host copies use `RCLONE_REMOTE`, and the `wal-prune`
+sidecar bounds the WAL archive to `WAL_RETENTION_DAYS`.
 
 Drill evidence (2026-10-11, local dev volume): one-shot dump
 `procureflow-20261011-101620.dump` (175901 bytes); canary row

@@ -34,7 +34,10 @@ context file (and this file) in the same change.
 | Generate API types | boot backend, then `cd frontend && npm run gen:api` |
 | Playwright browsers | `cd frontend && npx playwright install chromium firefox` |
 | Compose infra | `docker compose up -d postgres` (dev deps) or `up -d --build` (full) |
-| Compose validate | `docker compose config --quiet` (needs `POSTGRES_PASSWORD` and `JWT_SECRET` set; `GRAFANA_ADMIN_PASSWORD` for the observability profile) |
+| Compose validate | `docker compose config --quiet` and the prod overlay with the same env (needs `POSTGRES_PASSWORD`, `JWT_SECRET`, `GRAFANA_ADMIN_PASSWORD`; add `MONGO_ROOT_*` and `BACKUP_ENCRYPT_KEY` for prod) |
+| Terraform verify | `cd infrastructure/terraform && terraform fmt -check -recursive && terraform init -backend=false && terraform validate` |
+| Monitoring verify | `promtool check config/rules` and `amtool check-config` via the pinned images (see `infrastructure/monitoring/README.md`) |
+| Release archive | tag `v$(cat VERSION)`, then `powershell -File scripts/package-release.ps1` |
 
 ---
 
@@ -263,7 +266,9 @@ ProcureFlow/
 | IT base | `backend/src/test/java/com/procureflow/AbstractIntegrationTest.java` |
 | API contract | `docs/api/README.md`, live `/v3/api-docs`, `frontend/src/lib/api-types.gen.ts` |
 | Frontend shell | `frontend/src/app/app.{ts,html,routes.ts}`, `src/environments/*` |
-| Compose | `docker-compose.yml` (required-var guards) |
-| CI | `.github/workflows/{backend-ci,frontend-ci,security}.yml` |
+| Compose | `docker-compose.yml`, `docker-compose.prod.yml` (required-var guards, digest pins) |
+| CI | `.github/workflows/{backend-ci,frontend-ci,contract-ci,infrastructure-ci,security}.yml` |
+| Operations | `docs/operations/` (release runbook, checklist, demo rehearsal), `infrastructure/prod/README.md`, `infrastructure/monitoring/README.md` |
+| Audit report | `docs/audit/remediation-report.md` |
 | Planning | `docs/project-management/{epics,initial-backlog,sprint-plan}.md` |
 | Live state | `context/progress-tracker.md` |

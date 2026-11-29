@@ -3,12 +3,12 @@ package com.procureflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -25,8 +25,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
 
 /**
  * Invite-only workspace joining: invites are created/listed/revoked by
@@ -51,8 +49,7 @@ class InviteIT extends AbstractIntegrationTest {
         String slug = uniqueSlug("inv");
         AuthResponse admin = register(slug, "boss@" + slug + ".test");
 
-        ResponseEntity<Map> created =
-                inviteRaw(admin.accessToken(), "min@" + slug + ".test", List.of("MEMBER"));
+        ResponseEntity<Map> created = inviteRaw(admin.accessToken(), "min@" + slug + ".test", List.of("MEMBER"));
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         assertEquals("min@" + slug + ".test", created.getBody().get("email"));
@@ -132,10 +129,14 @@ class InviteIT extends AbstractIntegrationTest {
                 rest.postForEntity(
                                 "/api/v1/auth/register",
                                 Map.of(
-                                        "email", "other@" + slug + ".test",
-                                        "password", "correct-horse-123",
-                                        "tenantSlug", slug,
-                                        "inviteToken", token),
+                                        "email",
+                                        "other@" + slug + ".test",
+                                        "password",
+                                        "correct-horse-123",
+                                        "tenantSlug",
+                                        slug,
+                                        "inviteToken",
+                                        token),
                                 String.class)
                         .getStatusCode());
 
@@ -146,10 +147,14 @@ class InviteIT extends AbstractIntegrationTest {
                 rest.postForEntity(
                                 "/api/v1/auth/register",
                                 Map.of(
-                                        "email", "min@" + slug + ".test",
-                                        "password", "correct-horse-123",
-                                        "tenantSlug", otherSlug,
-                                        "inviteToken", token),
+                                        "email",
+                                        "min@" + slug + ".test",
+                                        "password",
+                                        "correct-horse-123",
+                                        "tenantSlug",
+                                        otherSlug,
+                                        "inviteToken",
+                                        token),
                                 String.class)
                         .getStatusCode());
 
@@ -158,10 +163,14 @@ class InviteIT extends AbstractIntegrationTest {
                 rest.postForEntity(
                                 "/api/v1/auth/register",
                                 Map.of(
-                                        "email", "min@" + slug + ".test",
-                                        "password", "correct-horse-123",
-                                        "tenantSlug", slug,
-                                        "inviteToken", token),
+                                        "email",
+                                        "min@" + slug + ".test",
+                                        "password",
+                                        "correct-horse-123",
+                                        "tenantSlug",
+                                        slug,
+                                        "inviteToken",
+                                        token),
                                 AuthResponse.class)
                         .getStatusCode());
         assertEquals(
@@ -169,10 +178,14 @@ class InviteIT extends AbstractIntegrationTest {
                 rest.postForEntity(
                                 "/api/v1/auth/register",
                                 Map.of(
-                                        "email", "min2@" + slug + ".test",
-                                        "password", "correct-horse-123",
-                                        "tenantSlug", slug,
-                                        "inviteToken", token),
+                                        "email",
+                                        "min2@" + slug + ".test",
+                                        "password",
+                                        "correct-horse-123",
+                                        "tenantSlug",
+                                        slug,
+                                        "inviteToken",
+                                        token),
                                 String.class)
                         .getStatusCode());
     }
@@ -185,9 +198,7 @@ class InviteIT extends AbstractIntegrationTest {
         String token = inviteToken(admin.accessToken(), email, List.of("MEMBER"));
 
         assertEquals(
-                1,
-                jdbc.update(
-                        "UPDATE invites SET expires_at = now() - interval '1 hour' WHERE email = ?", email));
+                1, jdbc.update("UPDATE invites SET expires_at = now() - interval '1 hour' WHERE email = ?", email));
 
         assertEquals(
                 HttpStatus.FORBIDDEN,
@@ -210,16 +221,20 @@ class InviteIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                inviteRaw(admin.accessToken(), "min2@" + slug + ".test", List.of("NOPE")).getStatusCode());
+                inviteRaw(admin.accessToken(), "min2@" + slug + ".test", List.of("NOPE"))
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                inviteRaw(admin.accessToken(), "min2@" + slug + ".test", List.of()).getStatusCode());
+                inviteRaw(admin.accessToken(), "min2@" + slug + ".test", List.of())
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                inviteRaw(admin.accessToken(), "not-an-email", List.of("MEMBER")).getStatusCode());
+                inviteRaw(admin.accessToken(), "not-an-email", List.of("MEMBER"))
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.FORBIDDEN,
-                inviteRaw(member.accessToken(), "min2@" + slug + ".test", List.of("MEMBER")).getStatusCode());
+                inviteRaw(member.accessToken(), "min2@" + slug + ".test", List.of("MEMBER"))
+                        .getStatusCode());
     }
 
     @Test
@@ -240,10 +255,14 @@ class InviteIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", tenantSlug,
-                        "tenantName", "Workspace " + tenantSlug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        tenantSlug,
+                        "tenantName",
+                        "Workspace " + tenantSlug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -254,10 +273,14 @@ class InviteIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "inviteToken", inviteToken(adminToken, email, List.of("MEMBER"))),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "inviteToken",
+                        inviteToken(adminToken, email, List.of("MEMBER"))),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());

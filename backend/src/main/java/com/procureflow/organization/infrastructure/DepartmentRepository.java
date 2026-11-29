@@ -1,7 +1,6 @@
 package com.procureflow.organization.infrastructure;
 
 import com.procureflow.organization.domain.Department;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -17,8 +16,7 @@ public interface DepartmentRepository extends JpaRepository<Department, UUID> {
     @EntityGraph(attributePaths = {"parent"})
     @Query("select d from Department d where d.tenant.slug = :slug"
             + " and lower(d.name) like lower(concat('%', :query, '%'))")
-    Page<Department> findPageByTenantSlug(
-            @Param("slug") String slug, @Param("query") String query, Pageable pageable);
+    Page<Department> findPageByTenantSlug(@Param("slug") String slug, @Param("query") String query, Pageable pageable);
 
     @EntityGraph(attributePaths = {"parent"})
     @Query("select d from Department d where d.id = :id and d.tenant.slug = :slug")

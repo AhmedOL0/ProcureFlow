@@ -1,0 +1,22 @@
+# Alertmanager routes for the local/prod-shape observability profile.
+# No external integration is committed: plug a real receiver (Slack, mail,
+# PagerDuty, webhook) into `receivers` before relying on paging. The
+# routes below already split critical from warning and keep noisy groups
+# bounded.
+route:
+  receiver: default
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers:
+        - severity="critical"
+      receiver: critical
+      repeat_interval: 1h
+
+receivers:
+  # Blackhole by default: rules still evaluate and appear in the
+  # Alertmanager UI, but nothing is paged until a real integration lands.
+  - name: default
+  - name: critical

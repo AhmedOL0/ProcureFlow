@@ -6,12 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -23,19 +23,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
 
 /**
  * End-to-end authentication journeys against the running API: tenant
@@ -143,8 +141,8 @@ class AuthFlowIT extends AbstractIntegrationTest {
         doAnswer(invocation -> {
                     // A separate auto-commit connection can only see the row
                     // once the registration transaction has committed.
-                    Integer rows = jdbc.queryForObject(
-                            "select count(*) from users where email = ?", Integer.class, email);
+                    Integer rows =
+                            jdbc.queryForObject("select count(*) from users where email = ?", Integer.class, email);
                     rowVisible.set(rows != null && rows > 0);
                     return null;
                 })
@@ -164,10 +162,7 @@ class AuthFlowIT extends AbstractIntegrationTest {
 
         ResponseEntity<String> refused = rest.postForEntity(
                 "/api/v1/auth/register",
-                Map.of(
-                        "email", "min@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug),
+                Map.of("email", "min@" + slug + ".test", "password", "correct-horse-123", "tenantSlug", slug),
                 String.class);
 
         assertEquals(HttpStatus.FORBIDDEN, refused.getStatusCode());
@@ -184,10 +179,14 @@ class AuthFlowIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "min@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "inviteToken", token),
+                        "email",
+                        "min@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "inviteToken",
+                        token),
                 AuthResponse.class);
 
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -199,10 +198,14 @@ class AuthFlowIT extends AbstractIntegrationTest {
         ResponseEntity<String> replay = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "min2@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "inviteToken", token),
+                        "email",
+                        "min2@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "inviteToken",
+                        token),
                 String.class);
         assertEquals(HttpStatus.FORBIDDEN, replay.getStatusCode());
     }
@@ -214,10 +217,7 @@ class AuthFlowIT extends AbstractIntegrationTest {
 
         ResponseEntity<String> response = rest.postForEntity(
                 "/api/v1/auth/register",
-                Map.of(
-                        "email", "ada@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug),
+                Map.of("email", "ada@" + slug + ".test", "password", "correct-horse-123", "tenantSlug", slug),
                 String.class);
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -230,9 +230,12 @@ class AuthFlowIT extends AbstractIntegrationTest {
         ResponseEntity<String> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "tiny@" + uniqueSlug("acme") + ".test",
-                        "password", "short",
-                        "tenantSlug", uniqueSlug("acme")),
+                        "email",
+                        "tiny@" + uniqueSlug("acme") + ".test",
+                        "password",
+                        "short",
+                        "tenantSlug",
+                        uniqueSlug("acme")),
                 String.class);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
@@ -297,8 +300,7 @@ class AuthFlowIT extends AbstractIntegrationTest {
         // The public auth surface is enumerated, not prefixed: an unknown
         // path under /api/v1/auth/** must challenge (401) rather than fall
         // through to a 404 or, worse, a future public-by-accident handler.
-        ResponseEntity<String> unknown =
-                rest.getForEntity("/api/v1/auth/no-such-endpoint", String.class);
+        ResponseEntity<String> unknown = rest.getForEntity("/api/v1/auth/no-such-endpoint", String.class);
         assertEquals(HttpStatus.UNAUTHORIZED, unknown.getStatusCode());
         assertNotNull(unknown.getBody());
         assertTrue(unknown.getBody().contains("UNAUTHENTICATED"));
@@ -315,8 +317,8 @@ class AuthFlowIT extends AbstractIntegrationTest {
         assertNotNull(rotated.getBody());
         assertNotEquals(auth.refreshToken(), rotated.getBody().refreshToken());
 
-        ResponseEntity<String> replay = rest.postForEntity(
-                "/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
+        ResponseEntity<String> replay =
+                rest.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
         assertEquals(HttpStatus.UNAUTHORIZED, replay.getStatusCode());
         assertNotNull(replay.getBody());
         assertTrue(replay.getBody().contains("TOKEN_REUSED"));
@@ -339,9 +341,7 @@ class AuthFlowIT extends AbstractIntegrationTest {
             Callable<ResponseEntity<String>> attempt = () -> {
                 gate.await(30, TimeUnit.SECONDS);
                 return rest.postForEntity(
-                        "/api/v1/auth/refresh",
-                        Map.of("refreshToken", auth.refreshToken()),
-                        String.class);
+                        "/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
             };
             Future<ResponseEntity<String>> first = pool.submit(attempt);
             Future<ResponseEntity<String>> second = pool.submit(attempt);
@@ -349,9 +349,8 @@ class AuthFlowIT extends AbstractIntegrationTest {
 
             var statusA = first.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = second.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.OK && statusB == HttpStatus.UNAUTHORIZED)
-                            || (statusA == HttpStatus.UNAUTHORIZED && statusB == HttpStatus.OK));
+            assertTrue((statusA == HttpStatus.OK && statusB == HttpStatus.UNAUTHORIZED)
+                    || (statusA == HttpStatus.UNAUTHORIZED && statusB == HttpStatus.OK));
         } finally {
             pool.shutdownNow();
         }
@@ -363,13 +362,11 @@ class AuthFlowIT extends AbstractIntegrationTest {
         AuthResponse auth = register(slug, "ada@" + slug + ".test");
 
         ResponseEntity<Void> logout = rest.postForEntity(
-                "/api/v1/auth/logout",
-                new HttpEntity<>(Map.of("refreshToken", auth.refreshToken())),
-                Void.class);
+                "/api/v1/auth/logout", new HttpEntity<>(Map.of("refreshToken", auth.refreshToken())), Void.class);
         assertEquals(HttpStatus.NO_CONTENT, logout.getStatusCode());
 
-        ResponseEntity<String> after = rest.postForEntity(
-                "/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
+        ResponseEntity<String> after =
+                rest.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
         assertEquals(HttpStatus.UNAUTHORIZED, after.getStatusCode());
     }
 
@@ -377,8 +374,8 @@ class AuthFlowIT extends AbstractIntegrationTest {
     void malformedJsonIs400Not500() {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(org.springframework.http.MediaType.APPLICATION_JSON);
-        ResponseEntity<String> response = rest.postForEntity(
-                "/api/v1/auth/login", new HttpEntity<>("{not-json", headers), String.class);
+        ResponseEntity<String> response =
+                rest.postForEntity("/api/v1/auth/login", new HttpEntity<>("{not-json", headers), String.class);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -409,10 +406,14 @@ class AuthFlowIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", tenantSlug,
-                        "tenantName", "Workspace " + tenantSlug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        tenantSlug,
+                        "tenantName",
+                        "Workspace " + tenantSlug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());

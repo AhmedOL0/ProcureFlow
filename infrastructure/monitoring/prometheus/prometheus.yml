@@ -1,7 +1,5 @@
-# ProcureFlow local Prometheus. Scrape the backend actuator plus itself.
-# Start alongside the stack (Phase 2+): add a `prometheus` service to
-# docker-compose.yml mounting this directory. Until then this file
-# documents the intended scrape topology.
+# ProcureFlow local Prometheus. Scrapes the backend actuator, Postgres,
+# node-exporter (disk) and itself; sends firing rules to Alertmanager.
 global:
   scrape_interval: 15s
   evaluation_interval: 15s
@@ -9,11 +7,24 @@ global:
 rule_files:
   - alerts.yml
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
   - job_name: procureflow-backend
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ["backend:8080"]
+
+  - job_name: postgres
+    static_configs:
+      - targets: ["postgres-exporter:9187"]
+
+  - job_name: node
+    static_configs:
+      - targets: ["node-exporter:9100"]
 
   - job_name: prometheus
     static_configs:

@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
-import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FillPatternType;
@@ -30,12 +29,10 @@ public final class Spreadsheet {
 
     private static final int AUTOSIZE_CAP = 50;
 
-    private Spreadsheet() {
-    }
+    private Spreadsheet() {}
 
     /** One sheet of a multi-sheet workbook. */
-    public record SheetData(String name, List<String> headers, List<List<Object>> rows) {
-    }
+    public record SheetData(String name, List<String> headers, List<List<Object>> rows) {}
 
     public static byte[] book(String sheetName, List<String> headers, List<List<Object>> rows) {
         return bookMulti(List.of(new SheetData(sheetName, headers, rows)));
@@ -55,8 +52,7 @@ public final class Spreadsheet {
     }
 
     private static void fill(Workbook book, SheetData data) {
-        Sheet sheet = book.createSheet(
-                data.name() == null || data.name().isBlank() ? "Export" : data.name());
+        Sheet sheet = book.createSheet(data.name() == null || data.name().isBlank() ? "Export" : data.name());
         List<String> headers = data.headers();
         List<List<Object>> rows = data.rows();
         CellStyle head = head(book);
@@ -78,8 +74,7 @@ public final class Spreadsheet {
         }
         if (!rows.isEmpty()) {
             sheet.createFreezePane(0, 1);
-            sheet.setAutoFilter(
-                    new org.apache.poi.ss.util.CellRangeAddress(0, rows.size(), 0, headers.size() - 1));
+            sheet.setAutoFilter(new org.apache.poi.ss.util.CellRangeAddress(0, rows.size(), 0, headers.size() - 1));
         }
         for (int c = 0; c < headers.size(); c++) {
             sheet.autoSizeColumn(c);

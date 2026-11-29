@@ -4,20 +4,20 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Correctness P2 (fix/audit-p6-correctness, PR #54).** Epic 20 closes
-the backend correctness findings: order creation locks the request and
-rechecks APPROVED against a concurrent cancel; delegations only cover the
-delegator's current step and stop when the delegator loses the approver
-permission; payments and goods receipts carry a per-tenant client
-reference and replay instead of double-booking; idempotency keys are
-validated and scoped to tenant + requester; credentials, admin and master
-data mutations write audit rows; uniqueness races answer actionable 409s;
-drafts are private to their requester and tenant admins across list, get,
-PDF and xlsx; the throttle purge has its own index; and the refresh-token
-transport is decided and documented. Gates: 80 Vitest, 116 Playwright
-runs, build 0. Backend 236 IT + 87 unit/ArchUnit.
+**Operations, release and documentation (chore/audit-p7-ops-docs, PR
+#55).** Epics 18 and 19 close the release package: CI builds both images
+and validates compose, Terraform, Checkstyle/Spotless and Prettier;
+Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
+runbooks; 30-day Loki retention and bounded container logs; authenticated
+GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
+evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
+scan; release runbook, checklist, audit report, FR captures, portfolio
+brief and demo archive. Gates: 80 Vitest, 116 Playwright runs, build 0;
+backend 236 IT + 87 unit/ArchUnit; compose prod/dev, Terraform validate,
+promtool 11 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
+edge healthcheck and image tag rollback all green.
 
-The final UX pass shipped in PR #53; epics 15, 16 and 17 are closed.
+Epics 15, 16, 17 and 20 are closed; this pass closes 18 and 19.
 
 ## Completed
 
@@ -52,6 +52,29 @@ The final UX pass shipped in PR #53; epics 15, 16 and 17 are closed.
 - Gates: 80 Vitest, 116 Playwright runs (true payment round-trip now
   asserted), build 0; backend 236 IT + 87 unit/ArchUnit.
 
+
+### Operations and documentation (PR #55)
+- CI: image builds, dev/prod compose validation, Terraform fmt/validate,
+  Checkstyle/Spotless, changed-file Prettier, contract job on frontend
+  paths, read-only tokens, timeouts and stale-run cancellation.
+- Monitoring: Alertmanager routes, Postgres and node exporters, 11 rules
+  for money, AI, backup, PITR, WAL and disk, with one runbook per alert.
+- Retention: Loki 30 days, Docker json logs 10 MB x 3, WAL prune sidecar
+  with a bounded replay window.
+- Backups: GnuPG AES-256 with MDC integrity, optional rclone off-host
+  copy, restartable sidecar, textfile backup/PITR metrics, WAL prune.
+- Edge: per-request DNS resolution, depends_on backend/frontend health,
+  TLS healthcheck; backend starts with Mongo absent.
+- Supply chain: digest-pinned images, Dependabot for Maven/npm/Actions/
+  Docker, SPDX SBOM, Trivy configuration scan, Maven wrapper checksums.
+- Repository: merged branches and dead assets removed, `.env.*` ignored,
+  Terraform lock committed, test-only yml moved out of the production jar.
+- Documentation: audit remediation report, release runbook/checklist,
+  demo rehearsal and archive, portfolio brief, LICENSE, SECURITY,
+  CODEOWNERS, PR/issue templates, EN/FR captures.
+- Gates: 236 IT + 87 unit/ArchUnit; 80 Vitest; 116 Playwright; compose,
+  Terraform, promtool/amtool, Loki, edge healthcheck, GPG roundtrip and
+  image tag rollback verified.
 
 ### Audit final UX pass (PR #53)
 - Admin navigation: `adminGuard` gates `/admin` routes on the authority
@@ -584,15 +607,17 @@ The final UX pass shipped in PR #53; epics 15, 16 and 17 are closed.
 
 ## Next up
 
-1. Epic 18 (infrastructure, observability and release): Docker/CI
-   hardening, Alertmanager and backup/WAL/disk alerts, retention,
-   Dependabot/SBOM, tags and rollback.
+1. Tag `v0.1.0` on `main`, run `scripts/package-release.ps1`, and record
+   the archive SHA-256 in `docs/operations/demo-archive.md`.
 2. Live Groq and Brevo proof need real keys and a validated sender; the
    app behaves correctly while both are disabled (503 per AI use case,
    log-mode mail).
-2. Zoneless Angular remains the target after the measured OnPush step;
+3. Record the five-minute live demo and the full-stack restore/rollback
+   drill on target hardware; the local tag-switch and GPG drills are
+   already green.
+4. Zoneless Angular remains the target after the measured OnPush step;
    revisit once the zoneless test story is stable.
-3. Run k6 against a live stack before publishing any throughput numbers;
+5. Run k6 against a live stack before publishing any throughput numbers;
    the script exists but has no recorded run.
 
 ## Known limitations (carried, not hidden)

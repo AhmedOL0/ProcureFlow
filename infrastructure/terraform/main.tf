@@ -27,11 +27,11 @@ resource "hcloud_firewall" "edge" {
 }
 
 resource "hcloud_server" "app" {
-  name        = "${local.name_prefix}-app"
-  image       = var.image
-  server_type = var.server_type
-  location    = var.location
-  ssh_keys    = [var.ssh_key_name]
+  name         = "${local.name_prefix}-app"
+  image        = var.image
+  server_type  = var.server_type
+  location     = var.location
+  ssh_keys     = [var.ssh_key_name]
   firewall_ids = [hcloud_firewall.edge.id]
 
   labels = {

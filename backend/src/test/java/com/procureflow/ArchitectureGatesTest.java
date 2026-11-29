@@ -8,7 +8,6 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -50,7 +49,8 @@ class ArchitectureGatesTest {
                 if (target.startsWith("com.procureflow.")
                         && target.contains(".infrastructure.")
                         && !target.startsWith(ownInfra)) {
-                    violations.add(clazz.getName() + " -> " + dependency.getTargetClass().getName());
+                    violations.add(clazz.getName() + " -> "
+                            + dependency.getTargetClass().getName());
                 }
             }
         }
@@ -91,7 +91,7 @@ class ArchitectureGatesTest {
 
     /**
      * Spring injects a single constructor implicitly, but with two or more
-     * it needs exactly one {@code @Autowired} marker — otherwise the bean
+     * it needs exactly one {@code @Autowired} marker â€” otherwise the bean
      * fails at boot with "No default constructor found", a failure the
      * suite never sees when the bean is conditional and absent in tests
      * (lived once as a crash-looping AI-enabled container).
@@ -119,10 +119,11 @@ class ArchitectureGatesTest {
             if (declared.size() < 2) {
                 continue;
             }
-            long marked = declared.stream().filter(c -> c.isAnnotationPresent(Autowired.class)).count();
+            long marked = declared.stream()
+                    .filter(c -> c.isAnnotationPresent(Autowired.class))
+                    .count();
             if (marked != 1) {
-                violations.add(
-                        clazz.getName() + " has " + declared.size() + " constructors, " + marked + " autowired");
+                violations.add(clazz.getName() + " has " + declared.size() + " constructors, " + marked + " autowired");
             }
         }
         assertTrue(violations.isEmpty(), "ambiguous bean constructors: " + violations);
@@ -134,8 +135,7 @@ class ArchitectureGatesTest {
                 || clazz.isAnnotatedWith("org.springframework.stereotype.Repository")
                 || clazz.isAnnotatedWith("org.springframework.stereotype.Controller")
                 || clazz.isAnnotatedWith("org.springframework.web.bind.annotation.RestController")
-                || clazz.isAnnotatedWith(
-                        "org.springframework.boot.autoconfigure.condition.ConditionalOnProperty");
+                || clazz.isAnnotatedWith("org.springframework.boot.autoconfigure.condition.ConditionalOnProperty");
     }
 
     private static boolean isHandler(JavaMethod method) {
