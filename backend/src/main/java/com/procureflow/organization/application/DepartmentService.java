@@ -7,7 +7,9 @@ import com.procureflow.organization.infrastructure.MembershipRepository;
 import com.procureflow.organization.infrastructure.TenantRepository;
 import com.procureflow.shared.web.ApiException;
 import com.procureflow.shared.web.Paged;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +42,19 @@ public class DepartmentService {
         Page<Department> found =
                 departments.findPageByTenantSlug(tenantSlug, terms, PageRequest.of(page, size));
         return Paged.of(found.getContent(), page, size, found.getTotalElements());
+    }
+
+    /** Grouped counts for the page; no per-department query. */
+    @Transactional(readOnly = true)
+    public Map<UUID, Long> memberCounts(String tenantSlug, List<UUID> departmentIds) {
+        if (departmentIds == null || departmentIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Long> counts = new HashMap<>();
+        for (Object[] row : memberships.countByDepartmentIds(departmentIds)) {
+            counts.put((UUID) row[0], ((Number) row[1]).longValue());
+        }
+        return counts;
     }
 
     public Department create(String tenantSlug, String name, UUID parentId) {

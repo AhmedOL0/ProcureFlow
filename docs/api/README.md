@@ -32,6 +32,19 @@ the AI layer all consume it. OpenAPI is served live at `/v3/api-docs`
 - Frontend types are generated from `/v3/api-docs` (Phase 3); keep
   `api-types.gen.ts` in sync by regenerating after every API change.
 
+## Batched reads (one call per page)
+
+List screens must not fan out one read per row. Two batch endpoints back
+the directory and the approval inbox:
+
+| Endpoint | Gate | Result |
+|----------|------|--------|
+| `GET /suppliers/summaries?ids=a,b,c` | any member | Array of `{ id, primaryContact, categories, averageOnTime }`; unknown or foreign ids are absent |
+| `GET /approvals/decisions/batch?requestIds=a,b,c` | `procurement:approve` or `procurement:request` | Array of decisions; foreign ids are absent |
+
+`GET /suppliers` and `GET /suppliers/export.xlsx` also accept
+`categoryId` alongside `status` and `q`; all three combine with AND.
+
 ## Documents: import & export
 
 Binary endpoints (filenames via `Content-Disposition: attachment`, exposed
@@ -39,7 +52,7 @@ over CORS so cross-origin downloads keep the server name):
 
 | Endpoint | Gate | Result |
 |----------|------|--------|
-| `GET /suppliers/export.xlsx?status=&q=` | any member | Filtered directory (max 5000 rows, else 400 `EXPORT_TOO_LARGE`) |
+| `GET /suppliers/export.xlsx?status=&q=&categoryId=` | any member | Filtered directory (max 5000 rows, else 400 `EXPORT_TOO_LARGE`) |
 | `POST /suppliers/import` (multipart `file`) | `supplier:write` | 200 `{ created, errors: [] }`, or 400 with flattened `row.N.field` details |
 | `GET /purchase-orders/{id}/document.pdf` | `order:read` | Printable order (supplier, lines, total) |
 | `GET /purchase-orders/export.xlsx?status=` | `order:read` | Filtered orders (max 5000) |

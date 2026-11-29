@@ -7,11 +7,18 @@ import com.procureflow.purchaseorder.application.SupplierOrderUsage;
 import com.procureflow.shared.document.Spreadsheet;
 import com.procureflow.shared.web.ApiException;
 import com.procureflow.shared.web.Paged;
+import com.procureflow.supplier.api.CategoryResponse;
+import com.procureflow.supplier.api.ContactResponse;
+import com.procureflow.supplier.api.SupplierSummaryResponse;
 import com.procureflow.supplier.domain.Supplier;
 import com.procureflow.supplier.domain.SupplierCategory;
+import com.procureflow.supplier.domain.SupplierContact;
 import com.procureflow.supplier.infrastructure.SupplierCategoryRepository;
+import com.procureflow.supplier.infrastructure.SupplierContactRepository;
+import com.procureflow.supplier.infrastructure.SupplierPerformanceRepository;
 import com.procureflow.supplier.infrastructure.SupplierRepository;
 import jakarta.persistence.EntityManager;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +43,8 @@ public class SupplierService {
 
     private final SupplierRepository suppliers;
     private final SupplierCategoryRepository categories;
+    private final SupplierContactRepository contacts;
+    private final SupplierPerformanceRepository performances;
     private final TenantProvisioning tenants;
     private final SupplierOrderUsage orderUsage;
     private final EntityManager entities;
@@ -44,12 +53,16 @@ public class SupplierService {
     public SupplierService(
             SupplierRepository suppliers,
             SupplierCategoryRepository categories,
+            SupplierContactRepository contacts,
+            SupplierPerformanceRepository performances,
             TenantProvisioning tenants,
             SupplierOrderUsage orderUsage,
             EntityManager entities,
             ApplicationEventPublisher events) {
         this.suppliers = suppliers;
         this.categories = categories;
+        this.contacts = contacts;
+        this.performances = performances;
         this.tenants = tenants;
         this.orderUsage = orderUsage;
         this.entities = entities;
@@ -58,13 +71,67 @@ public class SupplierService {
 
     @Transactional(readOnly = true)
     public Paged<Supplier> page(
-            String tenantSlug, Supplier.Status status, String query, int page, int size) {
+            String tenantSlug,
+            Supplier.Status status,
+            UUID categoryId,
+            String query,
+            int page,
+            int size) {
         String terms = query == null || query.isBlank() ? "" : query;
         PageRequest pageable = PageRequest.of(page, size);
-        Page<Supplier> found = status == null
-                ? suppliers.findPageByTenantSlug(tenantSlug, terms, pageable)
-                : suppliers.findPageByTenantSlugAndStatus(tenantSlug, status, terms, pageable);
+        Page<Supplier> found;
+        if (categoryId == null) {
+            found = status == null
+                    ? suppliers.findPageByTenantSlug(tenantSlug, terms, pageable)
+                    : suppliers.findPageByTenantSlugAndStatus(tenantSlug, status, terms, pageable);
+        } else {
+            found = status == null
+                    ? suppliers.findPageByTenantSlugAndCategory(tenantSlug, categoryId, terms, pageable)
+                    : suppliers.findPageByTenantSlugAndStatusAndCategory(
+                            tenantSlug, status, categoryId, terms, pageable);
+        }
         return Paged.of(found.getContent(), page, size, found.getTotalElements());
+    }
+
+    /**
+     * One batched row payload for the directory page: primary contact,
+     * categories and the on-time average. Replaces three calls per row.
+     */
+    @Transactional(readOnly = true)
+    public List<SupplierSummaryResponse> summaries(String tenantSlug, List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return List.of();
+        }
+        Set<UUID> unique = new HashSet<>(ids);
+        List<Supplier> found = suppliers.findByIdInAndTenantSlug(unique, tenantSlug);
+        if (found.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, ContactResponse> primaryContacts = new HashMap<>();
+        for (SupplierContact contact : contacts.findAllBySupplierIds(unique)) {
+            if (contact.isPrimary()) {
+                primaryContacts.putIfAbsent(
+                        contact.getSupplier().getId(), ContactResponse.from(contact));
+            }
+        }
+        Map<UUID, List<CategoryResponse>> categoriesBySupplier = new HashMap<>();
+        for (Object[] row : suppliers.categoriesBySupplierIds(unique)) {
+            UUID supplierId = (UUID) row[0];
+            categoriesBySupplier
+                    .computeIfAbsent(supplierId, id -> new ArrayList<>())
+                    .add(CategoryResponse.from((SupplierCategory) row[1]));
+        }
+        Map<UUID, Double> averages = new HashMap<>();
+        for (Object[] row : performances.averageOnTimeBySupplierIds(unique)) {
+            averages.put((UUID) row[0], ((Number) row[1]).doubleValue());
+        }
+        return found.stream()
+                .map(supplier -> new SupplierSummaryResponse(
+                        supplier.getId(),
+                        primaryContacts.get(supplier.getId()),
+                        categoriesBySupplier.getOrDefault(supplier.getId(), List.of()),
+                        averages.get(supplier.getId())))
+                .toList();
     }
 
     /**
@@ -73,12 +140,14 @@ public class SupplierService {
      * workbook; the same filters as {@link #page} apply.
      */
     @Transactional(readOnly = true)
-    public List<Supplier> exportRows(String tenantSlug, Supplier.Status status, String query, UUID actorId) {
+    public List<Supplier> exportRows(
+            String tenantSlug,
+            Supplier.Status status,
+            UUID categoryId,
+            String query,
+            UUID actorId) {
         String terms = query == null || query.isBlank() ? "" : query;
-        long total = status == null
-                ? suppliers.findPageByTenantSlug(tenantSlug, terms, PageRequest.of(0, 1)).getTotalElements()
-                : suppliers.findPageByTenantSlugAndStatus(tenantSlug, status, terms, PageRequest.of(0, 1))
-                        .getTotalElements();
+        long total = page(tenantSlug, status, categoryId, terms, 0, 1).totalElements();
         if (total > Spreadsheet.MAX_EXPORT_ROWS) {
             throw ApiException.badRequest(
                     "EXPORT_TOO_LARGE",
@@ -89,9 +158,17 @@ public class SupplierService {
             return List.of();
         }
         PageRequest all = PageRequest.of(0, (int) total);
-        Page<Supplier> found = status == null
-                ? suppliers.findPageByTenantSlug(tenantSlug, terms, all)
-                : suppliers.findPageByTenantSlugAndStatus(tenantSlug, status, terms, all);
+        Page<Supplier> found;
+        if (categoryId == null) {
+            found = status == null
+                    ? suppliers.findPageByTenantSlug(tenantSlug, terms, all)
+                    : suppliers.findPageByTenantSlugAndStatus(tenantSlug, status, terms, all);
+        } else {
+            found = status == null
+                    ? suppliers.findPageByTenantSlugAndCategory(tenantSlug, categoryId, terms, all)
+                    : suppliers.findPageByTenantSlugAndStatusAndCategory(
+                            tenantSlug, status, categoryId, terms, all);
+        }
         // Controllers map detached entities (OSIV is off): touch the lazy
         // category set now, inside the transaction.
         found.getContent().forEach(supplier -> supplier.getCategories().size());

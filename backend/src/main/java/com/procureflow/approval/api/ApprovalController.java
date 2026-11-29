@@ -71,6 +71,17 @@ public class ApprovalController {
         return ResponseEntity.ok(DecisionResponse.from(approvals.getForRequest(principal.tenantId(), requestId)));
     }
 
+    @GetMapping("/decisions/batch")
+    @PreAuthorize("hasAnyAuthority('procurement:approve','procurement:request')")
+    @Operation(summary = "Decisions for a page of requests in one read")
+    public ResponseEntity<List<DecisionResponse>> decisions(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestParam("requestIds") List<UUID> requestIds) {
+        return ResponseEntity.ok(approvals.decisionsFor(principal.tenantId(), requestIds).stream()
+                .map(DecisionResponse::from)
+                .toList());
+    }
+
     @PostMapping("/delegations")
     @PreAuthorize("hasAuthority('procurement:approve')")
     @Operation(summary = "Delegate decide power to a workspace member until endsAt")

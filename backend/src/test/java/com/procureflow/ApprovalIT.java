@@ -75,6 +75,17 @@ class ApprovalIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.OK, recorded.getStatusCode());
         assertNotNull(recorded.getBody());
         assertEquals("APPROVED", recorded.getBody().get("decision"));
+
+        ResponseEntity<List> batch = get(
+                "/api/v1/approvals/decisions/batch?requestIds=" + request + "," + UUID.randomUUID(),
+                admin.token(),
+                List.class);
+        assertEquals(HttpStatus.OK, batch.getStatusCode());
+        assertNotNull(batch.getBody());
+        assertEquals(1, batch.getBody().size());
+        @SuppressWarnings("unchecked")
+        Map<String, Object> batchRow = (Map<String, Object>) batch.getBody().get(0);
+        assertEquals(request.toString(), batchRow.get("requestId"));
     }
 
     @Test

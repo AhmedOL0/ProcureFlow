@@ -61,6 +61,36 @@ class TenantIsolationIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void departmentListCarriesMemberCounts() {
+        Fixture tenant = provision(uniqueSlug("acme"));
+        AuthResponse member = joinAsMember(tenant, "min@" + tenant.slug() + ".test");
+        UUID department = createDepartment(tenant.token(), "Engineering");
+
+        ResponseEntity<Map> assigned = rest.exchange(
+                "/api/v1/memberships",
+                HttpMethod.POST,
+                new HttpEntity<>(
+                        Map.of(
+                                "userId", member.user().id(),
+                                "departmentId", department),
+                        bearer(tenant.token())),
+                Map.class);
+        assertEquals(HttpStatus.CREATED, assigned.getStatusCode());
+
+        ResponseEntity<Map> list = get("/api/v1/departments", tenant.token(), Map.class);
+        assertEquals(HttpStatus.OK, list.getStatusCode());
+        assertNotNull(list.getBody());
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) list.getBody().get("content");
+        assertNotNull(rows);
+        Map<String, Object> row = rows.stream()
+                .filter(item -> department.toString().equals(item.get("id")))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, ((Number) row.get("memberCount")).intValue());
+    }
+
+    @Test
     void usersAreInvisibleAcrossTenants() {
         Fixture tenantA = provision(uniqueSlug("acme"));
         Fixture tenantB = provision(uniqueSlug("globex"));

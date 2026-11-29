@@ -272,6 +272,52 @@ class SupplierIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void summariesAndCategoryFilterWorkInOneRead() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID hardware = createCategory(admin.token(), "Hardware");
+        post(
+                "/api/v1/suppliers/" + supplier + "/categories",
+                admin.token(),
+                Map.of("categoryIds", List.of(hardware)),
+                List.class);
+        post(
+                "/api/v1/suppliers/" + supplier + "/contacts",
+                admin.token(),
+                Map.of("name", "Ada", "email", "ada@acme.test", "primary", true),
+                Map.class);
+        post(
+                "/api/v1/suppliers/" + supplier + "/performances",
+                admin.token(),
+                Map.of("period", "2026-09", "onTimeRate", 90.0),
+                Map.class);
+
+        ResponseEntity<List> summaries = get(
+                "/api/v1/suppliers/summaries?ids=" + supplier, admin.token(), List.class);
+        assertEquals(HttpStatus.OK, summaries.getStatusCode());
+        assertNotNull(summaries.getBody());
+        assertEquals(1, summaries.getBody().size());
+        Map<String, Object> row = (Map<String, Object>) summaries.getBody().get(0);
+        assertEquals(supplier.toString(), row.get("id"));
+        assertEquals("Ada", ((Map<String, Object>) row.get("primaryContact")).get("name"));
+        assertEquals(1, ((List<?>) row.get("categories")).size());
+        assertEquals(90.0, ((Number) row.get("averageOnTime")).doubleValue());
+
+        ResponseEntity<Map> filtered =
+                get("/api/v1/suppliers?categoryId=" + hardware, admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, filtered.getStatusCode());
+        assertNotNull(filtered.getBody());
+        assertEquals(1, ((List<?>) filtered.getBody().get("content")).size());
+
+        ResponseEntity<Map> other = get(
+                "/api/v1/suppliers?categoryId=" + UUID.randomUUID(), admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, other.getStatusCode());
+        assertNotNull(other.getBody());
+        assertEquals(0, ((List<?>) other.getBody().get("content")).size());
+    }
+
+    @Test
     void scorecardsAreMonthlyUniqueAndValidated() {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID supplier = createSupplier(admin.token(), "Acme Parts");

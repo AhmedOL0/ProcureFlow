@@ -1,6 +1,7 @@
 package com.procureflow.organization.infrastructure;
 
 import com.procureflow.organization.domain.Membership;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -18,4 +19,9 @@ public interface MembershipRepository extends JpaRepository<Membership, UUID> {
     boolean existsByUser_IdAndDepartment_Id(UUID userId, UUID departmentId);
 
     long countByDepartment_Id(UUID departmentId);
+
+    /** Rows are [departmentId, memberCount] for one batched list read. */
+    @Query("select m.department.id, count(m) from Membership m"
+            + " where m.department.id in :departmentIds group by m.department.id")
+    List<Object[]> countByDepartmentIds(@Param("departmentIds") Collection<UUID> departmentIds);
 }

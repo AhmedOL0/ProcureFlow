@@ -145,6 +145,16 @@ public class ApprovalService {
                 .orElseThrow(() -> ApiException.notFound("DECISION_NOT_FOUND", "No decision recorded for this request"));
     }
 
+    /** One query for a page of decisions; ids from another tenant stay out. */
+    @Transactional(readOnly = true)
+    public List<ApprovalDecision> decisionsFor(String tenantSlug, List<UUID> requestIds) {
+        UUID tenantId = tenants.requireTenantId(tenantSlug);
+        if (requestIds == null || requestIds.isEmpty()) {
+            return List.of();
+        }
+        return decisions.findAllByTenantIdAndRequestIdIn(tenantId, requestIds);
+    }
+
     /** Pins a submitted request to its matching workflow, or returns the existing pin. */
     @Transactional
     public Optional<ApprovalAssignment> attach(String tenantSlug, UUID requestId) {
