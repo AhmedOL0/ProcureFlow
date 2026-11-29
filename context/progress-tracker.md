@@ -4,7 +4,7 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit final UX pass (fix/audit-p5-final-ux, this change).** The
+**Audit final UX pass (fix/audit-p5-final-ux, PR #53).** The
 remaining epic 17 tickets close the list and dialog rough edges: admin
 routes carry an authority guard and the settings admin block only shows
 what the role can open; budget KPIs cover the loaded page while the
@@ -20,11 +20,12 @@ The order, invoice, request-item and workflow pickers search and page
 server-side beyond 100 records. Gates: 78 Vitest, 116 Playwright runs,
 build 0. Backend 217 IT + 87 unit/ArchUnit.
 
-The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50).
+The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50);
+this pass ships in PR #53.
 
 ## Completed
 
-### Audit final UX pass (fix/audit-p5-final-ux, this change)
+### Audit final UX pass (PR #53)
 - Admin navigation: `adminGuard` gates `/admin` routes on the authority
   codes in route data, and the settings admin block renders each link
   only for roles that can open it.
