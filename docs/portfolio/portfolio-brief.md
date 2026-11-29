@@ -1,0 +1,55 @@
+# Portfolio and CV brief
+
+Verified against tag `v0.1.0` on 2026-11-29. Update the numbers with the
+release note, never from memory.
+
+## One-line pitch
+
+ProcureFlow is a multi-tenant procure-to-pay SaaS: Angular 21 SPA,
+Spring Boot 3.5 / Java 21 modular monolith, PostgreSQL, MongoDB for
+derived AI history, and a Groq copilot behind a validated provider port.
+
+## What is real
+
+- Full flow: request -> approval -> budget reservation -> order -> goods
+  receipt -> invoice -> payment, with a 15-minute JWT and rotating
+  refresh tokens.
+- 236 integration tests on real PostgreSQL 16 via Testcontainers, 87
+  unit/ArchUnit tests, 80 Vitest tests, 116 Playwright runs (functional,
+  axe on Chromium, mobile 390x844).
+- Tenant isolation, four-eyes approval, idempotent money mutations,
+  append-only audit trail, per-tenant AI quota.
+- Operational shape: production compose overlay, TLS edge, WAL/PITR
+  drill, authenticated encrypted dumps, Alertmanager rules and runbooks,
+  digest-pinned images, Dependabot, SBOM, Trivy.
+
+## Choices worth explaining in an interview
+
+- Modular monolith with ArchUnit-enforced boundaries over premature
+  microservices; cross-module contact through ports and ids.
+- Server-side totals and money as integer minor units; the UI never
+  aggregates what it did not fetch.
+- Tenant check before permission check, so cross-tenant answers 404.
+- Idempotency as a database constraint plus a replay path, not a cache.
+- Draft privacy and audit redaction as product rules, not afterthoughts.
+- Honest operations: no cloud apply, no fabricated RPO/RTO, no
+  blackhole alerts presented as on-call coverage.
+
+## Links
+
+- Code: https://github.com/AhmedOL0/ProcureFlow
+- Demo script: `docs/demo.md`
+- Audit report: `docs/audit/remediation-report.md`
+- Release runbook: `docs/operations/release-runbook.md`
+
+## CV lines
+
+- Designed and shipped a multi-tenant B2B procurement platform on Java
+  21 / Spring Boot 3.5 and Angular 21, with 236 integration tests and
+  real-database concurrency coverage.
+- Hardened correctness: request-order race locking, per-step delegation,
+  idempotent payments/receipts, tenant-scoped idempotency keys and
+  actionable uniqueness conflicts.
+- Built the operational baseline: Docker/Terraform validation in CI,
+  digest-pinned images, Dependabot/SBOM/Trivy gates, Alertmanager rules,
+  authenticated backups with WAL/PITR runbooks.

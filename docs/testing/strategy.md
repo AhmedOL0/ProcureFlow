@@ -19,15 +19,22 @@
 
 ## Gates
 
-- `backend-ci`: `mvn verify` (unit + integration + ArchUnit + JaCoCo report).
-  Coverage is gatekept at line 0.70 / branch 0.40 (measured 0.81 / 0.63);
-  per-module floors remain future work.
-- `frontend-ci`: `npm run build`, `npm test`, `playwright test`.
+- `backend-ci`: `mvn verify` (unit + 236 integration + ArchUnit +
+  Checkstyle + Spotless + JaCoCo). Coverage is gatekept at line 0.70 /
+  branch 0.40; per-module floors remain future work.
+- `frontend-ci`: `npm run build`, `npm test` (80), `playwright test`
+  (116 runs), plus Prettier on changed files.
+- `contract-ci`: generated `api-types.gen.ts` matches the live contract on
+  backend and frontend changes.
+- `infrastructure-ci`: compose (dev + prod), Terraform fmt/validate,
+  Docker image builds, Checkstyle/Spotless, Prettier.
+- `security`: Trivy filesystem + configuration, SPDX SBOM, npm audit.
 - Flaky tests are quarantined the same day they flake; a red main branch
   blocks all merges until green.
 
-## Phase 1 state
+## Current state
 
-ArchUnit rules + one Vitest spec + one Playwright smoke spec exist and run
-green. Testcontainers wiring (`application-test.yml`) is ready; the first
-real integration test lands with the first repository in Phase 2.
+`application-test.yml` lives in `src/test/resources` so test-only secrets
+never enter the production jar. Testcontainers boots the real PostgreSQL
+16 migration chain (V1-V22) for every IT class; MongoDB is optional and
+its absence is exercised by the default boot.

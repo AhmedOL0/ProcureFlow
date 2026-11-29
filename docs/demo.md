@@ -47,7 +47,16 @@ Users & Roles creates accounts with any of the six roles.
 
 ![Minute 2 — approval inbox with verdicts](screens/04-approvals.png)
 
-![Minute 4 — spend analytics over server aggregates](screens/06-analytics.png)
+![Minute 4 - spend analytics over server aggregates](screens/06-analytics.png)
+
+French capture of the same delivered UI:
+
+![Connexion en francais](screens/42-login-fr.png)
+
+![Tableau de bord en francais](screens/43-dashboard-fr.png)
+
+If the live stack fails, play the recorded video or walk through these
+captures; see `docs/operations/demo-rehearsal.md` for the fallback order.
 
 ## Reset procedure
 

@@ -45,7 +45,9 @@ Requesters, approvers/managers, procurement officers, finance, tenant admins.
   copilot hardening, account settings + email-link reset (PR #12).
 - Phase 11 (done): hardening — journeys E2E, security headers, audit
   redaction, a11y pass, perf baselines.
-- Phase 12 (this review): release + portfolio readiness.
+- Phase 12 (done): release + portfolio readiness baseline.
+- Phase 13 (done): audit remediation P0 to P2, final UX, correctness,
+  operations and portfolio package; release tag `v0.1.0`.
 
 ## Scope boundaries
 

@@ -49,9 +49,20 @@ account settings + email-link password reset (PR #12).
 Journeys E2E (stubbed doubles), security headers, audit redaction, a11y
 pass, perf baselines, docs-vs-code sync.
 
-## Phase 12 — Production release & portfolio (this review)
-Infra/CI review, README/portfolio overhaul, demo workspace + reset docs,
-clean verification. No cloud deployment without explicit authorization.
+## Phase 12 - Production release and portfolio baseline (done)
+Infra/CI review, README/portfolio overhaul, demo workspace and reset
+docs, clean verification. No cloud deployment without explicit
+authorization.
+
+## Phase 13 - Audit remediation (done, PRs #46-#55)
+P0/P1/P2 findings, resilience, UX, accessibility/performance, final UX,
+correctness and operations/documentation. Epics 14-20 in Jira carry the
+per-ticket evidence; `docs/audit/remediation-report.md` is the public
+summary.
+
+## Phase 14 - Release candidate (done, tag v0.1.0)
+Digest-pinned images, CI hardening, Alertmanager/exporters, backup and
+PITR hardening, release runbook, demo archive and portfolio package.
 
 Each phase ends with: all gates green, docs synced, demoable increment.
 No phase starts until the previous gates pass.
