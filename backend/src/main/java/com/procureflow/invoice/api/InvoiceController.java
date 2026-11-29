@@ -70,10 +70,10 @@ public class InvoiceController {
             @RequestParam(required = false, name = "q") String query,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        // Match enrichment runs per page row, bounded by the page size.
+        // Orders, lines and payments are fetched once for the whole page.
         return ResponseEntity.ok(invoices
-                .page(principal.tenantId(), status, query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
-                .map(invoice -> InvoiceResponse.from(invoices.match(principal.tenantId(), invoice.getId()))));
+                .pageWithMatch(principal.tenantId(), status, query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
+                .map(InvoiceResponse::from));
     }
 
     @GetMapping("/{id}")

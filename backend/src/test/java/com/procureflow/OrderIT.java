@@ -226,6 +226,25 @@ class OrderIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void ordersPageCarriesTheBatchLoadedLines() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID order = createId(admin.token(), approved(admin.token()), supplier);
+
+        ResponseEntity<Map> list =
+                get("/api/v1/purchase-orders?page=0&size=20", admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, list.getStatusCode());
+        assertNotNull(list.getBody());
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> content = (List<Map<String, Object>>) list.getBody().get("content");
+        assertNotNull(content);
+        assertEquals(1, content.size());
+        assertEquals(order.toString(), content.get(0).get("id"));
+        assertEquals(1, ((List<?>) content.get(0).get("lines")).size());
+        assertEquals(179800L, ((Number) content.get(0).get("totalMinor")).longValue());
+    }
+
+    @Test
     void ordersAreInvisibleAcrossTenants() {
         Fixture tenantA = provision(uniqueSlug("acme"));
         Fixture tenantB = provision(uniqueSlug("globex"));

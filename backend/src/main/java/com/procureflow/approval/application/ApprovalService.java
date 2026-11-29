@@ -21,10 +21,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -167,14 +172,60 @@ public class ApprovalService {
                         assignment.isEscalated())));
     }
 
-    /** Advances every overdue assignment one level; the hourly scheduler and tests drive this. */
-    @Transactional
+    /**
+     * Advances up to {@code limit} overdue assignments one level. Each batch
+     * is its own transaction, so the hourly sweep never holds one transaction
+     * (or one database connection) for the whole backlog. Workflows and steps
+     * load once per batch instead of twice per row.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public int escalateBatch(Instant now, int limit) {
+        return escalateBatchInternal(now, limit);
+    }
+
+    /**
+     * Test/backstop entry point: processes the current overdue set in one
+     * transaction. The scheduled driver uses {@link #escalateBatch} so a large
+     * backlog is paged.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public int escalateOverdue(Instant now) {
+        return escalateBatchInternal(now, 500);
+    }
+
+    private int escalateBatchInternal(Instant now, int limit) {
+        List<ApprovalAssignment> due = assignments.findEscalatable(now, PageRequest.of(0, limit));
+        if (due.isEmpty()) {
+            return 0;
+        }
+        Set<UUID> workflowIds =
+                due.stream().map(ApprovalAssignment::getWorkflowId).collect(Collectors.toSet());
+        Map<UUID, ApprovalWorkflow> workflowsById = workflows.findAllById(workflowIds).stream()
+                .collect(Collectors.toMap(ApprovalWorkflow::getId, Function.identity()));
+        Map<UUID, List<ApprovalStep>> stepsByWorkflow = new HashMap<>();
+        for (ApprovalStep step : steps.findAllByWorkflowIdInOrderByWorkflowIdAscStepOrderAsc(workflowIds)) {
+            stepsByWorkflow.computeIfAbsent(step.getWorkflowId(), id -> new ArrayList<>()).add(step);
+        }
         int advanced = 0;
-        for (ApprovalAssignment assignment : assignments.findAllByDueAtBefore(now)) {
-            if (advanceIfOverdue(assignment, now)) {
-                advanced++;
+        for (ApprovalAssignment assignment : due) {
+            // Tenant-scoped: a corrupted link must not escalate one tenant's
+            // request under another tenant's lane.
+            ApprovalWorkflow workflow = workflowsById.get(assignment.getWorkflowId());
+            if (workflow == null || !workflow.getTenantId().equals(assignment.getTenantId())) {
+                continue;
             }
+            Optional<ApprovalStep> next = stepsByWorkflow
+                    .getOrDefault(workflow.getId(), List.of())
+                    .stream()
+                    .filter(step -> step.getStepOrder() > assignment.getCurrentStepOrder())
+                    .findFirst();
+            if (next.isEmpty()) {
+                continue;
+            }
+            assignment.escalateTo(
+                    next.get().getStepOrder(), now.plusSeconds(workflow.getEscalateAfterDays() * 86400L));
+            assignments.save(assignment);
+            advanced++;
         }
         return advanced;
     }

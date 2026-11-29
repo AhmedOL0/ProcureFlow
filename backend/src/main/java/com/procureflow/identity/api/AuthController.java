@@ -110,9 +110,11 @@ public class AuthController {
 
     @PostMapping("/forgot-password")
     @Operation(summary = "Start an email-link password reset (always the same generic answer)")
-    public ResponseEntity<MessageResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    public ResponseEntity<MessageResponse> forgotPassword(
+            @Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
         return ResponseEntity.ok(
-                new MessageResponse(passwordResets.requestReset(request.email(), request.tenantSlug())));
+                new MessageResponse(passwordResets.requestReset(
+                        request.email(), request.tenantSlug(), clientIp(http))));
     }
 
     @PostMapping("/reset-password")
@@ -133,8 +135,9 @@ public class AuthController {
 
     @PostMapping("/resend-verification")
     @Operation(summary = "Re-send the mailbox-verification link (always the same generic answer)")
-    public ResponseEntity<MessageResponse> resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
-        return ResponseEntity.ok(new MessageResponse(verification.resend(request.email())));
+    public ResponseEntity<MessageResponse> resendVerification(
+            @Valid @RequestBody ResendVerificationRequest request, HttpServletRequest http) {
+        return ResponseEntity.ok(new MessageResponse(verification.resend(request.email(), clientIp(http))));
     }
 
     /**

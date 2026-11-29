@@ -1,6 +1,7 @@
 package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -43,6 +44,7 @@ class AiIT extends AbstractIntegrationTest {
     @Test
     void chatAnswersWithCitationsAndMeters() {
         Fixture admin = provision(uniqueSlug("acme"));
+        FakeAiProvider.resetTransactionProbe();
 
         ResponseEntity<Map> answer = post(
                 "/api/v1/ai/chat", admin.token(), Map.of("question", "How much did we order?"), Map.class);
@@ -52,6 +54,9 @@ class AiIT extends AbstractIntegrationTest {
         assertNotNull(answer.getBody().get("citations"));
         assertEquals(4, ((List<?>) answer.getBody().get("citations")).size());
         assertEquals("fake-test", answer.getBody().get("model"));
+        assertFalse(
+                FakeAiProvider.LAST_CALL_IN_TRANSACTION.get(),
+                "provider must be called with no transaction open");
 
         ResponseEntity<Map> usage = get("/api/v1/ai/usage", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, usage.getStatusCode());

@@ -13,6 +13,11 @@ public interface InvoiceLineRepository extends JpaRepository<InvoiceLine, UUID> 
 
     List<InvoiceLine> findAllByInvoice_IdOrderByCreatedAt(UUID invoiceId);
 
+    /** Rows are [invoiceId, orderItemId, quantity]; used to enrich a page in one query. */
+    @Query("select l.invoice.id, l.orderItemId, l.quantity from InvoiceLine l"
+            + " where l.invoice.id in :invoiceIds")
+    List<Object[]> quantitiesByInvoiceIds(@Param("invoiceIds") Collection<UUID> invoiceIds);
+
     @Query("select coalesce(sum(l.quantity), 0) from InvoiceLine l"
             + " join l.invoice i where i.tenantId = :tenantId and l.orderItemId = :orderItemId")
     long sumQuantityByTenantAndOrderItem(

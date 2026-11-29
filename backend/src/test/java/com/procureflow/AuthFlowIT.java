@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -16,6 +18,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -26,6 +29,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -45,6 +50,9 @@ class AuthFlowIT extends AbstractIntegrationTest {
 
     @MockitoBean
     private MailPort mail;
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void loginThrottledAfterRepeatedFailures() {
@@ -125,6 +133,28 @@ class AuthFlowIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, blocked.getStatusCode());
         assertNotNull(blocked.getBody());
         assertTrue(blocked.getBody().contains("TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    void verificationMailSeesTheCommittedUserRow() {
+        String slug = uniqueSlug("acme");
+        String email = "ada@" + slug + ".test";
+        AtomicBoolean rowVisible = new AtomicBoolean(false);
+        doAnswer(invocation -> {
+                    // A separate auto-commit connection can only see the row
+                    // once the registration transaction has committed.
+                    Integer rows = jdbc.queryForObject(
+                            "select count(*) from users where email = ?", Integer.class, email);
+                    rowVisible.set(rows != null && rows > 0);
+                    return null;
+                })
+                .when(mail)
+                .send(any());
+
+        register(slug, email);
+
+        assertTrue(rowVisible.get(), "verification mail must run after the user row commits");
+        verify(mail, org.mockito.Mockito.atLeastOnce()).send(any());
     }
 
     @Test

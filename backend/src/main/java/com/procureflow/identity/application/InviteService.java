@@ -5,6 +5,7 @@ import com.procureflow.identity.domain.User;
 import com.procureflow.identity.infrastructure.InviteRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
 import com.procureflow.organization.application.TenantProvisioning;
+import com.procureflow.shared.transaction.AfterCommit;
 import com.procureflow.shared.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
@@ -75,7 +76,9 @@ public class InviteService {
         Invite invite = invites.save(new Invite(
                 tenantId, normalized, String.join(",", roleNames.stream().sorted().toList()),
                 AuthService.hash(rawToken), Instant.now().plus(TTL), actor));
-        mailInvite(normalized, rawToken);
+        // The invite row must exist before the link is mailed; SMTP stays out
+        // of the database transaction.
+        AfterCommit.run(() -> mailInvite(normalized, rawToken));
         return invite;
     }
 

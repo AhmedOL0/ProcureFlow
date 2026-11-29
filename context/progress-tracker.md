@@ -11,10 +11,10 @@ render as inline notices while the loaded dossier stays visible;
 destructive actions confirm with Cancel focused; item and payment dialogs
 take major units with dot or comma decimals. Role codes localize in both
 catalogs and the last hardcoded plural reads from the catalog. Angular
-build warnings are clear. Gates: 211 IT + 80 unit/ArchUnit, 76 Vitest,
+build warnings are clear. Gates: 215 IT + 87 unit/ArchUnit, 76 Vitest,
 86 Playwright runs, build 0.
 
-The P2 resilience phase is open in PR #50 and merges first.
+The P2 resilience phase is merged (PR #50).
 
 ## Completed
 
@@ -32,6 +32,20 @@ The P2 resilience phase is open in PR #50 and merges first.
 - `roleLabel` localizes the six role codes; the mixed-currency pot count
   uses the catalog plural.
 - The three Angular build warnings are cleared.
+
+### Audit P2 resilience and performance (merged PR #50)
+- `AiQuotaService` reserves with one conditional UPDATE, calls the
+  provider outside the transaction and settles real usage; a failed call
+  releases the reservation.
+- `AfterCommit` defers reset, verification and invite mail; the
+  notification listener commits its inbox row in a short transaction
+  before the transport call.
+- Per-IP budgets: 20/hour for forgot-password and resend-verification.
+- `pageWithLines` and `pageWithMatch` batch page enrichment;
+  `Supplier.categories` is `@BatchSize(100)`; AI usage aggregates in SQL.
+- `escalateBatch` loads workflows and steps once per batch; the scheduler
+  pages 100 rows per transaction.
+- V21 `ai_quota`; Hikari 3 s checkout, 5 s connect, 30 s socket.
 
 ### Audit P1 frontend polish (merged PR #49)
 - Charts read their axis labels in major units and the active currency

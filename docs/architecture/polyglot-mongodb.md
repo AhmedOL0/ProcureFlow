@@ -14,8 +14,9 @@ The only non-PostgreSQL store in ProcureFlow. Decided in ADR-012
 
 ```
 POST /api/v1/ai/extract-request
-  -> AiValidator.question -> quota -> Groq -> AiValidator.draft (gate)
-  -> PG meter (same tx) -> Mongo save (best-effort) -> draft to caller
+  -> AiValidator.question -> quota reserve (V21, atomic, own tx)
+  -> Groq (no DB transaction open) -> AiValidator.draft (gate)
+  -> PG meter settle (own tx) -> Mongo save (best-effort) -> draft to caller
 GET /api/v1/ai/extractions[ /{id}] -> Mongo, tenant-scoped, paged
 POST /api/v1/ai/extractions/{id}/request (+ Idempotency-Key)
   -> ownership-checked load -> RequestDrafting port (same guarded,
@@ -35,8 +36,11 @@ firing (alert on it where receivers exist).
 
 ## Consistency and lifecycle
 
-- No distributed transactions: the PG meter commits independently; the
-  Mongo write follows, fire-and-forget inside the request thread.
+- No distributed transactions: the quota reservation commits before the
+  provider call, the meter settles with the real counts afterwards, and
+  the Mongo write follows, fire-and-forget inside the request thread. A
+  provider failure releases the reservation; a crash between reserve and
+  settle leaves the estimate counted (conservative, never a bypass).
 - Retention: 90-day TTL on `createdAt` (asserted in IT).
 - Indexes: `(tenantSlug, createdAt desc)` + TTL, both asserted in IT.
 - Deletion: tenant deletion has no Mongo cascade today — expired docs

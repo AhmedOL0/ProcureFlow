@@ -10,6 +10,7 @@ import com.procureflow.shared.web.ApiException;
 import com.procureflow.shared.web.Paged;
 import com.procureflow.supplier.application.SupplierLookup;
 import com.procureflow.audit.application.AuditTrailLogged;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -94,6 +95,36 @@ public class OrderService {
                 ? orders.findAllByTenantIdOrderByCreatedAtDesc(tenantId, pageable)
                 : orders.findAllByTenantIdAndStatusOrderByCreatedAtDesc(tenantId, status, pageable);
         return Paged.of(found.getContent(), page, size, found.getTotalElements());
+    }
+
+    /**
+     * Paged orders with their lines in one extra query for the whole page,
+     * not one query per row. The controller maps these detached views after
+     * the transaction closes (OSIV is off).
+     */
+    @Transactional(readOnly = true)
+    public Paged<OrderWithLines> pageWithLines(
+            String tenantSlug, PurchaseOrder.Status status, int page, int size) {
+        UUID tenantId = tenants.requireTenantId(tenantSlug);
+        PageRequest pageable = PageRequest.of(page, size);
+        Page<PurchaseOrder> found = status == null
+                ? orders.findAllByTenantIdOrderByCreatedAtDesc(tenantId, pageable)
+                : orders.findAllByTenantIdAndStatusOrderByCreatedAtDesc(tenantId, status, pageable);
+        List<PurchaseOrder> content = found.getContent();
+        Map<UUID, List<OrderItem>> byOrder = new HashMap<>();
+        if (!content.isEmpty()) {
+            for (OrderItem line : lines.findAllByOrder_IdInOrderByOrder_IdAscCreatedAtAsc(
+                    content.stream().map(PurchaseOrder::getId).toList())) {
+                byOrder.computeIfAbsent(line.getOrder().getId(), id -> new ArrayList<>()).add(line);
+            }
+        }
+        return Paged.of(
+                content.stream()
+                        .map(order -> new OrderWithLines(order, byOrder.getOrDefault(order.getId(), List.of())))
+                        .toList(),
+                page,
+                size,
+                found.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -237,5 +268,8 @@ public class OrderService {
     }
 
     public record Receipt(UUID itemId, int quantity) {
+    }
+
+    public record OrderWithLines(PurchaseOrder order, List<OrderItem> lines) {
     }
 }
