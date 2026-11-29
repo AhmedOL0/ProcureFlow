@@ -1,4 +1,5 @@
 import { getDefaultDateLocale, getDefaultNumberLocale } from '../../core/i18n/language.service';
+import { dateFormat, numberFormat } from './intl';
 
 /**
  * Pure formatting helpers shared across features. Kept framework-free so
@@ -6,7 +7,7 @@ import { getDefaultDateLocale, getDefaultNumberLocale } from '../../core/i18n/la
  */
 export function formatMoney(amountMinor: number, currency = 'MAD', locale?: string): string {
   const major = amountMinor / 100;
-  return new Intl.NumberFormat(locale ?? getDefaultNumberLocale(), {
+  return numberFormat(locale ?? getDefaultNumberLocale(), {
     style: 'currency',
     currency,
     minimumFractionDigits: 2,
@@ -25,10 +26,10 @@ export function truncate(text: string, maxLength = 80): string {
  * Pure — covered by Vitest.
  */
 export function formatDecimal(value: number, digits = 1, locale?: string): string {
-  return value.toLocaleString(locale ?? getDefaultNumberLocale(), {
+  return numberFormat(locale ?? getDefaultNumberLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  });
+  }).format(value);
 }
 
 /**
@@ -43,7 +44,7 @@ export function formatDate(value: string | null | undefined, locale?: string): s
   if (Number.isNaN(date.getTime())) {
     return 'N/A';
   }
-  return new Intl.DateTimeFormat(locale ?? getDefaultDateLocale(), {
+  return dateFormat(locale ?? getDefaultDateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

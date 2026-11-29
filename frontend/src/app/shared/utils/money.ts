@@ -1,4 +1,5 @@
 import { getDefaultNumberLocale } from '../../core/i18n/language.service';
+import { numberFormat } from './intl';
 
 /** Major-unit input: digits with an optional dot or comma and 1-2 decimals. */
 export const MAJOR_INPUT_PATTERN = /^\d+(?:[.,]\d{1,2})?$/;
@@ -26,7 +27,7 @@ export function formatMinor(
     return 'N/A';
   }
   try {
-    return new Intl.NumberFormat(locale ?? getDefaultNumberLocale(), {
+    return numberFormat(locale ?? getDefaultNumberLocale(), {
       style: 'currency',
       currency,
       minimumFractionDigits: 2,

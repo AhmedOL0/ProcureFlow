@@ -1,4 +1,5 @@
 import { getDefaultDateLocale } from '../../core/i18n/language.service';
+import { dateFormat, relativeFormat } from './intl';
 
 /** Human timestamps for metadata lines. Pure — covered by Vitest. */
 export function formatInstant(value: string | null | undefined): string {
@@ -9,7 +10,7 @@ export function formatInstant(value: string | null | undefined): string {
   if (Number.isNaN(time)) {
     return 'N/A';
   }
-  return new Intl.DateTimeFormat(getDefaultDateLocale(), {
+  return dateFormat(getDefaultDateLocale(), {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -58,7 +59,7 @@ export function timeAgo(value: string | null | undefined, now: number = Date.now
     return 'N/A';
   }
   const seconds = Math.max(0, Math.floor((now - time) / 1000));
-  const relative = new Intl.RelativeTimeFormat(getDefaultDateLocale(), { numeric: 'auto' });
+  const relative = relativeFormat(getDefaultDateLocale(), { numeric: 'auto' });
   if (seconds < 60) {
     return relative.format(0, 'second');
   }
