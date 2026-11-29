@@ -4,30 +4,55 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P1 API robustness (merged PR #48).** Close the API and money-edge
-defects from the 2026-11-28 audit: explicit 405, 415, 406, missing-part
-and `DataIntegrityViolation` handlers; `ApiError.traceId` now matches
-`X-Request-Id` and the log MDC; request DTOs mirror database column
-lengths and money caps; reset redemption has a per-IP `REQUIRES_NEW`
-budget that survives failed transactions; budget best-fit filters by
-currency before choosing a pot; budget import parses dot and comma
-decimals without locale guessing; PDF text is sanitized to WinAnsi
-instead of throwing on Arabic or emoji; audit redaction recurses into
-nested maps and lists; readiness excludes Mongo so a derived-store outage
-does not pull the app from service. Gates: 210 IT + 80 unit/ArchUnit,
-coverage floors met.
+**Audit UX stability (fix/audit-p3-ux, this change).** Purchase-request
+responses carry the line currency, so lists, dossier, approval inbox and
+dashboard totals no longer default EUR or USD to MAD. Action failures
+render as inline notices while the loaded dossier stays visible;
+destructive actions confirm with Cancel focused; item and payment dialogs
+take major units with dot or comma decimals. Role codes localize in both
+catalogs and the last hardcoded plural reads from the catalog. Angular
+build warnings are clear. Gates: 211 IT + 80 unit/ArchUnit, 76 Vitest,
+86 Playwright runs, build 0.
 
-**Audit P1 frontend polish (fix/audit-p1-ui, this change).** Charts read
-their axis labels in major units and the active currency (never a silent
-MAD), relative times use `Intl.RelativeTimeFormat` in the app locale,
-`formatInstant` follows the app date locale, login network failures no
-longer masquerade as bad credentials, forgot-password uses the localized
-message, the three hardcoded landmarks became catalog keys, budget,
-workflow and copilot major-amount inputs accept comma decimals, and the
-notification store resets before a new shell fetches. Gates: build 0, 75
-Vitest, 86 Playwright runs.
+The P2 resilience phase is open in PR #50 and merges first.
 
 ## Completed
+
+### Audit UX stability (fix/audit-p3-ux, this change)
+- `PurchaseRequestResponse.currency` derives from the single line
+  currency; request lists, dossier, inbox, dashboard and budget context
+  format with it.
+- Detail and admin screens keep a separate `actionFailure` notice, so a
+  409 on submit, cancel, pay, edit or revoke no longer replaces loaded
+  data.
+- Destructive request, order, invite, step and delegation actions confirm
+  explicitly; the dialog focuses Cancel.
+- Item price and invoice payment dialogs parse major units with dot or
+  comma; the API still receives minor units.
+- `roleLabel` localizes the six role codes; the mixed-currency pot count
+  uses the catalog plural.
+- The three Angular build warnings are cleared.
+
+### Audit P1 frontend polish (merged PR #49)
+- Charts read their axis labels in major units and the active currency
+  (never a silent MAD); relative times use `Intl.RelativeTimeFormat` in
+  the app locale; `formatInstant` follows the app date locale.
+- Login network failures no longer masquerade as bad credentials;
+  forgot-password uses the localized message; the three hardcoded
+  landmarks became catalog keys.
+- Budget, workflow and copilot major-amount inputs accept comma decimals;
+  the notification store resets before a new shell fetches.
+- Gates: build 0, 75 Vitest, 86 Playwright runs.
+
+### Audit P1 API robustness (merged PR #48)
+- Explicit 405, 415, 406, missing-part and `DataIntegrityViolation`
+  handlers; `ApiError.traceId` matches `X-Request-Id` and the log MDC.
+- Request DTOs mirror database column lengths and money caps; reset
+  redemption has a per-IP `REQUIRES_NEW` budget.
+- Budget best-fit filters by currency; import parses dot and comma
+  decimals; PDF text is sanitized to WinAnsi; audit redaction recurses
+  into nested maps and lists; readiness excludes Mongo.
+- Gates: 210 IT + 80 unit/ArchUnit, coverage floors met.
 
 ### Audit P0 frontend and production shape (merged PR #47)
 - Order page 2 works; order search and supplier category filters are
