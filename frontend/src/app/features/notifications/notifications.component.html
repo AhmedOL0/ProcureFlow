@@ -54,7 +54,7 @@
               >
             </div>
             @if (!item.read && item.id) {
-              <button mat-button (click)="inbox.markRead(item.id ?? '')">{{ lang.t('workspace.markRead') }}</button>
+              <button mat-button (click)="inbox.markRead(item.id)">{{ lang.t('workspace.markRead') }}</button>
             }
           </li>
         }

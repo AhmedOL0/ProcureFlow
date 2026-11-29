@@ -8,7 +8,6 @@ import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
-import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -55,7 +54,7 @@ const AUDIT_TYPES = ['budget', 'invoice', 'purchase_order', 'purchase_request', 
   selector: 'app-audit-trail',
   imports: [
     ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatPaginatorModule,
-    MatProgressSpinnerModule, MatTableModule, LucideAngularModule, RouterLink,
+    MatProgressSpinnerModule, MatTableModule, LucideAngularModule,
     PageHeaderComponent, EmptyStateComponent, ErrorStateComponent,
   ],
   templateUrl: './audit-trail.component.html',
