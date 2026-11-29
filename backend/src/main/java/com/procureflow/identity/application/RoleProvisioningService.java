@@ -1,6 +1,5 @@
 package com.procureflow.identity.application;
 
-import com.procureflow.identity.domain.Permission;
 import com.procureflow.identity.domain.Role;
 import com.procureflow.identity.infrastructure.PermissionRepository;
 import com.procureflow.identity.infrastructure.RoleRepository;
@@ -33,8 +32,7 @@ public class RoleProvisioningService {
     private final PermissionRepository permissions;
     private final EntityManager entities;
 
-    public RoleProvisioningService(
-            RoleRepository roles, PermissionRepository permissions, EntityManager entities) {
+    public RoleProvisioningService(RoleRepository roles, PermissionRepository permissions, EntityManager entities) {
         this.roles = roles;
         this.permissions = permissions;
         this.entities = entities;
@@ -52,18 +50,28 @@ public class RoleProvisioningService {
             existing.add(role.getName());
         }
         Tenant tenant = entities.getReference(Tenant.class, tenantId);
-        seedRole(tenant, existing, TENANT_ADMIN, "Full control over the tenant workspace",
-                PermissionCodes.ALL);
-        seedRole(tenant, existing, MEMBER, "Request and read-only access",
-                PermissionCodes.MEMBER_DEFAULTS);
-        seedRole(tenant, existing, OFFICER, "Procurement officers: suppliers, orders, invoices",
+        seedRole(tenant, existing, TENANT_ADMIN, "Full control over the tenant workspace", PermissionCodes.ALL);
+        seedRole(tenant, existing, MEMBER, "Request and read-only access", PermissionCodes.MEMBER_DEFAULTS);
+        seedRole(
+                tenant,
+                existing,
+                OFFICER,
+                "Procurement officers: suppliers, orders, invoices",
                 PermissionCodes.OFFICER_DEFAULTS);
-        seedRole(tenant, existing, APPROVER, "Approvers: decide requests with budget context",
+        seedRole(
+                tenant,
+                existing,
+                APPROVER,
+                "Approvers: decide requests with budget context",
                 PermissionCodes.APPROVER_DEFAULTS);
-        seedRole(tenant, existing, FINANCE, "Finance: budgets, invoices and spend oversight",
+        seedRole(
+                tenant,
+                existing,
+                FINANCE,
+                "Finance: budgets, invoices and spend oversight",
                 PermissionCodes.FINANCE_DEFAULTS);
-        seedRole(tenant, existing, AUDITOR, "Auditors: read-only trail and analytics",
-                PermissionCodes.AUDITOR_DEFAULTS);
+        seedRole(
+                tenant, existing, AUDITOR, "Auditors: read-only trail and analytics", PermissionCodes.AUDITOR_DEFAULTS);
     }
 
     private void seedRole(
@@ -81,8 +89,7 @@ public class RoleProvisioningService {
     public Set<Role> resolveRoles(String tenantSlug, Set<String> roleNames) {
         Set<Role> result = new HashSet<>();
         for (String name : roleNames) {
-            Role role = roles
-                    .findByTenantSlugAndName(tenantSlug, name)
+            Role role = roles.findByTenantSlugAndName(tenantSlug, name)
                     .orElseThrow(() -> ApiException.badRequest("UNKNOWN_ROLE", "Unknown role: " + name));
             result.add(role);
         }

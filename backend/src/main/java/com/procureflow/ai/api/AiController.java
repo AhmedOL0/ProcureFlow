@@ -18,13 +18,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -57,7 +53,8 @@ public class AiController {
     @PreAuthorize("hasAuthority('ai:use')")
     @Operation(summary = "Explain spend figures for a period (or all time)")
     public ResponseEntity<ChatResponse> explain(
-            @AuthenticationPrincipal AuthenticatedUser principal, @RequestBody(required = false) ExplainRequest request) {
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestBody(required = false) ExplainRequest request) {
         CopilotService.ChatAnswer answer =
                 copilot.explain(principal.tenantId(), request == null ? null : request.period());
         return ResponseEntity.ok(new ChatResponse(answer.answer(), answer.citations(), answer.model()));
@@ -94,16 +91,15 @@ public class AiController {
     @PreAuthorize("hasAuthority('ai:use')")
     @Operation(summary = "Metered AI calls for the workspace, optionally per month")
     public ResponseEntity<UsageResponse> usage(
-            @AuthenticationPrincipal AuthenticatedUser principal,
-            @RequestParam(required = false) String period) {
+            @AuthenticationPrincipal AuthenticatedUser principal, @RequestParam(required = false) String period) {
         CopilotService.UsageView view = copilot.usage(principal.tenantId(), period);
         return ResponseEntity.ok(new UsageResponse(
                 view.calls(),
                 view.promptTokens(),
                 view.completionTokens(),
                 view.byFeature().stream()
-                        .map(f -> new FeatureUsageResponse(f.feature(), f.calls(), f.promptTokens(),
-                                f.completionTokens()))
+                        .map(f -> new FeatureUsageResponse(
+                                f.feature(), f.calls(), f.promptTokens(), f.completionTokens()))
                         .toList()));
     }
 
@@ -114,8 +110,7 @@ public class AiController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return ResponseEntity.ok(copilot
-                .history(principal.tenantId(), Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
+        return ResponseEntity.ok(copilot.history(principal.tenantId(), Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
                 .map(AiController::extraction));
     }
 
@@ -136,7 +131,8 @@ public class AiController {
             @RequestHeader("Idempotency-Key") String key) {
         RequestDrafting.Creation created = copilot.createFromExtraction(
                 principal.tenantId(), principal.userId(), id, IdempotencyKeys.require(key));
-        ExtractionRequestResponse body = new ExtractionRequestResponse(created.requestId().toString());
+        ExtractionRequestResponse body =
+                new ExtractionRequestResponse(created.requestId().toString());
         if (created.replayed()) {
             return ResponseEntity.ok().header("X-Replay", "true").body(body);
         }
@@ -159,39 +155,36 @@ public class AiController {
                 view.createdAt());
     }
 
-    public record ChatRequest(@NotNull String question) {
-    }
+    public record ChatRequest(@NotNull String question) {}
 
-    public record ExplainRequest(String period) {
-    }
+    public record ExplainRequest(String period) {}
 
-    public record ChatResponse(String answer, List<String> citations, String model) {
-    }
+    public record ChatResponse(String answer, List<String> citations, String model) {}
 
-    public record DraftResponse(String title, String priority, List<DraftItemResponse> items) {
-    }
+    public record DraftResponse(String title, String priority, List<DraftItemResponse> items) {}
 
-    public record DraftItemResponse(String description, int quantity, long unitPriceMinor) {
-    }
+    public record DraftItemResponse(String description, int quantity, long unitPriceMinor) {}
 
-    public record CompareRequest(@NotEmpty List<@Valid QuoteInput> quotes) {
-    }
+    public record CompareRequest(@NotEmpty List<@Valid QuoteInput> quotes) {}
 
-    public record QuoteInput(@NotNull String supplier, long amountMinor) {
-    }
+    public record QuoteInput(@NotNull String supplier, long amountMinor) {}
 
-    public record UsageResponse(long calls, long promptTokens, long completionTokens,
-            List<FeatureUsageResponse> byFeature) {
-    }
+    public record UsageResponse(
+            long calls, long promptTokens, long completionTokens, List<FeatureUsageResponse> byFeature) {}
 
-    public record ExtractionResponse(String id, int schemaVersion, String modelIdentifier, String promptVersion,
-            String input, String title, String priority, List<DraftItemResponse> items, String createdRequestId,
-            String createdAt) {
-    }
+    public record ExtractionResponse(
+            String id,
+            int schemaVersion,
+            String modelIdentifier,
+            String promptVersion,
+            String input,
+            String title,
+            String priority,
+            List<DraftItemResponse> items,
+            String createdRequestId,
+            String createdAt) {}
 
-    public record ExtractionRequestResponse(String requestId) {
-    }
+    public record ExtractionRequestResponse(String requestId) {}
 
-    public record FeatureUsageResponse(String feature, long calls, long promptTokens, long completionTokens) {
-    }
+    public record FeatureUsageResponse(String feature, long calls, long promptTokens, long completionTokens) {}
 }

@@ -5,20 +5,19 @@ import com.procureflow.identity.domain.Role;
 import com.procureflow.identity.domain.User;
 import com.procureflow.identity.infrastructure.RefreshTokenRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
-import com.procureflow.shared.web.ApiException;
-import com.procureflow.shared.web.Paged;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.organization.domain.Tenant;
+import com.procureflow.shared.web.ApiException;
+import com.procureflow.shared.web.Paged;
 import jakarta.persistence.EntityManager;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -72,8 +71,7 @@ public class UserAdminService {
 
     @Transactional(readOnly = true)
     public User get(String tenantSlug, UUID userId) {
-        return users
-                .findDetailedById(userId)
+        return users.findDetailedById(userId)
                 .filter(user -> user.getTenant().getSlug().equals(tenantSlug))
                 .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User not found"));
     }
@@ -104,8 +102,7 @@ public class UserAdminService {
             throw ApiException.conflict("EMAIL_IN_USE", "This email is already registered in this workspace");
         }
         UUID tenantId = tenants.requireTenantId(tenantSlug);
-        User user = new User(
-                entities.getReference(Tenant.class, tenantId), normalized, encoder.encode(password));
+        User user = new User(entities.getReference(Tenant.class, tenantId), normalized, encoder.encode(password));
         user.setFirstName(firstName);
         user.setLastName(lastName);
         user.getRoles().addAll(roleProvisioning.resolveRoles(tenantSlug, roleNames));
@@ -113,7 +110,12 @@ public class UserAdminService {
         verification.sendFor(user);
         if (actorId != null) {
             events.publishEvent(AuditTrailLogged.now(
-                    tenantSlug, actorId, "USER_CREATED", "user", user.getId(), null,
+                    tenantSlug,
+                    actorId,
+                    "USER_CREATED",
+                    "user",
+                    user.getId(),
+                    null,
                     Map.of("roles", String.join(",", roleNames.stream().sorted().toList()))));
         }
         return user;
@@ -138,7 +140,7 @@ public class UserAdminService {
 
     /**
      * Helpdesk-style reset: a workspace admin sets a new password. Every
-     * session of the target ends here — all refresh tokens are revoked so a
+     * session of the target ends here â€” all refresh tokens are revoked so a
      * compromised password stops working everywhere at once.
      */
     public void resetPassword(String tenantSlug, UUID actorId, UUID userId, String newPassword) {
@@ -148,15 +150,20 @@ public class UserAdminService {
         users.save(user);
         revokeAllSessions(user.getId());
         events.publishEvent(AuditTrailLogged.now(
-                tenantSlug, actorId, "USER_PASSWORD_RESET", "user", user.getId(), null,
+                tenantSlug,
+                actorId,
+                "USER_PASSWORD_RESET",
+                "user",
+                user.getId(),
+                null,
                 Map.of("sessionsRevoked", true)));
     }
 
     /**
      * Suspends (DISABLED) or reactivates (ACTIVE) a workspace user. A
      * disabled account fails login and refresh; its sessions are revoked up
-     * front, so only a live access token (≤15 min) can outlast the call.
-     * Self-suspension is refused — a tenant must always keep an admin able
+     * front, so only a live access token (â‰¤15 min) can outlast the call.
+     * Self-suspension is refused â€” a tenant must always keep an admin able
      * to act. INVITED is not an assignable state (no invite flow yet).
      */
     public User setStatus(String tenantSlug, UUID actorId, UUID userId, User.Status status) {
@@ -187,7 +194,7 @@ public class UserAdminService {
     /**
      * Replaces a workspace user's roles. Unknown names 400 via the same
      * resolver as creation; an empty set is refused so demotion always
-     * lands on an explicit role. Self-change is refused — otherwise an
+     * lands on an explicit role. Self-change is refused â€” otherwise an
      * admin could lock every admin (including itself) out of management.
      */
     public User setRoles(String tenantSlug, UUID actorId, UUID userId, Set<String> roleNames) {

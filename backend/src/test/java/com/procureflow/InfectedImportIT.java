@@ -2,7 +2,6 @@ package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -38,16 +37,14 @@ import org.testcontainers.junit.jupiter.Container;
  */
 class InfectedImportIT extends AbstractIntegrationTest {
 
-    static final String EICAR =
-            "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+    static final String EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
 
     @Container
-    static final GenericContainer<?> CLAMD =
-            new GenericContainer<>("clamav/clamav:1.4").withExposedPorts(3310);
+    static final GenericContainer<?> CLAMD = new GenericContainer<>("clamav/clamav:1.4").withExposedPorts(3310);
 
     @DynamicPropertySource
     static void antivirus(DynamicPropertyRegistry registry) {
@@ -107,24 +104,26 @@ class InfectedImportIT extends AbstractIntegrationTest {
                 return filename;
             }
         });
-        return rest.exchange(
-                "/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+        return rest.exchange("/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
     }
 
     private Fixture provision(String slug) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return new Fixture(slug, response.getBody().accessToken());
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

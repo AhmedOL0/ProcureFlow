@@ -1,7 +1,6 @@
 package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -91,8 +90,8 @@ class AccountIT extends AbstractIntegrationTest {
         register(slug, email);
         clearInvocations(mail);
 
-        ResponseEntity<String> response = post(
-                "/api/v1/auth/forgot-password", null, Map.of("email", email), String.class);
+        ResponseEntity<String> response =
+                post("/api/v1/auth/forgot-password", null, Map.of("email", email), String.class);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         ArgumentCaptor<MailPort.OutgoingMail> sent = ArgumentCaptor.forClass(MailPort.OutgoingMail.class);
@@ -110,8 +109,8 @@ class AccountIT extends AbstractIntegrationTest {
         register(slug, email);
         doThrow(new MailSendException("relay down")).when(mail).send(any());
 
-        ResponseEntity<String> response = post(
-                "/api/v1/auth/forgot-password", null, Map.of("email", email), String.class);
+        ResponseEntity<String> response =
+                post("/api/v1/auth/forgot-password", null, Map.of("email", email), String.class);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertTrue(response.getBody().contains("reset link"));
@@ -128,9 +127,15 @@ class AccountIT extends AbstractIntegrationTest {
             outcomes.add(post("/api/v1/auth/forgot-password", null, Map.of("email", email), String.class)
                     .getStatusCode());
         }
-        assertEquals(List.of(
-                HttpStatus.OK, HttpStatus.OK, HttpStatus.OK, HttpStatus.OK, HttpStatus.OK,
-                HttpStatus.TOO_MANY_REQUESTS), outcomes);
+        assertEquals(
+                List.of(
+                        HttpStatus.OK,
+                        HttpStatus.OK,
+                        HttpStatus.OK,
+                        HttpStatus.OK,
+                        HttpStatus.OK,
+                        HttpStatus.TOO_MANY_REQUESTS),
+                outcomes);
     }
 
     @Test
@@ -138,8 +143,7 @@ class AccountIT extends AbstractIntegrationTest {
         String raw = mintToken(uniqueSlug("acct"));
 
         assertEquals(HttpStatus.NO_CONTENT, reset(raw, "correct-horse-123").getStatusCode());
-        ResponseEntity<String> replay =
-                reset(raw, "another-horse-123");
+        ResponseEntity<String> replay = reset(raw, "another-horse-123");
         assertEquals(HttpStatus.GONE, replay.getStatusCode());
         assertTrue(replay.getBody().contains("TOKEN_SPENT"));
     }
@@ -155,7 +159,9 @@ class AccountIT extends AbstractIntegrationTest {
     void resetPasswordRejectsExpiredTokens() {
         String slug = uniqueSlug("acct");
         register(slug, "boss@" + slug + ".test");
-        User user = userRepository.findByTenantSlugAndEmail(slug, "boss@" + slug + ".test").orElseThrow();
+        User user = userRepository
+                .findByTenantSlugAndEmail(slug, "boss@" + slug + ".test")
+                .orElseThrow();
         String raw = randomRaw();
         resetTokens.save(new PasswordResetToken(user, sha256(raw), Instant.now().minusSeconds(3600)));
 
@@ -180,7 +186,7 @@ class AccountIT extends AbstractIntegrationTest {
 
         // Thirty emoji fit any char count but exceed 72 bytes: BCrypt would
         // silently truncate, so the policy refuses before burning the token.
-        ResponseEntity<String> tooLong = reset(raw, "😀".repeat(30));
+        ResponseEntity<String> tooLong = reset(raw, "ðŸ˜€".repeat(30));
         assertEquals(HttpStatus.BAD_REQUEST, tooLong.getStatusCode());
         assertTrue(tooLong.getBody().contains("PASSWORD_TOO_LONG"));
 
@@ -192,15 +198,23 @@ class AccountIT extends AbstractIntegrationTest {
         String raw = mintToken(uniqueSlug("acct"));
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            List<Callable<HttpStatusCode>> attempts = List.of(
-                    () -> reset(raw, "correct-horse-123").getStatusCode(),
-                    () -> reset(raw, "another-horse-123").getStatusCode());
+            List<Callable<HttpStatusCode>> attempts =
+                    List.of(() -> reset(raw, "correct-horse-123").getStatusCode(), () -> reset(raw, "another-horse-123")
+                            .getStatusCode());
             List<HttpStatusCode> outcomes = new ArrayList<>();
             for (Future<HttpStatusCode> race : pool.invokeAll(attempts)) {
                 outcomes.add(race.get());
             }
-            assertEquals(1, outcomes.stream().filter(status -> status == HttpStatus.NO_CONTENT).count());
-            assertEquals(1, outcomes.stream().filter(status -> status == HttpStatus.GONE).count());
+            assertEquals(
+                    1,
+                    outcomes.stream()
+                            .filter(status -> status == HttpStatus.NO_CONTENT)
+                            .count());
+            assertEquals(
+                    1,
+                    outcomes.stream()
+                            .filter(status -> status == HttpStatus.GONE)
+                            .count());
         } finally {
             pool.shutdownNow();
         }
@@ -219,10 +233,11 @@ class AccountIT extends AbstractIntegrationTest {
                 String.class);
         assertEquals(HttpStatus.NO_CONTENT, changed.getStatusCode());
 
-        assertEquals(HttpStatus.UNAUTHORIZED, login(email, "correct-horse-123", slug).getStatusCode());
+        assertEquals(
+                HttpStatus.UNAUTHORIZED, login(email, "correct-horse-123", slug).getStatusCode());
         assertEquals(HttpStatus.OK, login(email, "brand-new-horse-123", slug).getStatusCode());
-        ResponseEntity<String> staleRefresh = rest.postForEntity(
-                "/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
+        ResponseEntity<String> staleRefresh =
+                rest.postForEntity("/api/v1/auth/refresh", Map.of("refreshToken", auth.refreshToken()), String.class);
         assertEquals(HttpStatus.UNAUTHORIZED, staleRefresh.getStatusCode());
     }
 
@@ -253,7 +268,9 @@ class AccountIT extends AbstractIntegrationTest {
                 Map.of("password", "reset-horse-123"),
                 String.class);
         assertEquals(HttpStatus.NO_CONTENT, response.getStatusCode());
-        assertEquals(HttpStatus.OK, login("min@" + slug + ".test", "reset-horse-123", slug).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                login("min@" + slug + ".test", "reset-horse-123", slug).getStatusCode());
     }
 
     @Test
@@ -315,23 +332,35 @@ class AccountIT extends AbstractIntegrationTest {
         String slug = uniqueSlug("acct");
         AuthResponse admin = register(slug, "boss@" + slug + ".test");
         UserResponse member = createUser(admin.accessToken(), slug, "min", "MEMBER");
-        ResponseEntity<AuthResponse> memberLogin =
-                login("min@" + slug + ".test", "correct-horse-123", slug);
+        ResponseEntity<AuthResponse> memberLogin = login("min@" + slug + ".test", "correct-horse-123", slug);
         assertEquals(HttpStatus.OK, memberLogin.getStatusCode());
         assertNotNull(memberLogin.getBody());
         String token = memberLogin.getBody().accessToken();
 
-        assertEquals(HttpStatus.FORBIDDEN, patch(
-                "/api/v1/users/" + member.id(), token, Map.of("firstName", "X"), String.class).getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                "/api/v1/users/" + member.id() + "/password",
-                token, Map.of("password", "reset-horse-123"), String.class).getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, patch(
-                "/api/v1/users/" + member.id() + "/status", token, Map.of("status", "DISABLED"), String.class)
-                .getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, patch(
-                "/api/v1/users/" + member.id() + "/roles", token, Map.of("roleNames", List.of("MEMBER")), String.class)
-                .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                patch("/api/v1/users/" + member.id(), token, Map.of("firstName", "X"), String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                post(
+                                "/api/v1/users/" + member.id() + "/password",
+                                token,
+                                Map.of("password", "reset-horse-123"),
+                                String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                patch("/api/v1/users/" + member.id() + "/status", token, Map.of("status", "DISABLED"), String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                patch(
+                                "/api/v1/users/" + member.id() + "/roles",
+                                token,
+                                Map.of("roleNames", List.of("MEMBER")),
+                                String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -356,7 +385,8 @@ class AccountIT extends AbstractIntegrationTest {
                 login("min@" + slug + ".test", "correct-horse-123", slug).getStatusCode());
         assertEquals(
                 HttpStatus.UNAUTHORIZED,
-                post("/api/v1/auth/refresh", null, Map.of("refreshToken", refresh), String.class).getStatusCode());
+                post("/api/v1/auth/refresh", null, Map.of("refreshToken", refresh), String.class)
+                        .getStatusCode());
 
         ResponseEntity<UserResponse> reactivated = patch(
                 "/api/v1/users/" + member.id() + "/status",
@@ -365,7 +395,8 @@ class AccountIT extends AbstractIntegrationTest {
                 UserResponse.class);
         assertEquals(HttpStatus.OK, reactivated.getStatusCode());
         assertEquals(
-                HttpStatus.OK, login("min@" + slug + ".test", "correct-horse-123", slug).getStatusCode());
+                HttpStatus.OK,
+                login("min@" + slug + ".test", "correct-horse-123", slug).getStatusCode());
     }
 
     @Test
@@ -424,8 +455,8 @@ class AccountIT extends AbstractIntegrationTest {
                                 String.class)
                         .getStatusCode());
 
-        ResponseEntity<Map> trail = get(
-                "/api/v1/audit-events?entityType=user&entityId=" + member.id(), admin.accessToken(), Map.class);
+        ResponseEntity<Map> trail =
+                get("/api/v1/audit-events?entityType=user&entityId=" + member.id(), admin.accessToken(), Map.class);
         assertEquals(HttpStatus.OK, trail.getStatusCode());
         assertNotNull(trail.getBody());
         assertTrue(trail.getBody().get("content").toString().contains("USER_ROLES_CHANGED"));
@@ -438,10 +469,14 @@ class AccountIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         String token = response.getBody().accessToken();
@@ -450,15 +485,18 @@ class AccountIT extends AbstractIntegrationTest {
         String raw = mailedToken(email, "/verify-email?token=");
         assertEquals(
                 HttpStatus.NO_CONTENT,
-                post("/api/v1/auth/verify-email", null, Map.of("token", raw), Void.class).getStatusCode());
+                post("/api/v1/auth/verify-email", null, Map.of("token", raw), Void.class)
+                        .getStatusCode());
         assertEquals(Boolean.TRUE, me(token).verified());
 
         assertEquals(
                 HttpStatus.GONE,
-                post("/api/v1/auth/verify-email", null, Map.of("token", raw), Void.class).getStatusCode());
+                post("/api/v1/auth/verify-email", null, Map.of("token", raw), Void.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                post("/api/v1/auth/verify-email", null, Map.of("token", "bogus"), Void.class).getStatusCode());
+                post("/api/v1/auth/verify-email", null, Map.of("token", "bogus"), Void.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -468,14 +506,17 @@ class AccountIT extends AbstractIntegrationTest {
         rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
 
-        ResponseEntity<Map> forgot =
-                post("/api/v1/auth/forgot-password", null, Map.of("email", email), Map.class);
+        ResponseEntity<Map> forgot = post("/api/v1/auth/forgot-password", null, Map.of("email", email), Map.class);
         assertEquals(HttpStatus.OK, forgot.getStatusCode());
 
         ArgumentCaptor<MailPort.OutgoingMail> sent = ArgumentCaptor.forClass(MailPort.OutgoingMail.class);
@@ -496,24 +537,32 @@ class AccountIT extends AbstractIntegrationTest {
         rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
-        ResponseEntity<Map> resend =
-                post("/api/v1/auth/resend-verification", null, Map.of("email", email), Map.class);
+        ResponseEntity<Map> resend = post("/api/v1/auth/resend-verification", null, Map.of("email", email), Map.class);
         assertEquals(HttpStatus.OK, resend.getStatusCode());
         assertEquals(
                 HttpStatus.NO_CONTENT,
-                post("/api/v1/auth/verify-email", null, Map.of("token", mailedToken(email, "/verify-email?token=")),
+                post(
+                                "/api/v1/auth/verify-email",
+                                null,
+                                Map.of("token", mailedToken(email, "/verify-email?token=")),
                                 Void.class)
                         .getStatusCode());
     }
 
     @Test
     void anonymousMeIsUnauthorized() {
-        assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/api/v1/auth/me", String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                rest.getForEntity("/api/v1/auth/me", String.class).getStatusCode());
     }
 
     private String mintToken(String slug) {
@@ -523,25 +572,33 @@ class AccountIT extends AbstractIntegrationTest {
         ArgumentCaptor<MailPort.OutgoingMail> sent = ArgumentCaptor.forClass(MailPort.OutgoingMail.class);
         verify(mail, atLeastOnce()).send(sent.capture());
         return sent.getAllValues().stream()
-                .filter(message -> message.to().equals(email) && message.subject().contains("Reset"))
+                .filter(message ->
+                        message.to().equals(email) && message.subject().contains("Reset"))
                 .reduce((first, second) -> second)
                 .map(message -> tokenFrom(message.textBody()))
                 .orElseThrow();
     }
 
     private ResponseEntity<String> reset(String rawToken, String newPassword) {
-        return post("/api/v1/auth/reset-password", null,
-                Map.of("token", rawToken, "newPassword", newPassword), String.class);
+        return post(
+                "/api/v1/auth/reset-password",
+                null,
+                Map.of("token", rawToken, "newPassword", newPassword),
+                String.class);
     }
 
     private AuthResponse register(String tenantSlug, String email) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", tenantSlug,
-                        "tenantName", "Workspace " + tenantSlug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        tenantSlug,
+                        "tenantName",
+                        "Workspace " + tenantSlug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -553,11 +610,11 @@ class AccountIT extends AbstractIntegrationTest {
         ArgumentCaptor<MailPort.OutgoingMail> sent = ArgumentCaptor.forClass(MailPort.OutgoingMail.class);
         verify(mail, atLeastOnce()).send(sent.capture());
         return sent.getAllValues().stream()
-                .filter(message -> message.to().equals(email) && message.textBody().contains(linkMarker))
+                .filter(message ->
+                        message.to().equals(email) && message.textBody().contains(linkMarker))
                 .reduce((first, second) -> second)
                 .map(message -> {
-                    Matcher matcher =
-                            Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(message.textBody());
+                    Matcher matcher = Pattern.compile("token=([A-Za-z0-9_-]+)").matcher(message.textBody());
                     assertTrue(matcher.find());
                     return matcher.group(1);
                 })
@@ -566,7 +623,10 @@ class AccountIT extends AbstractIntegrationTest {
 
     private void verifyEmail(String email) {
         ResponseEntity<Void> verified = post(
-                "/api/v1/auth/verify-email", null, Map.of("token", mailedToken(email, "/verify-email?token=")), Void.class);
+                "/api/v1/auth/verify-email",
+                null,
+                Map.of("token", mailedToken(email, "/verify-email?token=")),
+                Void.class);
         assertEquals(HttpStatus.NO_CONTENT, verified.getStatusCode());
     }
 
@@ -574,8 +634,13 @@ class AccountIT extends AbstractIntegrationTest {
         ResponseEntity<UserResponse> response = post(
                 "/api/v1/users",
                 adminToken,
-                Map.of("email", who + "@" + slug + ".test", "password", "correct-horse-123",
-                        "roleNames", List.of(role)),
+                Map.of(
+                        "email",
+                        who + "@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "roleNames",
+                        List.of(role)),
                 UserResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());

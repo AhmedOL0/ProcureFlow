@@ -4,6 +4,7 @@ import com.procureflow.identity.application.AuthenticatedUser;
 import com.procureflow.shared.document.Filenames;
 import com.procureflow.shared.document.Spreadsheet;
 import com.procureflow.shared.web.ApiException;
+import com.procureflow.shared.web.Paged;
 import com.procureflow.supplier.application.ContactService;
 import com.procureflow.supplier.application.PerformanceService;
 import com.procureflow.supplier.application.SupplierImportService;
@@ -12,10 +13,8 @@ import com.procureflow.supplier.domain.Supplier;
 import com.procureflow.supplier.domain.SupplierCategory;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import com.procureflow.shared.web.Paged;
 import jakarta.validation.Valid;
 import java.io.IOException;
-import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -74,13 +73,7 @@ public class SupplierController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(suppliers
-                .page(
-                        principal.tenantId(),
-                        status,
-                        categoryId,
-                        query,
-                        Paged.pageOrThrow(page),
-                        Paged.sizeOrThrow(size))
+                .page(principal.tenantId(), status, categoryId, query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
                 .map(SupplierResponse::from));
     }
 
@@ -88,8 +81,7 @@ public class SupplierController {
     @PreAuthorize("hasAuthority('supplier:write')")
     @Operation(summary = "Create a supplier")
     public ResponseEntity<SupplierResponse> create(
-            @AuthenticationPrincipal AuthenticatedUser principal,
-            @Valid @RequestBody CreateSupplierRequest request) {
+            @AuthenticationPrincipal AuthenticatedUser principal, @Valid @RequestBody CreateSupplierRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SupplierResponse.from(suppliers.create(
                         principal.tenantId(),
@@ -105,8 +97,7 @@ public class SupplierController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Batch row summaries for a page of suppliers")
     public ResponseEntity<List<SupplierSummaryResponse>> summaries(
-            @AuthenticationPrincipal AuthenticatedUser principal,
-            @RequestParam("ids") List<UUID> ids) {
+            @AuthenticationPrincipal AuthenticatedUser principal, @RequestParam("ids") List<UUID> ids) {
         return ResponseEntity.ok(suppliers.summaries(principal.tenantId(), ids));
     }
 
@@ -140,8 +131,7 @@ public class SupplierController {
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('supplier:write')")
     @Operation(summary = "Delete a supplier and its contacts/scorecards")
-    public ResponseEntity<Void> delete(
-            @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
         suppliers.delete(principal.tenantId(), principal.userId(), id);
         return ResponseEntity.noContent().build();
     }
@@ -191,8 +181,7 @@ public class SupplierController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable UUID id,
             @Valid @RequestBody AssignCategoriesRequest request) {
-        return ResponseEntity.ok(suppliers
-                .assignCategories(principal.tenantId(), id, request.categoryIds()).stream()
+        return ResponseEntity.ok(suppliers.assignCategories(principal.tenantId(), id, request.categoryIds()).stream()
                 .map(CategoryResponse::from)
                 .toList());
     }
@@ -232,20 +221,21 @@ public class SupplierController {
             @RequestParam(required = false) Supplier.Status status,
             @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false, name = "q") String query) {
-        List<Supplier> rows = suppliers.exportRows(
-                principal.tenantId(), status, categoryId, query, principal.userId());
-        List<List<Object>> body = rows.stream().map(supplier -> List.<Object>of(
-                supplier.getName(),
-                supplier.getStatus().name(),
-                orBlank(supplier.getTaxId()),
-                orBlank(supplier.getEmail()),
-                orBlank(supplier.getPhone()),
-                orBlank(supplier.getAddress()),
-                supplier.getCategories().stream()
-                        .map(SupplierCategory::getName)
-                        .sorted()
-                        .collect(Collectors.joining(";")),
-                supplier.getCreatedAt())).toList();
+        List<Supplier> rows = suppliers.exportRows(principal.tenantId(), status, categoryId, query, principal.userId());
+        List<List<Object>> body = rows.stream()
+                .map(supplier -> List.<Object>of(
+                        supplier.getName(),
+                        supplier.getStatus().name(),
+                        orBlank(supplier.getTaxId()),
+                        orBlank(supplier.getEmail()),
+                        orBlank(supplier.getPhone()),
+                        orBlank(supplier.getAddress()),
+                        supplier.getCategories().stream()
+                                .map(SupplierCategory::getName)
+                                .sorted()
+                                .collect(Collectors.joining(";")),
+                        supplier.getCreatedAt()))
+                .toList();
         byte[] content = Spreadsheet.book(
                 "Suppliers",
                 List.of("name", "status", "tax_id", "email", "phone", "address", "categories", "created_at"),
@@ -257,8 +247,8 @@ public class SupplierController {
                                 .filename(Filenames.xlsx("suppliers", principal.tenantId()))
                                 .build()
                                 .toString())
-                .contentType(MediaType.parseMediaType(
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .contentType(
+                        MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                 .body(content);
     }
 
@@ -266,16 +256,15 @@ public class SupplierController {
     @PreAuthorize("hasAuthority('supplier:write')")
     @Operation(summary = "Bulk-create suppliers from .xlsx/.csv (all-or-nothing, max 500 rows)")
     public ResponseEntity<SupplierImportService.ImportResult> importFile(
-            @AuthenticationPrincipal AuthenticatedUser principal,
-            @RequestParam("file") MultipartFile file) {
+            @AuthenticationPrincipal AuthenticatedUser principal, @RequestParam("file") MultipartFile file) {
         byte[] content;
         try {
             content = file.getBytes();
         } catch (IOException e) {
             throw ApiException.badRequest("MALFORMED_UPLOAD", "Uploaded file could not be read");
         }
-        SupplierImportService.ImportResult result = imports.importFile(
-                principal.tenantId(), principal.userId(), file.getOriginalFilename(), content);
+        SupplierImportService.ImportResult result =
+                imports.importFile(principal.tenantId(), principal.userId(), file.getOriginalFilename(), content);
         return ResponseEntity.ok(result);
     }
 

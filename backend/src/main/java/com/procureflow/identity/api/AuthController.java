@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
-import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -44,33 +43,31 @@ public class AuthController {
 
     @PostMapping("/register")
     @Operation(summary = "Register (creates a workspace, or joins one with a live invite)")
-    public ResponseEntity<AuthResponse> register(
-            @Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
-        AuthResult result = auth.register(new Registration(
-                request.email(),
-                request.password(),
-                request.firstName(),
-                request.lastName(),
-                request.tenantSlug(),
-                request.tenantName(),
-                request.inviteToken()),
+    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
+        AuthResult result = auth.register(
+                new Registration(
+                        request.email(),
+                        request.password(),
+                        request.firstName(),
+                        request.lastName(),
+                        request.tenantSlug(),
+                        request.tenantName(),
+                        request.inviteToken()),
                 clientIp(http));
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(result));
     }
 
     @PostMapping("/login")
     @Operation(summary = "Log in with email and password")
-    public ResponseEntity<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request, HttpServletRequest http) {
-        AuthResult result = auth.login(
-                new Credentials(request.email(), request.password(), request.tenantSlug()), clientIp(http));
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request, HttpServletRequest http) {
+        AuthResult result =
+                auth.login(new Credentials(request.email(), request.password(), request.tenantSlug()), clientIp(http));
         return ResponseEntity.ok(toResponse(result));
     }
 
     @PostMapping("/refresh")
     @Operation(summary = "Rotate a refresh token into a new pair")
-    public ResponseEntity<AuthResponse> refresh(
-            @Valid @RequestBody RefreshRequest request, HttpServletRequest http) {
+    public ResponseEntity<AuthResponse> refresh(@Valid @RequestBody RefreshRequest request, HttpServletRequest http) {
         return ResponseEntity.ok(toResponse(auth.refresh(request.refreshToken(), clientIp(http))));
     }
 
@@ -85,8 +82,7 @@ public class AuthController {
     @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Change the caller's own password, revoking all its sessions")
     public ResponseEntity<Void> changePassword(
-            @AuthenticationPrincipal AuthenticatedUser principal,
-            @Valid @RequestBody ChangePasswordRequest request) {
+            @AuthenticationPrincipal AuthenticatedUser principal, @Valid @RequestBody ChangePasswordRequest request) {
         if (principal == null) {
             // Belt and braces: the chain already rejects anonymous callers,
             // but the 401 envelope here pins the exact public contract.
@@ -112,9 +108,8 @@ public class AuthController {
     @Operation(summary = "Start an email-link password reset (always the same generic answer)")
     public ResponseEntity<MessageResponse> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest request, HttpServletRequest http) {
-        return ResponseEntity.ok(
-                new MessageResponse(passwordResets.requestReset(
-                        request.email(), request.tenantSlug(), clientIp(http))));
+        return ResponseEntity.ok(new MessageResponse(
+                passwordResets.requestReset(request.email(), request.tenantSlug(), clientIp(http))));
     }
 
     @PostMapping("/reset-password")
@@ -127,8 +122,7 @@ public class AuthController {
 
     @PostMapping("/verify-email")
     @Operation(summary = "Redeem a mailbox-verification link")
-    public ResponseEntity<Void> verifyEmail(
-            @Valid @RequestBody VerifyEmailRequest request, HttpServletRequest http) {
+    public ResponseEntity<Void> verifyEmail(@Valid @RequestBody VerifyEmailRequest request, HttpServletRequest http) {
         verification.verify(request.token(), clientIp(http));
         return ResponseEntity.noContent().build();
     }
