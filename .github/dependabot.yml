@@ -10,6 +10,9 @@ updates:
       # Major upgrades are planned migrations, not Dependabot merges.
       - dependency-name: "*"
         update-types: [version-update:semver-major]
+      # Flyway core is managed by Spring Boot; the Postgres module must
+      # match that exact version, so it never moves on its own.
+      - dependency-name: "org.flywaydb:flyway-database-postgresql"
 
   - package-ecosystem: npm
     directory: /frontend

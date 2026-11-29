@@ -18,6 +18,9 @@ planned migration with its own PR.
   (security DSL, test slices, dependency management), not a version bump.
   The current Testcontainers 1.x direct dependencies fail POM resolution
   under the Boot 4 BOM.
+- **Flyway.** `flyway-core` is managed by Spring Boot; the
+  `flyway-database-postgresql` module must match that exact version, so
+  Dependabot ignores it entirely. It moves with the Boot upgrade.
 - **Runtime images.** Node, Temurin, Maven and nginx majors are ignored
   until the matching language/CLI versions are tested. Digest and minor
   updates remain visible.
