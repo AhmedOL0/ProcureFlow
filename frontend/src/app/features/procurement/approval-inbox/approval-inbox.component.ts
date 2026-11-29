@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
@@ -34,6 +34,7 @@ interface DecidedRow {
  */
 @Component({
   selector: 'app-approval-inbox',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink, MatButtonModule, MatTableModule, MatProgressSpinnerModule, LucideAngularModule,
     PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,

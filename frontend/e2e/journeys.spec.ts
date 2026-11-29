@@ -869,6 +869,16 @@ test.describe('critical journeys', () => {
     await page.goto('/analytics');
     await expect(page.getByText('Cloud', { exact: true })).toBeVisible({ timeout: 10000 });
     await expect(page.locator('.spend-chart__table')).toContainText('2026-10');
+
+    // Keyboard drill: the month buttons are real buttons, not canvas-only.
+    const monthDrill = page.getByRole('button', { name: 'Open 2026-10' });
+    await monthDrill.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('input[type="month"]')).toHaveValue('2026-10');
+
+    const categoryDrill = page.getByRole('button', { name: /Filter by Cloud/ });
+    await categoryDrill.click();
+    await expect(page.getByLabel(/filter categories/i)).toHaveValue('Cloud');
   });
 
   test('analytics splits mixed currencies instead of merging', async ({ page }) => {

@@ -53,10 +53,26 @@
 }
 
 .donut-chart__legend li {
+  min-width: 0;
+}
+
+.donut-chart__legend-btn {
   display: flex;
   align-items: baseline;
   gap: var(--pf-space-sm);
+  width: 100%;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.donut-chart__legend-btn:hover .donut-chart__label {
+  text-decoration: underline;
 }
 
 .donut-chart__swatch {

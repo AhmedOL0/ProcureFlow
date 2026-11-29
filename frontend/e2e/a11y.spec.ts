@@ -1,78 +1,18 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+
+import { expectAxeClean, FULL_AUTHORITIES, signIn } from './support/stubs';
+
+// Firefox's content process crashes when the whole page-family sweep runs
+// in parallel workers (axe injects a large script per page). Serial keeps
+// one axe page alive at a time; Chromium is unaffected by the setting.
+test.describe.configure({ mode: 'serial' });
 
 /**
- * Accessibility gate: axe-core over the login screen plus four
- * authenticated screens with deterministic API doubles (same stub shape
- * as journeys.spec.ts — no live backend). Any violation fails the run;
- * triage by fixing markup, never by disabling rules.
+ * Accessibility gate: axe-core over the login/register screens plus every
+ * authenticated page family with deterministic API doubles (no live
+ * backend). Any violation fails the run; triage by fixing markup, never by
+ * disabling rules.
  */
-
-function fakeJwt(authorities: string[]): string {
-  const b64 = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${b64({ alg: 'HS512' })}.${b64({ authorities })}.sig`;
-}
-
-const ME = {
-  id: 'u-admin',
-  email: 'boss@acme.test',
-  firstName: '',
-  lastName: '',
-  status: 'ACTIVE',
-  tenantSlug: 'acme',
-  roles: ['TENANT_ADMIN'],
-};
-
-async function stubApi(page: Page, token: string): Promise<void> {
-  await page.route('**/api/v1/**', async (route) => {
-    const request = route.request();
-    const url = request.url();
-    const method = request.method();
-    const json = (body: unknown, status = 200): Promise<void> =>
-      route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
-    if (method === 'POST' && url.includes('/auth/login')) {
-      await json({ accessToken: token, refreshToken: 'r', expiresInSeconds: 900, user: ME });
-    } else if (method === 'GET' && url.includes('/auth/me')) {
-      await json(ME);
-    } else if (method === 'GET' && url.includes('/users/me')) {
-      await json(ME);
-    } else if (method === 'GET' && url.includes('/purchase-requests')) {
-      await json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
-    } else if (method === 'GET' && url.includes('/suppliers')) {
-      await json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
-    } else if (method === 'GET' && url.includes('/orders')) {
-      await json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
-    } else if (method === 'GET' && url.includes('/supplier-categories')) {
-      await json([]);
-    } else if (method === 'GET' && url.includes('/notifications')) {
-      await json({ content: [], page: 0, size: 20, totalElements: 0, totalPages: 0 });
-    } else {
-      await route.abort('failed');
-    }
-  });
-}
-
-async function signIn(page: Page, authorities = ['procurement:request']): Promise<void> {
-  // Limited authorities by default: the dashboard renders its operations pulse only,
-  // so the stub surface stays small and deterministic.
-  const token = fakeJwt(authorities);
-  await stubApi(page, token);
-  await page.goto('/login');
-  await page.getByLabel('Work email').fill('boss@acme.test');
-  await page.getByLabel('Password', { exact: true }).fill('x');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  // Generous timeout: full-matrix runs parallelize two browsers and the
-  // dev server occasionally needs more than the 5s default to respond.
-  await expect(page).toHaveURL(/\/dashboard/, { timeout: 15000 });
-}
-
-async function expectAxeClean(page: Page): Promise<void> {
-  const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa'])
-    .analyze();
-  expect(results.violations).toEqual([]);
-}
-
 test.describe('accessibility', () => {
   test('login has no axe violations', async ({ page }) => {
     await page.goto('/login');
@@ -109,6 +49,13 @@ test.describe('accessibility', () => {
     await expectAxeClean(page);
   });
 
+  test('new request has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/requests/new');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
   test('settings has no axe violations', async ({ page }) => {
     await signIn(page);
     await page.goto('/settings');
@@ -116,8 +63,107 @@ test.describe('accessibility', () => {
     await expectAxeClean(page);
   });
 
+  test('approvals inbox has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/approvals');
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByText('Inbox zero')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('orders have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/orders');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('invoices have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/invoices');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('budgets have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/budgets');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('analytics have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/analytics');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('copilot has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/copilot');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('notifications have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/notifications');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('workspace has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/workspace');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('admin workspace has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/admin');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('admin users have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/admin/users');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('admin departments have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/admin/departments');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('admin workflows have no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/admin/workflows');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('audit trail has no axe violations', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.goto('/admin/audit');
+    await expect(page.locator('h1')).toBeVisible();
+    await expectAxeClean(page);
+  });
+
+  test('route changes move focus to the main region', async ({ page }) => {
+    await signIn(page, FULL_AUTHORITIES);
+    await page.getByRole('link', { name: 'Suppliers' }).click();
+    await expect(page).toHaveURL(/\/suppliers/);
+    await expect(page.locator('#main-content')).toBeFocused();
+  });
+
   test('supplier import dialog has no axe violations', async ({ page }) => {
-    await signIn(page, ['procurement:request', 'supplier:read', 'supplier:write']);
+    await signIn(page, FULL_AUTHORITIES);
     await page.goto('/suppliers');
     await page.getByRole('button', { name: 'Import' }).click();
     await expect(page.getByRole('dialog')).toContainText('Bulk-create');
@@ -150,10 +196,6 @@ test.describe('accessibility', () => {
     await page.waitForTimeout(500);
     // Scoped to the dialog: the dimmed page behind a modal fails contrast
     // by construction, and the suppliers page itself is axe-clean above.
-    const results = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa'])
-      .include('[role="dialog"]')
-      .analyze();
-    expect(results.violations).toEqual([]);
+    await expectAxeClean(page, '[role="dialog"]');
   });
 });

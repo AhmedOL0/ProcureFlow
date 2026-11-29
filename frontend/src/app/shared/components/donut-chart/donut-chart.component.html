@@ -8,14 +8,27 @@
       <span class="donut-chart__total-label">{{ lang.t('chart.totalLabel') }}</span>
     </div>
   </div>
-  <ul class="donut-chart__legend">
+  <ul class="donut-chart__legend" [attr.aria-label]="lang.t('chart.drillCategories')">
     @for (row of legend(); track row.label) {
       <li>
-        <span class="donut-chart__swatch {{ row.css }}" aria-hidden="true"></span>
-        <span class="donut-chart__label">{{ row.label }}</span>
-        <span class="donut-chart__value pf-data-mono"
-          >{{ formatMinor(row.value, currency()) }} · {{ row.share }}</span
+        <button
+          type="button"
+          class="donut-chart__legend-btn"
+          (click)="categorySelected.emit(row.label)"
+          [attr.aria-label]="
+            lang.tx('chart.drillCategoryAria', {
+              label: row.label,
+              amount: formatMinor(row.value, currency()),
+              share: row.share
+            })
+          "
         >
+          <span class="donut-chart__swatch {{ row.css }}" aria-hidden="true"></span>
+          <span class="donut-chart__label">{{ row.label }}</span>
+          <span class="donut-chart__value pf-data-mono"
+            >{{ formatMinor(row.value, currency()) }} · {{ row.share }}</span
+          >
+        </button>
       </li>
     }
   </ul>

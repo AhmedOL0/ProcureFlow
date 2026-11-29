@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -31,6 +31,7 @@ import { PerformanceDialogComponent, PerformanceDialogData } from '../dialogs/pe
  */
 @Component({
   selector: 'app-supplier-detail',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     MatButtonModule, MatChipsModule, MatDialogModule, MatDividerModule,
     MatProgressSpinnerModule, LucideAngularModule, PageHeaderComponent, StatusBadgeComponent,
