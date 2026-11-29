@@ -67,12 +67,19 @@ public class BudgetService implements BudgetReservationPort {
         if (pots.isEmpty()) {
             return;
         }
+        List<Budget> sameCurrency = pots.stream()
+                .filter(pot -> pot.getCurrency().equalsIgnoreCase(currency))
+                .toList();
+        if (sameCurrency.isEmpty()) {
+            throw ApiException.conflict("CURRENCY_MISMATCH", "Request currency differs from the budget currency");
+        }
         // One grouped sum, not one query per pot: same snapshot (same
         // locked transaction), same best-fit walk over the ordered pots.
-        Map<UUID, Long> reserved = reservedByBudget(pots.stream().map(Budget::getId).toList());
+        Map<UUID, Long> reserved =
+                reservedByBudget(sameCurrency.stream().map(Budget::getId).toList());
         Budget target = null;
         long bestRemaining = -1;
-        for (Budget pot : pots) {
+        for (Budget pot : sameCurrency) {
             long remaining = pot.getAmountMinor() - reserved.getOrDefault(pot.getId(), 0L);
             if (remaining >= amountMinor && remaining > bestRemaining) {
                 target = pot;
@@ -82,9 +89,6 @@ public class BudgetService implements BudgetReservationPort {
         if (target == null) {
             meters.counter("procureflow.budget.overspends").increment();
             throw ApiException.conflict("OVERSPEND", "No budget for the period covers this amount");
-        }
-        if (!target.getCurrency().equalsIgnoreCase(currency)) {
-            throw ApiException.conflict("CURRENCY_MISMATCH", "Request currency differs from the budget currency");
         }
         try {
             reservations.saveAndFlush(new BudgetReservation(tenantId, target.getId(), requestId, amountMinor));

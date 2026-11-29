@@ -234,6 +234,18 @@ class BudgetIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
     }
 
+    @Test
+    void bestFitFiltersByCurrencyBeforeChoosingAPot() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID eur = createBudget(admin.token(), "EUR big", currentPeriod(), 900000L, "EUR");
+        UUID mad = createBudget(admin.token(), "MAD tight", currentPeriod(), 300000L, "MAD");
+        UUID request = submitted(admin.token());
+
+        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(179800L, reserved(admin.token(), mad));
+        assertEquals(0L, reserved(admin.token(), eur));
+    }
+
     private Callable<ResponseEntity<Map>> decideAfterGate(CountDownLatch gate, String token, UUID request) {
         return () -> {
             gate.await(30, TimeUnit.SECONDS);
@@ -312,6 +324,29 @@ class BudgetIT extends AbstractIntegrationTest {
         ResponseEntity<String> list = get("/api/v1/budgets", admin.token(), String.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertTrue(list.getBody().contains("Travel"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void budgetImportAcceptsDecimalComma() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        String period = currentPeriod();
+        String csv = "name,period,amount,currency\nComma," + period + ",\"1200,50\",MAD\n";
+        ResponseEntity<Map> imported =
+                importFile(admin.token(), "comma.csv", csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        assertEquals(HttpStatus.OK, imported.getStatusCode());
+        assertNotNull(imported.getBody());
+        assertEquals(1, imported.getBody().get("created"));
+
+        ResponseEntity<Map> list = get("/api/v1/budgets?size=100", admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, list.getStatusCode());
+        assertNotNull(list.getBody());
+        List<Map<String, Object>> content = (List<Map<String, Object>>) list.getBody().get("content");
+        Map<String, Object> row = content.stream()
+                .filter(item -> "Comma".equals(item.get("name")))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(120050L, ((Number) row.get("amountMinor")).longValue());
     }
 
     @Test

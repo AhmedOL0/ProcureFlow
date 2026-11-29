@@ -4,6 +4,19 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
+**Audit P1 API robustness (merged PR #48).** Close the API and money-edge
+defects from the 2026-11-28 audit: explicit 405, 415, 406, missing-part
+and `DataIntegrityViolation` handlers; `ApiError.traceId` now matches
+`X-Request-Id` and the log MDC; request DTOs mirror database column
+lengths and money caps; reset redemption has a per-IP `REQUIRES_NEW`
+budget that survives failed transactions; budget best-fit filters by
+currency before choosing a pot; budget import parses dot and comma
+decimals without locale guessing; PDF text is sanitized to WinAnsi
+instead of throwing on Arabic or emoji; audit redaction recurses into
+nested maps and lists; readiness excludes Mongo so a derived-store outage
+does not pull the app from service. Gates: 210 IT + 80 unit/ArchUnit,
+coverage floors met.
+
 **Audit P1 frontend polish (fix/audit-p1-ui, this change).** Charts read
 their axis labels in major units and the active currency (never a silent
 MAD), relative times use `Intl.RelativeTimeFormat` in the app locale,
@@ -46,9 +59,6 @@ Vitest, 86 Playwright runs.
   pinned vite/undici overrides; first-party actions off Node 20; Node
   24 in the frontend image; dev-audit report-only; Mongo `createIndex`;
   settings axe test disambiguated.
-
-
-## Completed
 
 ### Phase 21: French i18n (merged PR #41)
 - Hand-rolled `LanguageService` (`pf-lang`, browser-seeded fr,

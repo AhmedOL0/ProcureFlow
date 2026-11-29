@@ -117,8 +117,9 @@ public class AuthController {
 
     @PostMapping("/reset-password")
     @Operation(summary = "Redeem a reset token for a new password")
-    public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
-        passwordResets.resetPassword(request.token(), request.newPassword());
+    public ResponseEntity<Void> resetPassword(
+            @Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+        passwordResets.resetPassword(request.token(), request.newPassword(), clientIp(http));
         return ResponseEntity.noContent().build();
     }
 

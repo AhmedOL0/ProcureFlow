@@ -26,6 +26,7 @@ public class AuthAttemptThrottle {
     static final int INVITE_ISSUE_MAX_PER_ACTOR_PER_HOUR = 60;
     static final int INVITE_REDEEM_MAX_PER_IP_PER_HOUR = 30;
     static final int VERIFY_REDEEM_MAX_PER_IP_PER_HOUR = 60;
+    static final int RESET_REDEEM_MAX_PER_IP_PER_HOUR = 60;
     static final int ADMIN_CREATE_MAX_PER_TENANT_PER_HOUR = 200;
     static final int CHANGE_PASSWORD_MAX_PER_ACCOUNT_PER_MINUTE = 10;
     static final int IMPORT_MAX_PER_ACTOR_PER_HOUR = 30;
@@ -98,6 +99,19 @@ public class AuthAttemptThrottle {
         check(
                 "verify-redeem:ip:" + AuthService.hash(normalizeIp(clientIp)),
                 VERIFY_REDEEM_MAX_PER_IP_PER_HOUR,
+                Duration.ofHours(1));
+    }
+
+    /**
+     * Reset redemption: a per-IP budget that survives the failed transaction
+     * (the token bucket in the caller rolls back with the 404/410), so a
+     * stream of guesses is counted and eventually answers 429.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void checkResetRedeem(String clientIp) {
+        check(
+                "reset-redeem:ip:" + AuthService.hash(normalizeIp(clientIp)),
+                RESET_REDEEM_MAX_PER_IP_PER_HOUR,
                 Duration.ofHours(1));
     }
 
