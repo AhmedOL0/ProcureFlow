@@ -37,6 +37,13 @@ Compress-Archive -Path "$out/*" -DestinationPath "dist/procureflow-$tag.zip"
    restored source.
 4. Confirm the screenshots and report are present and dated.
 
-Record the tag, date, archive SHA-256 and restore result here for each
-release. At v0.1.0 the archive is built from commit `v0.1.0` after the
-release tag is pushed; the SHA-256 is filled in at packaging time.
+## v0.1.0 record
+
+- Tag: `v0.1.0` on merge commit `8c6cd11`, pushed 2026-11-29.
+- Archive: `dist/procureflow-v0.1.0.zip`.
+- `source.zip` SHA-256:
+  `8F525962797603A23761F812E632301D6A22DBAB218CD9AF5C012EAF5DC83C31`.
+- Restore check: expanded the archive, expanded `source.zip` (780 files),
+  confirmed `backend/pom.xml`, `frontend/package.json`, FR screenshots and
+  the remediation report, and `docker compose config --quiet` exited 0
+  from the restored source.
