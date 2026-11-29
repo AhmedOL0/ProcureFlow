@@ -226,7 +226,7 @@
             <plugin>
                 <groupId>com.diffplug.spotless</groupId>
                 <artifactId>spotless-maven-plugin</artifactId>
-                <version>2.44.3</version>
+                <version>2.46.1</version>
                 <configuration>
                     <!-- Only files changed on this branch are gated; the
                          existing tree keeps its reviewed style. -->
