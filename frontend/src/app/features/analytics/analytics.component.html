@@ -126,7 +126,7 @@
             </table>
           </div>
         } @else {
-          <app-spend-chart [months]="spendPoints()" (monthSelected)="drillToMonth($event)" />
+          <app-spend-chart [months]="spendPoints()" [currency]="chartCurrency()" (monthSelected)="drillToMonth($event)" />
         }
       </section>
 
@@ -170,7 +170,7 @@
             </table>
           </div>
         } @else {
-          <app-donut-chart [slices]="donutSlices()" (categorySelected)="drillToCategory($event)" />
+          <app-donut-chart [slices]="donutSlices()" [currency]="chartCurrency()" (categorySelected)="drillToCategory($event)" />
         }
       </section>
     </div>

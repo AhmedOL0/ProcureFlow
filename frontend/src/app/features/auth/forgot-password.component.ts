@@ -55,9 +55,9 @@ export class ForgotPasswordComponent {
     this.failure.set(null);
     const value = this.form.getRawValue();
     this.auth.forgotPassword(value.email.trim(), value.tenantSlug).subscribe({
-      next: (response) => {
+      next: () => {
         this.busy.set(false);
-        this.sentMessage.set(response.message ?? this.lang.t('auth.sentDefault'));
+        this.sentMessage.set(this.lang.t('auth.sentDefault'));
       },
       error: () => {
         this.busy.set(false);

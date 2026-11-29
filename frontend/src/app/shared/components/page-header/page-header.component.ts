@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 
+import { LanguageService } from '../../../core/i18n/language.service';
 import { ChevronRight } from '../../../shared/icons';
 
 export interface Breadcrumb {
@@ -25,4 +26,5 @@ export class PageHeaderComponent {
   readonly description = input<string>('');
   readonly breadcrumbs = input<Breadcrumb[]>([]);
   protected readonly chevron = ChevronRight;
+  protected readonly lang = inject(LanguageService);
 }

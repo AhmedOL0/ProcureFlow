@@ -195,7 +195,6 @@ export class DashboardComponent {
   protected readonly spendCodes = computed<string[]>(() => this.spend()?.currencies ?? []);
 
   /** Display code for single-currency aggregates; legacy responses default MAD. */
-  /** Display code for single-currency aggregates; legacy responses default MAD. */
   protected spendCode(): string {
     const codes = this.spendCodes();
     return codes.length === 1 ? (codes[0] ?? 'MAD') : 'MAD';

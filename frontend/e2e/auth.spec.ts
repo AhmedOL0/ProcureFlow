@@ -54,7 +54,7 @@ test('unreachable backend surfaces an error state', async ({ page }) => {
   await page.getByLabel('Work email').fill('boss@acme.test');
   await page.getByLabel('Password', { exact: true }).fill('correct-horse-123');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('alert')).toContainText('Invalid email or password.');
+  await expect(page.getByRole('alert')).toContainText('unreachable');
 });
 
 test('register screen explains the workspace model', async ({ page }) => {

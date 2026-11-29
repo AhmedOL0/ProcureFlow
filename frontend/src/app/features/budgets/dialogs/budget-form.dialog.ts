@@ -9,6 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { BudgetsService } from '../budgets.service';
 import { LanguageService } from '../../../core/i18n/language.service';
 import { parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import { MAJOR_INPUT_PATTERN, parseMajorInput } from '../../../shared/utils/money';
 
 /**
  * Create a budget pot. Name+period must be unique (409 BUDGET_EXISTS);
@@ -39,7 +40,7 @@ export class BudgetFormDialogComponent {
     period: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     amount: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^\d+(\.\d{1,2})?$/)],
+      validators: [Validators.required, Validators.pattern(MAJOR_INPUT_PATTERN)],
     }),
     currency: new FormControl('MAD', { nonNullable: true, validators: [Validators.maxLength(3)] }),
   });
@@ -59,7 +60,7 @@ export class BudgetFormDialogComponent {
       .create({
         name: value.name.trim(),
         period: value.period,
-        amountMinor: Math.round(Number.parseFloat(value.amount) * 100),
+        amountMinor: Math.round((parseMajorInput(value.amount) ?? 0) * 100),
         ...(currency === '' ? {} : { currency }),
       })
       .subscribe({

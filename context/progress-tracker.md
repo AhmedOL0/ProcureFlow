@@ -4,18 +4,28 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P1 API robustness (fix/audit-p1-api, this change).** Close the
-API and money-edge defects from the 2026-11-28 audit: explicit 405, 415,
-406, missing-part and `DataIntegrityViolation` handlers; `ApiError.traceId`
-now matches `X-Request-Id` and the log MDC; request DTOs mirror database
-column lengths and money caps; reset redemption has a per-IP
-`REQUIRES_NEW` budget that survives failed transactions; budget best-fit
-filters by currency before choosing a pot; budget import parses dot and
-comma decimals without locale guessing; PDF text is sanitized to WinAnsi
+**Audit P1 API robustness (merged PR #48).** Close the API and money-edge
+defects from the 2026-11-28 audit: explicit 405, 415, 406, missing-part
+and `DataIntegrityViolation` handlers; `ApiError.traceId` now matches
+`X-Request-Id` and the log MDC; request DTOs mirror database column
+lengths and money caps; reset redemption has a per-IP `REQUIRES_NEW`
+budget that survives failed transactions; budget best-fit filters by
+currency before choosing a pot; budget import parses dot and comma
+decimals without locale guessing; PDF text is sanitized to WinAnsi
 instead of throwing on Arabic or emoji; audit redaction recurses into
 nested maps and lists; readiness excludes Mongo so a derived-store outage
 does not pull the app from service. Gates: 210 IT + 80 unit/ArchUnit,
 coverage floors met.
+
+**Audit P1 frontend polish (fix/audit-p1-ui, this change).** Charts read
+their axis labels in major units and the active currency (never a silent
+MAD), relative times use `Intl.RelativeTimeFormat` in the app locale,
+`formatInstant` follows the app date locale, login network failures no
+longer masquerade as bad credentials, forgot-password uses the localized
+message, the three hardcoded landmarks became catalog keys, budget,
+workflow and copilot major-amount inputs accept comma decimals, and the
+notification store resets before a new shell fetches. Gates: build 0, 75
+Vitest, 86 Playwright runs.
 
 ## Completed
 

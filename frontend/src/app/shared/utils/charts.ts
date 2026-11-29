@@ -56,19 +56,21 @@ export function niceCeil(value: number): number {
   return 10 * power;
 }
 
-/** Compact axis label for minor-unit money: 1M, 250k, 950, 0. */
+/** Compact axis label for minor-unit money: 10.2k, 1M, 950, 0. */
 export function formatAxisMinor(minor: number | null | undefined): string {
   if (typeof minor !== 'number' || !Number.isFinite(minor) || minor <= 0) {
     return '0';
   }
-  if (minor >= 1_000_000) {
-    const rounded = Math.round(minor / 100_000) / 10;
-    return `${rounded}M`;
+  // Series data is minor units; labels read in major units so the axis and
+  // the tooltip agree (10,200.00 MAD is 10.2k, not 1M).
+  const major = minor / 100;
+  if (major >= 1_000_000) {
+    return `${Math.round(major / 100_000) / 10}M`;
   }
-  if (minor >= 1_000) {
-    return `${Math.round(minor / 1_000)}k`;
+  if (major >= 1_000) {
+    return `${Math.round(major / 100) / 10}k`;
   }
-  return `${Math.round(minor)}`;
+  return `${Math.round(major * 10) / 10}`;
 }
 
 const SPEND_SERIES = [

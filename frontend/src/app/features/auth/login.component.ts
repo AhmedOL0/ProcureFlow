@@ -11,6 +11,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../core/auth/auth.service';
 import { LanguageService } from '../../core/i18n/language.service';
 import { Eye, EyeOff } from '../../shared/icons';
+import { parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 
 /**
  * Workspace sign-in. A 409 LOGIN_AMBIGUOUS (same email in several
@@ -56,12 +57,13 @@ export class LoginComponent {
     this.auth.login(email, password, tenantSlug.trim() || undefined).subscribe({
       error: (error: unknown) => {
         this.busy.set(false);
-        if (this.auth.apiErrorCode(error) === 'LOGIN_AMBIGUOUS') {
+        const failure = parseApiFailure(error);
+        if (failure.code === 'LOGIN_AMBIGUOUS') {
           this.needsTenant.set(true);
           this.failure.set(this.lang.t('auth.ambiguousLogin'));
           return;
         }
-        this.failure.set(this.lang.t('auth.invalidCredentials'));
+        this.failure.set(userMessageFor(failure));
       },
     });
   }

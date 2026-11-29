@@ -108,6 +108,7 @@ export class AnalyticsComponent {
   /** Distinct ISO codes behind the aggregates; more than one means mixed. */
   protected readonly currencies = computed<string[]>(() => this.spend()?.currencies ?? []);
   protected readonly mixed = computed(() => this.currencies().length > 1);
+  protected readonly chartCurrency = computed(() => this.currencies()[0] ?? 'MAD');
 
   /**
    * KPI groups: one per currency from the wire (never merged across codes).
