@@ -65,11 +65,11 @@ public class OrderController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         // Null status lists everything; the repository branches so Hibernate
-        // never sees a null parameter (see gotcha 9). Line enrichment runs
-        // per page row, bounded by the page size.
+        // never sees a null parameter (see gotcha 9). Lines for the whole page
+        // load in one batch query, not one query per row.
         return ResponseEntity.ok(orders
-                .page(principal.tenantId(), status, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
-                .map(order -> OrderResponse.from(order, orders.lines(principal.tenantId(), order.getId()))));
+                .pageWithLines(principal.tenantId(), status, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
+                .map(view -> OrderResponse.from(view.order(), view.lines())));
     }
 
     @GetMapping("/{id}")
