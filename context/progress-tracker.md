@@ -4,23 +4,58 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit accessibility and performance (fix/audit-p4-a11y-perf, this
-change).** The axe sweep now covers every page family on Chromium, from
-login and dashboard through approvals, orders, invoices, budgets,
-analytics, copilot, workspace and admin, and a 390x844 mobile project
-checks page-level horizontal overflow. Route changes move focus to the
-main region, the spend and category charts expose keyboard-operable drill
-buttons, and Intl formatters are memoized by locale and options. All 28
-feature components run OnPush, and the dashboard's ECharts block is
-deferred until it has data and enters the viewport. Gates: 78 Vitest,
-102 Playwright runs, build 0. Backend unchanged at 215 IT + 87
-unit/ArchUnit.
+**Audit final UX pass (fix/audit-p5-final-ux, this change).** The
+remaining epic 17 tickets close the list and dialog rough edges: admin
+routes carry an authority guard and the settings admin block only shows
+what the role can open; budget KPIs cover the loaded page while the
+footer keeps the server total; supplier status/category filters and
+totals run server-side; the directory row payload is one batched summary
+read; recent approval decisions load in one batch; Copilot clears state
+per mode, reloads history after an extraction and saves extracted items;
+`returnUrl` is same-origin validated and a refresh failure keeps the
+current page as the login target; detail and analytics pages react to
+route/query-param changes; and the API base is deployment config written
+by the container entrypoint, with the shell and config served no-cache.
+The order, invoice, request-item and workflow pickers search and page
+server-side beyond 100 records. Gates: 78 Vitest, 114 Playwright runs,
+build 0. Backend 217 IT + 87 unit/ArchUnit.
 
-The UX and P2 phases are merged (PRs #51 and #50).
+The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50).
 
 ## Completed
 
-### Audit accessibility and performance (fix/audit-p4-a11y-perf, this change)
+### Audit final UX pass (fix/audit-p5-final-ux, this change)
+- Admin navigation: `adminGuard` gates `/admin` routes on the authority
+  codes in route data, and the settings admin block renders each link
+  only for roles that can open it.
+- List scopes: budget KPIs and the header count describe the loaded page,
+  the footer keeps the filtered server total, supplier status/category
+  filters and totals are server-side, and department rows carry a batched
+  `memberCount` instead of scanning memberships in the browser.
+- Supplier directory: `GET /suppliers/summaries?ids=` fills contact,
+  categories and on-time average for the page in one read; the list uses
+  `switchMap` so a newer search cancels the previous page and totals.
+- Approval inbox: `GET /approvals/decisions/batch?requestIds=` replaces
+  one decision read per decided row; foreign ids stay absent.
+- Copilot: switching Chat/Explain/Extract clears the previous answer and
+  draft, history reloads after a successful extraction, and `saveDraft`
+  sends the extracted items.
+- Auth: `returnUrl` passes `safeReturnPath` plus `navigateByUrl`, and a
+  refresh failure keeps the current URL as the post-login target.
+- Routing: request, order, invoice, budget and supplier detail pages
+  subscribe to `paramMap`; analytics subscribes to `queryParamMap`.
+- Runtime config: `RuntimeConfigService` loads `/assets/config.json`
+  before bootstrap, the container entrypoint writes it from `API_URL`,
+  and nginx serves the shell and config no-cache while hashed assets keep
+  a long cache.
+- Pickers: order requests/suppliers, invoice orders, request-item
+  suppliers and workflow approvers search with debounce and load further
+  server pages, so records beyond 100 stay reachable.
+- Gates: 78 Vitest, 114 Playwright runs (42 functional tests on Chromium
+  and Firefox, 22 axe pages on Chromium, 8 mobile checks), build 0;
+  backend 217 IT + 87 unit/ArchUnit.
+
+### Audit accessibility and performance (merged PR #52)
 - Axe page sweep: 22 pages on Chromium, including login/register, every
   operations page, analytics, copilot, workspace and the admin surface.
 - Firefox keeps the functional suite and the theme/language axe tests;
@@ -520,23 +555,20 @@ The UX and P2 phases are merged (PRs #51 and #50).
 
 ## Next up
 
-1. Account Settings end to end: DONE 2026-10-10 — backend rebuilt from
-   this branch, `GET /users/me` answers 200, Settings page loads with
-   profile + password sections (screenshot in Temp); save/change flows
-   covered by AccountIT 16/16 on the merged tree. Label nit fixed
-   ("New password" overlapped the visibility toggle).
-2. Brevo live proof needs confirmed login email + SMTP-key provenance +
-   a validated sender (currently 535 on auth).
-3. Beyond release: pagination envelopes, login/AI rate limits, inbox
-   bulk decisions endpoint, SMTP for real delivery.
+1. Live Groq and Brevo proof need real keys and a validated sender; the
+   app behaves correctly while both are disabled (503 per AI use case,
+   log-mode mail).
+2. Zoneless Angular remains the target after the measured OnPush step;
+   revisit once the zoneless test story is stable.
+3. Run k6 against a live stack before publishing any throughput numbers;
+   the script exists but has no recorded run.
 
 ## Known limitations (carried, not hidden)
 
 - Email delivery unverified live; reset flow proven via mocks + log-mode.
-- No login/AI rate limiting (BCrypt-12 + no enumeration today).
-- Approval inbox does per-row decision reads (N+1, fine at current scale).
-- Frontend ~1.3MB total JS / 6KB main across lazy chunks (measured, no
-  perf work taken).
+- AI runs live only with a Groq key; disabled mode answers 503 per use case.
+- Frontend initial bundle ~426 kB raw / ~114 kB transfer, with feature
+  chunks lazy-loaded and the dashboard chart deferred.
 - Dev-server discipline: kill by PORT (netstat→PID), never by cmdline
   substring; check `NG_EXIT`/`$LASTEXITCODE` immediately, never via a pipe.
 
