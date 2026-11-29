@@ -27,6 +27,8 @@ public class AuthAttemptThrottle {
     static final int INVITE_REDEEM_MAX_PER_IP_PER_HOUR = 30;
     static final int VERIFY_REDEEM_MAX_PER_IP_PER_HOUR = 60;
     static final int RESET_REDEEM_MAX_PER_IP_PER_HOUR = 60;
+    static final int FORGOT_REQUEST_MAX_PER_IP_PER_HOUR = 20;
+    static final int RESEND_VERIFICATION_MAX_PER_IP_PER_HOUR = 20;
     static final int ADMIN_CREATE_MAX_PER_TENANT_PER_HOUR = 200;
     static final int CHANGE_PASSWORD_MAX_PER_ACCOUNT_PER_MINUTE = 10;
     static final int IMPORT_MAX_PER_ACTOR_PER_HOUR = 30;
@@ -112,6 +114,32 @@ public class AuthAttemptThrottle {
         check(
                 "reset-redeem:ip:" + AuthService.hash(normalizeIp(clientIp)),
                 RESET_REDEEM_MAX_PER_IP_PER_HOUR,
+                Duration.ofHours(1));
+    }
+
+    /**
+     * Password-reset request: per-IP hourly budget. The per-address bucket
+     * already stops one mailbox from being bombed; this stops one caller from
+     * spraying many addresses, including addresses that do not exist.
+     * REQUIRES_NEW so a failed request cannot roll back the attempt record.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void checkForgotRequest(String clientIp) {
+        check(
+                "forgot-request:ip:" + AuthService.hash(normalizeIp(clientIp)),
+                FORGOT_REQUEST_MAX_PER_IP_PER_HOUR,
+                Duration.ofHours(1));
+    }
+
+    /**
+     * Verification resend: per-IP hourly budget, for the same reason as the
+     * forgot-password request. The per-address bucket stays the tight one.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void checkResendVerification(String clientIp) {
+        check(
+                "resend-verification:ip:" + AuthService.hash(normalizeIp(clientIp)),
+                RESEND_VERIFICATION_MAX_PER_IP_PER_HOUR,
                 Duration.ofHours(1));
     }
 
