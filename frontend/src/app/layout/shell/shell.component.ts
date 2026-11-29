@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
@@ -16,7 +16,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from '../../core/auth/auth.service';
@@ -233,6 +233,8 @@ export class ShellComponent {
   );
   protected readonly drawerMode = computed(() => (this.compact() ? 'over' : 'side'));
   protected readonly drawerOpened = signal(true);
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private firstNavigation = true;
 
   private readonly navigation = toSignal(
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd)),
@@ -266,6 +268,23 @@ export class ShellComponent {
     // a previous tenant before the first fetch lands.
     this.inbox.reset();
     this.inbox.refresh();
+
+    // Route changes leave keyboard focus on the clicked rail link. Move it
+    // to the main region so the next Tab starts inside the new page. Skip
+    // the first navigation (the one that mounted the shell) so login focus
+    // is not stolen.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.firstNavigation) {
+          this.firstNavigation = false;
+          return;
+        }
+        queueMicrotask(() => this.main()?.nativeElement.focus());
+      });
   }
 
   toggleDrawer(): void {

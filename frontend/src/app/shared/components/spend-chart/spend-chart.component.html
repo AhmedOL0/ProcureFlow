@@ -5,6 +5,18 @@
     <li><span class="spend-chart__swatch spend-bar--invoiced" aria-hidden="true"></span>{{ lang.t('ana.invoiced') }}</li>
     <li><span class="spend-chart__swatch spend-bar--paid" aria-hidden="true"></span>{{ lang.t('ana.paid') }}</li>
   </ul>
+  <div class="spend-chart__drill" role="group" [attr.aria-label]="lang.t('chart.drillMonths')">
+    @for (row of months(); track row.period) {
+      <button
+        type="button"
+        class="spend-chart__drill-btn"
+        (click)="monthSelected.emit(row.period)"
+        [attr.aria-label]="lang.tx('chart.drillMonthAria', { period: row.period })"
+      >
+        {{ row.period }}
+      </button>
+    }
+  </div>
   <table class="pf-sr-only spend-chart__table">
     <caption>{{ lang.t('chart.monthTable') }}</caption>
     <thead>

@@ -166,7 +166,7 @@
       <button mat-menu-item (click)="signOut()">{{ lang.t('nav.signOut') }}</button>
     </mat-menu>
 
-    <main id="main-content" class="shell__content" tabindex="-1">
+    <main #main id="main-content" class="shell__content" tabindex="-1">
       <router-outlet />
     </main>
   </mat-sidenav-content>
