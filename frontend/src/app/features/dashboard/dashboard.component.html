@@ -92,46 +92,50 @@
     }
 
     @if (trend().length > 0) {
-      <section class="pf-table-card" [attr.aria-label]="lang.t('dashboard.trend')">
-        <div class="pf-card-head dashboard-trend-head">
-          <div class="pf-section-head">
-            <h2>{{ lang.t('dashboard.trend') }}</h2>
-            <a routerLink="/analytics">{{ lang.t('dashboard.fullTrajectory') }}</a>
+      @defer (on viewport) {
+        <section class="pf-table-card" [attr.aria-label]="lang.t('dashboard.trend')">
+          <div class="pf-card-head dashboard-trend-head">
+            <div class="pf-section-head">
+              <h2>{{ lang.t('dashboard.trend') }}</h2>
+              <a routerLink="/analytics">{{ lang.t('dashboard.fullTrajectory') }}</a>
+            </div>
+            <mat-chip-listbox [attr.aria-label]="lang.t('dashboard.trendView')">
+              <mat-chip-option [selected]="trendMode() === 'monthly'" (click)="trendMode.set('monthly')">
+                {{ lang.t('dashboard.monthly') }}
+              </mat-chip-option>
+              <mat-chip-option [selected]="trendMode() === 'category'" (click)="trendMode.set('category')">
+                {{ lang.t('dashboard.category') }}
+              </mat-chip-option>
+            </mat-chip-listbox>
           </div>
-          <mat-chip-listbox [attr.aria-label]="lang.t('dashboard.trendView')">
-            <mat-chip-option [selected]="trendMode() === 'monthly'" (click)="trendMode.set('monthly')">
-              {{ lang.t('dashboard.monthly') }}
-            </mat-chip-option>
-            <mat-chip-option [selected]="trendMode() === 'category'" (click)="trendMode.set('category')">
-              {{ lang.t('dashboard.category') }}
-            </mat-chip-option>
-          </mat-chip-listbox>
-        </div>
-        @if (trendMode() === 'monthly') {
-          @if (mixedSpend()) {
-            <pf-empty-state
-              [title]="lang.t('dashboard.mixedTitle')"
-              [message]="lang.t('dashboard.mixedMonthMsg')"
-            />
+          @if (trendMode() === 'monthly') {
+            @if (mixedSpend()) {
+              <pf-empty-state
+                [title]="lang.t('dashboard.mixedTitle')"
+                [message]="lang.t('dashboard.mixedMonthMsg')"
+              />
+            } @else {
+              <app-spend-chart [months]="trendPoints()" [currency]="spendCode()" (monthSelected)="openAnalytics($event)" />
+            }
           } @else {
-            <app-spend-chart [months]="trendPoints()" [currency]="spendCode()" (monthSelected)="openAnalytics($event)" />
+            @if (trendSlices().length === 0) {
+              <pf-empty-state
+                [title]="lang.t('dashboard.noCategoryTitle')"
+                [message]="lang.t('dashboard.noCategoryMsg')"
+              />
+            } @else if (mixedSpend()) {
+              <pf-empty-state
+                [title]="lang.t('dashboard.mixedTitle')"
+                [message]="lang.t('dashboard.mixedCategoryMsg')"
+              />
+            } @else {
+              <app-donut-chart [slices]="trendSlices()" [currency]="spendCode()" />
+            }
           }
-        } @else {
-          @if (trendSlices().length === 0) {
-            <pf-empty-state
-              [title]="lang.t('dashboard.noCategoryTitle')"
-              [message]="lang.t('dashboard.noCategoryMsg')"
-            />
-          } @else if (mixedSpend()) {
-            <pf-empty-state
-              [title]="lang.t('dashboard.mixedTitle')"
-              [message]="lang.t('dashboard.mixedCategoryMsg')"
-            />
-          } @else {
-            <app-donut-chart [slices]="trendSlices()" [currency]="spendCode()" />
-          }
-        }
-      </section>
+        </section>
+      } @placeholder {
+        <div class="dashboard-chart-placeholder" aria-hidden="true"></div>
+      }
     }
 
     <div class="pf-columns">
