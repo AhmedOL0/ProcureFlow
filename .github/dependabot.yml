@@ -8,15 +8,7 @@ updates:
     labels: [dependencies, backend]
     ignore:
       # Major upgrades are planned migrations, not Dependabot merges.
-      - dependency-name: "org.springframework.boot:*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "org.springdoc:*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "io.jsonwebtoken:*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "org.testcontainers:*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "org.flywaydb:*"
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
@@ -26,10 +18,8 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies, frontend]
     ignore:
-      # Angular 22 needs Node/CLI alignment and a dedicated migration.
-      - dependency-name: "@angular/*"
-        update-types: [version-update:semver-major]
-      - dependency-name: "typescript"
+      # Toolchains move together (Angular + Node/CLI, test runners, ...).
+      - dependency-name: "*"
         update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
