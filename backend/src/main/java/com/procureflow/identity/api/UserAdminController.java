@@ -71,6 +71,7 @@ public class UserAdminController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(UserResponse.from(users.create(
                         principal.tenantId(),
+                        principal.userId(),
                         request.email(),
                         request.password(),
                         request.firstName(),
@@ -104,7 +105,7 @@ public class UserAdminController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable UUID id,
             @Valid @RequestBody SetPasswordRequest request) {
-        users.resetPassword(principal.tenantId(), id, request.password());
+        users.resetPassword(principal.tenantId(), principal.userId(), id, request.password());
         return ResponseEntity.noContent().build();
     }
 

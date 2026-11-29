@@ -12,6 +12,7 @@ import com.procureflow.shared.document.Filenames;
 import com.procureflow.shared.document.Spreadsheet;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import com.procureflow.shared.web.IdempotencyKeys;
 import com.procureflow.shared.web.Paged;
 import jakarta.validation.Valid;
 import java.util.Arrays;
@@ -68,7 +69,7 @@ public class PurchaseRequestController {
         Creation creation = requests.creation(
                 principal.tenantId(),
                 principal.userId(),
-                key,
+                IdempotencyKeys.require(key),
                 request.title(),
                 request.description(),
                 request.priority(),
@@ -90,7 +91,14 @@ public class PurchaseRequestController {
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(requests
-                .page(principal.tenantId(), status, query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
+                .pageVisible(
+                        principal.tenantId(),
+                        principal.userId(),
+                        isAdmin(principal),
+                        status,
+                        query,
+                        Paged.pageOrThrow(page),
+                        Paged.sizeOrThrow(size))
                 .map(this::toResponse));
     }
 
@@ -119,7 +127,8 @@ public class PurchaseRequestController {
     @Operation(summary = "Get one request with its items and total")
     public ResponseEntity<PurchaseRequestResponse> get(
             @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
-        return ResponseEntity.ok(toResponse(requests.get(principal.tenantId(), id)));
+        return ResponseEntity.ok(toResponse(requests.getVisible(
+                principal.tenantId(), id, principal.userId(), isAdmin(principal))));
     }
 
     @GetMapping("/{id}/document.pdf")
@@ -127,7 +136,8 @@ public class PurchaseRequestController {
     @Operation(summary = "Printable request dossier (requester, lines, total)")
     public ResponseEntity<byte[]> document(
             @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
-        byte[] content = documents.document(principal.tenantId(), principal.userId(), id);
+        byte[] content = documents.document(
+                principal.tenantId(), principal.userId(), isAdmin(principal), id);
         return ResponseEntity.ok()
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
@@ -149,7 +159,12 @@ public class PurchaseRequestController {
         // Arrays.asList, not List.of: drafts carry a null submittedAt and
         // List.of throws on null elements.
         List<List<Object>> body = exports
-                .exportRows(principal.tenantId(), status, query, principal.userId())
+                .exportRows(
+                        principal.tenantId(),
+                        status,
+                        query,
+                        principal.userId(),
+                        isAdmin(principal))
                 .stream()
                 .map(row -> Arrays.<Object>asList(
                         row.title(),

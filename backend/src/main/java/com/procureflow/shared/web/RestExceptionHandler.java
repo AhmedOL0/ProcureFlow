@@ -111,9 +111,48 @@ public class RestExceptionHandler {
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> handleDataIntegrity(DataIntegrityViolationException ex) {
         // A unique/FK/check violation that escaped a use-case pre-check is a
-        // client conflict, never a 500. Details stay in the log, not the body.
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiError.of("CONFLICT", "Request conflicts with existing data"));
+        // client conflict, never a 500. Known unique constraints get an
+        // actionable code; everything else keeps the generic conflict.
+        String message = ex.getMostSpecificCause() == null
+                ? ""
+                : ex.getMostSpecificCause().getMessage();
+        ApiError error = knownConflict(message);
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
+
+    private static ApiError knownConflict(String databaseMessage) {
+        if (databaseMessage == null) {
+            return ApiError.of("CONFLICT", "Request conflicts with existing data");
+        }
+        String text = databaseMessage.toLowerCase(java.util.Locale.ROOT);
+        if (text.contains("uq_supplier_performances_supplier_period")) {
+            return ApiError.of("PERFORMANCE_EXISTS", "A scorecard for this period already exists");
+        }
+        if (text.contains("uq_supplier_categories_tenant_name")) {
+            return ApiError.of("CATEGORY_EXISTS", "A category with this name already exists");
+        }
+        if (text.contains("uq_departments_tenant_name")) {
+            return ApiError.of("DEPARTMENT_EXISTS", "A department with this name already exists");
+        }
+        if (text.contains("tenants_slug_key")) {
+            return ApiError.of("TENANT_EXISTS", "This workspace slug is already taken");
+        }
+        if (text.contains("uq_suppliers_tenant_name")) {
+            return ApiError.of("SUPPLIER_EXISTS", "A supplier with this name already exists");
+        }
+        if (text.contains("uq_purchase_requests_tenant_requester_key")) {
+            return ApiError.of("DUPLICATE_REQUEST", "This idempotency key was already used");
+        }
+        if (text.contains("uq_invoice_payments_tenant_reference")) {
+            return ApiError.of("DUPLICATE_PAYMENT_REFERENCE", "This payment reference was already used");
+        }
+        if (text.contains("uq_order_receipts_tenant_reference")) {
+            return ApiError.of("DUPLICATE_RECEIPT_REFERENCE", "This receipt reference was already used");
+        }
+        if (text.contains("uq_invoices_tenant_number")) {
+            return ApiError.of("DUPLICATE_NUMBER", "This invoice number already exists");
+        }
+        return ApiError.of("CONFLICT", "Request conflicts with existing data");
     }
 
     @ExceptionHandler({AuthenticationException.class})

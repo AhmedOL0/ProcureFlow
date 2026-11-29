@@ -231,27 +231,43 @@ public class InvoiceService {
     }
 
     @Transactional
-    public Invoice pay(String tenantSlug, UUID actorId, UUID id, long amountMinor) {
+    public Invoice pay(
+            String tenantSlug, UUID actorId, UUID id, long amountMinor, String clientReference) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
         if (amountMinor < 1) {
             throw ApiException.badRequest("INVALID_AMOUNT", "Payment amount must be positive");
         }
+        String reference = clientReference == null ? "" : clientReference.trim();
+        if (reference.isEmpty() || reference.length() > 100) {
+            throw ApiException.badRequest(
+                    "INVALID_CLIENT_REFERENCE", "A client reference of at most 100 characters is required");
+        }
         Invoice invoice = invoices
                 .lockByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> ApiException.notFound("INVOICE_NOT_FOUND", "Invoice not found"));
+        var replay = payments.findByTenantIdAndClientReference(tenantId, reference);
+        if (replay.isPresent()) {
+            if (!replay.get().getInvoice().getId().equals(id)) {
+                throw ApiException.conflict(
+                        "DUPLICATE_PAYMENT_REFERENCE",
+                        "This client reference was already used for another invoice");
+            }
+            return invoice;
+        }
         long paid = payments.sumPaidByInvoiceId(id);
         if (paid + amountMinor > invoice.getTotalMinor()) {
             throw ApiException.conflict("OVERPAID", "Payment exceeds the invoice total");
         }
         String before = invoice.getStatus().name();
-        payments.save(new InvoicePayment(invoice, amountMinor));
+        payments.save(new InvoicePayment(invoice, amountMinor, reference));
         invoice.applyPayments(paid + amountMinor);
         invoices.save(invoice);
         meters.counter("procureflow.invoice.payments").increment();
         events.publishEvent(AuditTrailLogged.now(
                 tenantSlug, actorId, "INVOICE_PAID", "invoice", invoice.getId(),
                 Map.of("status", before, "paidMinor", paid),
-                Map.of("status", invoice.getStatus().name(), "paidMinor", paid + amountMinor)));
+                Map.of("status", invoice.getStatus().name(), "paidMinor", paid + amountMinor,
+                        "clientReference", reference)));
         return invoice;
     }
 

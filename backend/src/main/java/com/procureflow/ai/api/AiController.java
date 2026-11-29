@@ -4,6 +4,7 @@ import com.procureflow.ai.application.AiValidator;
 import com.procureflow.ai.application.CopilotService;
 import com.procureflow.identity.application.AuthenticatedUser;
 import com.procureflow.procurement.application.RequestDrafting;
+import com.procureflow.shared.web.IdempotencyKeys;
 import com.procureflow.shared.web.Paged;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -133,8 +134,8 @@ public class AiController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable String id,
             @RequestHeader("Idempotency-Key") String key) {
-        RequestDrafting.Creation created =
-                copilot.createFromExtraction(principal.tenantId(), principal.userId(), id, key);
+        RequestDrafting.Creation created = copilot.createFromExtraction(
+                principal.tenantId(), principal.userId(), id, IdempotencyKeys.require(key));
         ExtractionRequestResponse body = new ExtractionRequestResponse(created.requestId().toString());
         if (created.replayed()) {
             return ResponseEntity.ok().header("X-Replay", "true").body(body);

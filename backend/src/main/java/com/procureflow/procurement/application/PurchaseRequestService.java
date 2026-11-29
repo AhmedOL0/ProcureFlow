@@ -55,7 +55,7 @@ public class PurchaseRequestService {
             String tenantSlug, UUID requesterId, String key, String title, String description,
             PurchaseRequest.Priority priority, List<ItemInput> initialItems) {
         return requests
-                .findByTenantSlugAndIdempotencyKey(tenantSlug, key)
+                .findByTenantSlugAndRequesterIdAndIdempotencyKey(tenantSlug, requesterId, key)
                 .map(request -> new Creation(request, true))
                 .orElseGet(() -> {
                     try {
@@ -64,7 +64,7 @@ public class PurchaseRequestService {
                                         tenantSlug, requesterId, key, title, description, priority, initialItems),
                                 false);
                     } catch (DataIntegrityViolationException e) {
-                        return new Creation(reloadedByKey(tenantSlug, key), true);
+                        return new Creation(reloadedByKey(tenantSlug, requesterId, key), true);
                     }
                 });
     }
@@ -77,6 +77,37 @@ public class PurchaseRequestService {
         Page<PurchaseRequest> found = status == null
                 ? requests.findPageByTenantSlug(tenantSlug, terms, pageable)
                 : requests.findPageByTenantSlugAndStatus(tenantSlug, status, terms, pageable);
+        return Paged.of(found.getContent(), page, size, found.getTotalElements());
+    }
+
+    /**
+     * Workspace directory honouring the draft policy: a draft is visible to
+     * its requester and tenant admins only; every later status is workspace
+     * readable.
+     */
+    @Transactional(readOnly = true)
+    public Paged<PurchaseRequest> pageVisible(
+            String tenantSlug,
+            UUID viewerId,
+            boolean admin,
+            PurchaseRequest.Status status,
+            String query,
+            int page,
+            int size) {
+        if (admin) {
+            return page(tenantSlug, status, query, page, size);
+        }
+        String terms = query == null || query.isBlank() ? "" : query;
+        PageRequest pageable = PageRequest.of(page, size);
+        Page<PurchaseRequest> found;
+        if (status == PurchaseRequest.Status.DRAFT) {
+            found = requests.findPageByRequesterAndStatus(
+                    tenantSlug, viewerId, PurchaseRequest.Status.DRAFT, terms, pageable);
+        } else if (status == null) {
+            found = requests.findPageVisibleTo(tenantSlug, viewerId, terms, pageable);
+        } else {
+            found = requests.findPageByTenantSlugAndStatus(tenantSlug, status, terms, pageable);
+        }
         return Paged.of(found.getContent(), page, size, found.getTotalElements());
     }
 
@@ -99,6 +130,21 @@ public class PurchaseRequestService {
     @Transactional(readOnly = true)
     public PurchaseRequest get(String tenantSlug, UUID id) {
         return scoped(tenantSlug, id);
+    }
+
+    /**
+     * One request for a browser caller. A foreign draft answers 404, never
+     * 403, so ids do not reveal that someone else's draft exists.
+     */
+    @Transactional(readOnly = true)
+    public PurchaseRequest getVisible(String tenantSlug, UUID id, UUID viewerId, boolean admin) {
+        PurchaseRequest request = scoped(tenantSlug, id);
+        if (request.getStatus() == PurchaseRequest.Status.DRAFT
+                && !admin
+                && !request.getRequester().getId().equals(viewerId)) {
+            throw ApiException.notFound("REQUEST_NOT_FOUND", "Purchase request not found");
+        }
+        return request;
     }
 
     @Transactional
@@ -201,9 +247,9 @@ public class PurchaseRequestService {
         return scoped(tenantSlug, id);
     }
 
-    private PurchaseRequest reloadedByKey(String tenantSlug, String key) {
+    private PurchaseRequest reloadedByKey(String tenantSlug, UUID requesterId, String key) {
         return requests
-                .findByTenantSlugAndIdempotencyKey(tenantSlug, key)
+                .findByTenantSlugAndRequesterIdAndIdempotencyKey(tenantSlug, requesterId, key)
                 .orElseThrow(() -> ApiException.conflict("DUPLICATE_REQUEST", "Request already exists"));
     }
 

@@ -56,7 +56,7 @@ public class InviteController {
     @Operation(summary = "Revoke an invite")
     public ResponseEntity<Void> revoke(
             @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
-        invites.revoke(principal.tenantId(), id);
+        invites.revoke(principal.tenantId(), principal.userId(), id);
         return ResponseEntity.noContent().build();
     }
 }

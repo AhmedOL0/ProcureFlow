@@ -188,8 +188,20 @@ public class SupplierService {
         return suppliers.existsByTenantSlugAndName(tenantSlug, name);
     }
 
+    /** Import path: the file-level event covers the rows. */
     public Supplier create(
             String tenantSlug,
+            String name,
+            String taxId,
+            String email,
+            String phone,
+            String address) {
+        return create(tenantSlug, null, name, taxId, email, phone, address);
+    }
+
+    public Supplier create(
+            String tenantSlug,
+            UUID actorId,
             String name,
             String taxId,
             String email,
@@ -210,6 +222,11 @@ public class SupplierService {
             // creates race the pre-check above, and the unique net is the
             // only constraint on this table, so any violation is the name.
             suppliers.flush();
+            if (actorId != null) {
+                events.publishEvent(AuditTrailLogged.now(
+                        tenantSlug, actorId, "SUPPLIER_CREATED", "supplier", created.getId(), null,
+                        Map.of("name", created.getName(), "status", created.getStatus().name())));
+            }
             return created;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict("SUPPLIER_EXISTS", "A supplier with this name already exists");
@@ -223,6 +240,7 @@ public class SupplierService {
 
     public Supplier update(
             String tenantSlug,
+            UUID actorId,
             UUID id,
             String name,
             String taxId,
@@ -255,20 +273,27 @@ public class SupplierService {
         try {
             Supplier saved = suppliers.save(supplier);
             suppliers.flush();
+            events.publishEvent(AuditTrailLogged.now(
+                    tenantSlug, actorId, "SUPPLIER_UPDATED", "supplier", saved.getId(), null,
+                    Map.of("name", saved.getName(), "status", saved.getStatus().name())));
             return saved;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict("SUPPLIER_EXISTS", "A supplier with this name already exists");
         }
     }
 
-    public void delete(String tenantSlug, UUID id) {
+    public void delete(String tenantSlug, UUID actorId, UUID id) {
         if (orderUsage.isReferenced(tenantSlug, id)) {
             throw ApiException.conflict(
                     "SUPPLIER_REFERENCED", "Supplier is referenced by purchase orders and cannot be deleted");
         }
+        Supplier supplier = scoped(tenantSlug, id);
         try {
-            suppliers.delete(scoped(tenantSlug, id));
+            suppliers.delete(supplier);
             suppliers.flush();
+            events.publishEvent(AuditTrailLogged.now(
+                    tenantSlug, actorId, "SUPPLIER_DELETED", "supplier", id,
+                    Map.of("name", supplier.getName()), null));
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict(
                     "SUPPLIER_REFERENCED", "Supplier is referenced by purchase documents and cannot be deleted");

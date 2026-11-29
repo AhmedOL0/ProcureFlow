@@ -5,6 +5,7 @@ import com.procureflow.organization.domain.Tenant;
 import com.procureflow.organization.infrastructure.TenantRepository;
 import com.procureflow.shared.web.ApiException;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,16 +25,24 @@ public class TenantService implements TenantProvisioning {
         this.roleProvisioning = roleProvisioning;
     }
 
+    /**
+     * Strict creation: a slug that appears meanwhile is a conflict, never a
+     * silent join. Registration decides create-vs-join before calling this;
+     * two simultaneous first registrations must not both become admins of
+     * the same workspace.
+     */
     @Override
     public UUID ensureTenant(String slug, String name) {
-        return tenants
-                .findBySlug(slug)
-                .map(Tenant::getId)
-                .orElseGet(() -> {
-                    Tenant created = tenants.save(new Tenant(name, slug));
-                    roleProvisioning.ensureDefaultRoles(created.getId());
-                    return created.getId();
-                });
+        if (tenants.findBySlug(slug).isPresent()) {
+            throw ApiException.conflict("TENANT_EXISTS", "This workspace slug is already taken");
+        }
+        try {
+            Tenant created = tenants.saveAndFlush(new Tenant(name, slug));
+            roleProvisioning.ensureDefaultRoles(created.getId());
+            return created.getId();
+        } catch (DataIntegrityViolationException e) {
+            throw ApiException.conflict("TENANT_EXISTS", "This workspace slug is already taken");
+        }
     }
 
     @Override

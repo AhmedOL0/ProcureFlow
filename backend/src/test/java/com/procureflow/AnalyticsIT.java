@@ -489,7 +489,11 @@ class AnalyticsIT extends AbstractIntegrationTest {
                 rest.exchange(
                                 "/api/v1/invoices/" + invoiceId + "/payments",
                                 HttpMethod.POST,
-                                new HttpEntity<>(Map.of("amountMinor", 181300), bearer(token)),
+                                new HttpEntity<>(
+                                        Map.of(
+                                                "amountMinor", 181300,
+                                                "clientReference", "pay-" + UUID.randomUUID()),
+                                        bearer(token)),
                                 Map.class)
                         .getStatusCode());
     }

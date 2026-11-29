@@ -21,10 +21,9 @@ export interface ApiError {
 const SESSION_KEY = 'pf.session.v1';
 
 /**
- * Workspace sessions. Tokens live in localStorage (the backend issues
- * body-carried refresh tokens, so there is no HttpOnly-cookie variant yet —
- * XSS hygiene on our own scripts is the mitigation until the cookie
- * transport lands; see the open question in progress-tracker.md).
+ * Workspace sessions. Tokens live in localStorage because the API issues
+ * body-carried refresh tokens; the risk acceptance and the deferred
+ * HttpOnly-cookie variant are recorded in ADR-013.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {

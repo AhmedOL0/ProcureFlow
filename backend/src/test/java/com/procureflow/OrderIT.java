@@ -93,6 +93,117 @@ class OrderIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void cancelledRequestCannotBecomeAnOrder() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID request = approved(admin.token());
+
+        ResponseEntity<Map> cancelled = post(
+                "/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
+        assertEquals(HttpStatus.OK, cancelled.getStatusCode());
+
+        assertEquals(
+                HttpStatus.CONFLICT,
+                createOrder(admin.token(), request, supplier, Map.class).getStatusCode());
+    }
+
+    @Test
+    void createAndCancelRaceNeverCreatesAnOrderOnCancelledRequest() throws Exception {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID request = approved(admin.token());
+        CountDownLatch gate = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Callable<ResponseEntity<Map>> create = () -> {
+                gate.await(30, TimeUnit.SECONDS);
+                return createOrder(admin.token(), request, supplier, Map.class);
+            };
+            Callable<ResponseEntity<Map>> cancel = () -> {
+                gate.await(30, TimeUnit.SECONDS);
+                return post(
+                        "/api/v1/purchase-requests/" + request + "/cancel",
+                        admin.token(),
+                        Map.of(),
+                        Map.class);
+            };
+            Future<ResponseEntity<Map>> created = pool.submit(create);
+            Future<ResponseEntity<Map>> cancelled = pool.submit(cancel);
+            gate.countDown();
+
+            var createStatus = created.get(60, TimeUnit.SECONDS).getStatusCode();
+            var cancelStatus = cancelled.get(60, TimeUnit.SECONDS).getStatusCode();
+            assertTrue(
+                    createStatus == HttpStatus.CREATED || createStatus == HttpStatus.CONFLICT);
+            assertTrue(cancelStatus == HttpStatus.OK || cancelStatus == HttpStatus.CONFLICT);
+            assertTrue(
+                    createStatus == HttpStatus.CREATED || cancelStatus == HttpStatus.OK,
+                    "the race must leave one operation successful");
+
+            ResponseEntity<Map> fetched =
+                    get("/api/v1/purchase-requests/" + request, admin.token(), Map.class);
+            assertEquals(HttpStatus.OK, fetched.getStatusCode());
+            assertNotNull(fetched.getBody());
+            if ("CANCELLED".equals(fetched.getBody().get("status"))) {
+                assertEquals(
+                        HttpStatus.CONFLICT,
+                        createOrder(admin.token(), request, supplier, Map.class).getStatusCode());
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void receiptReferenceMakesRetriesIdempotent() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID order = createId(admin.token(), approved(admin.token()), supplier);
+        UUID line = lineId(admin.token(), order, 0);
+        transition(admin.token(), order, "send");
+        String reference = "rcv-" + UUID.randomUUID();
+
+        ResponseEntity<Map> first = receive(
+                admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
+        assertEquals(HttpStatus.OK, first.getStatusCode());
+        assertEquals("PARTIALLY_RECEIVED", first.getBody().get("status"));
+
+        ResponseEntity<Map> replay = receive(
+                admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
+        assertEquals(HttpStatus.OK, replay.getStatusCode());
+        List<Map<String, Object>> lines = (List<Map<String, Object>>) replay.getBody().get("lines");
+        assertNotNull(lines);
+        assertEquals(1, ((Number) lines.get(0).get("receivedQty")).intValue());
+
+        ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, admin.token(), Map.class);
+        assertNotNull(fetched.getBody());
+        List<Map<String, Object>> stored = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        assertNotNull(stored);
+        assertEquals(1, ((Number) stored.get(0).get("receivedQty")).intValue());
+    }
+
+    @Test
+    void receiptReferenceIsUniquePerTenant() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        UUID supplier = createSupplier(admin.token(), "Acme Parts");
+        UUID firstOrder = ordered(admin.token(), supplier, approved(admin.token()));
+        UUID secondOrder = ordered(admin.token(), supplier, approved(admin.token()));
+        String reference = "rcv-" + UUID.randomUUID();
+        UUID firstLine = lineId(admin.token(), firstOrder, 0);
+        UUID secondLine = lineId(admin.token(), secondOrder, 0);
+
+        assertEquals(
+                HttpStatus.OK,
+                receive(admin.token(), firstOrder, reference,
+                        List.of(Map.of("itemId", firstLine, "quantity", 1))).getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                receive(admin.token(), secondOrder, reference,
+                        List.of(Map.of("itemId", secondLine, "quantity", 1))).getStatusCode());
+    }
+
+    @Test
     void sendFlipsRequestToOrdered() {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
@@ -374,10 +485,15 @@ class OrderIT extends AbstractIntegrationTest {
     }
 
     private ResponseEntity<Map> receive(String token, UUID order, Object lines) {
+        return receive(token, order, "rcv-" + UUID.randomUUID(), lines);
+    }
+
+    private ResponseEntity<Map> receive(String token, UUID order, String reference, Object lines) {
         return rest.exchange(
                 "/api/v1/purchase-orders/" + order + "/receive",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("lines", lines), bearer(token)),
+                new HttpEntity<>(
+                        Map.of("clientReference", reference, "lines", lines), bearer(token)),
                 Map.class);
     }
 

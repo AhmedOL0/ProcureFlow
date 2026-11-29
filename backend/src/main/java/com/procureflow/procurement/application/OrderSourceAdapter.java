@@ -19,10 +19,10 @@ public class OrderSourceAdapter implements OrderSourcePort {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public Snapshot snapshot(String tenantSlug, UUID requestId) {
+    @Transactional
+    public Snapshot snapshotForUpdate(String tenantSlug, UUID requestId) {
         PurchaseRequest request = requests
-                .findByIdAndTenantSlug(requestId, tenantSlug)
+                .lockByIdAndTenantSlug(requestId, tenantSlug)
                 .orElseThrow(() -> ApiException.notFound("REQUEST_NOT_FOUND", "Purchase request not found"));
         List<Line> lines = request.getItems() == null
                 ? List.of()

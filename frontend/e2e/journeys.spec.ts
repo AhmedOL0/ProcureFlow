@@ -730,6 +730,7 @@ test.describe('critical journeys', () => {
       paidMinor: 0,
       currency: 'MAD',
     };
+    let paymentReference = '';
     await stubApi(page, [
       ...baseStubs({
         suppliers: [],
@@ -759,7 +760,8 @@ test.describe('critical journeys', () => {
       {
         method: 'POST',
         match: '/invoices/i-1/payments',
-        handle: () => {
+        handle: (_url, payload) => {
+          paymentReference = String(payload['clientReference'] ?? '');
           invoice['status'] = 'PAID';
           invoice['paidMinor'] = 300000;
           return { status: 200, body: invoice };
@@ -783,9 +785,10 @@ test.describe('critical journeys', () => {
     const payDialog = page.getByRole('dialog');
     await payDialog.getByLabel(/amount/i).fill('3000.00');
     await payDialog.getByRole('button', { name: /record|pay/i }).click();
-    await expect(page.locator('pf-status-badge', { hasText: 'Paid' }).first()).toBeVisible({
+    await expect(page.locator('pf-status-badge').filter({ hasText: /^Paid$/ })).toBeVisible({
       timeout: 10000,
     });
+    expect(paymentReference).toMatch(/^pay-/);
   });
 
   test('organization administration creates department and user', async ({ page }) => {

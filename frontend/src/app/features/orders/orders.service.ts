@@ -47,8 +47,16 @@ export class OrderService {
     return this.http.post<PurchaseOrder>(`${this.base}/purchase-orders/${id}/send`, {});
   }
 
-  receive(id: string, lines: { itemId: string; quantity: number }[]): Observable<PurchaseOrder> {
-    return this.http.post<PurchaseOrder>(`${this.base}/purchase-orders/${id}/receive`, { lines });
+  /** The client reference makes a retried receipt a server-side replay. */
+  receive(
+    id: string,
+    lines: { itemId: string; quantity: number }[],
+    clientReference: string,
+  ): Observable<PurchaseOrder> {
+    return this.http.post<PurchaseOrder>(`${this.base}/purchase-orders/${id}/receive`, {
+      clientReference,
+      lines,
+    });
   }
 
   close(id: string): Observable<PurchaseOrder> {

@@ -93,6 +93,7 @@ public class SupplierController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(SupplierResponse.from(suppliers.create(
                         principal.tenantId(),
+                        principal.userId(),
                         request.name(),
                         request.taxId(),
                         request.email(),
@@ -126,6 +127,7 @@ public class SupplierController {
             @Valid @RequestBody UpdateSupplierRequest request) {
         return ResponseEntity.ok(SupplierResponse.from(suppliers.update(
                 principal.tenantId(),
+                principal.userId(),
                 id,
                 request.name(),
                 request.taxId(),
@@ -140,7 +142,7 @@ public class SupplierController {
     @Operation(summary = "Delete a supplier and its contacts/scorecards")
     public ResponseEntity<Void> delete(
             @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
-        suppliers.delete(principal.tenantId(), id);
+        suppliers.delete(principal.tenantId(), principal.userId(), id);
         return ResponseEntity.noContent().build();
     }
 

@@ -1729,6 +1729,7 @@ export interface components {
             quantity?: number;
         };
         ReceiveRequest: {
+            clientReference: string;
             lines: components["schemas"]["ReceiptLine"][];
         };
         AddMembershipRequest: {
@@ -1786,6 +1787,7 @@ export interface components {
         PayInvoiceRequest: {
             /** Format: int64 */
             amountMinor?: number;
+            clientReference: string;
         };
         CreateInviteRequest: {
             /** Format: email */

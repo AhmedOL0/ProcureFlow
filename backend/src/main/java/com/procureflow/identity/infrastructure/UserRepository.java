@@ -40,4 +40,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     @Query("select count(u) > 0 from User u where u.id = :id and u.tenant.slug = :slug")
     boolean existsInTenant(@Param("id") UUID id, @Param("slug") String slug);
+
+    @Query("select count(u) > 0 from User u join u.roles r join r.permissions p"
+            + " where u.id = :id and u.tenant.slug = :slug and p.code = :code")
+    boolean hasPermission(
+            @Param("id") UUID id, @Param("slug") String slug, @Param("code") String code);
 }

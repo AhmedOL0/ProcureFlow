@@ -67,6 +67,21 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
             @Param("query") String query,
             Pageable pageable);
 
+    /**
+     * Workspace view for non-admins: someone else's draft stays invisible,
+     * every submitted/cancelled/decided request is readable.
+     */
+    @EntityGraph(attributePaths = {"tenant", "items"})
+    @Query("select r from PurchaseRequest r where r.tenant.slug = :slug"
+            + " and (r.status <> com.procureflow.procurement.domain.PurchaseRequest.Status.DRAFT"
+            + " or r.requester.id = :viewerId)"
+            + " and lower(r.title) like lower(concat('%', :query, '%')) order by r.createdAt desc")
+    Page<PurchaseRequest> findPageVisibleTo(
+            @Param("slug") String slug,
+            @Param("viewerId") UUID viewerId,
+            @Param("query") String query,
+            Pageable pageable);
+
     @EntityGraph(attributePaths = {"tenant", "items"})
     @Query("select r from PurchaseRequest r where r.id = :id and r.tenant.slug = :slug")
     Optional<PurchaseRequest> findByIdAndTenantSlug(@Param("id") UUID id, @Param("slug") String slug);
@@ -98,9 +113,12 @@ public interface PurchaseRequestRepository extends JpaRepository<PurchaseRequest
     List<Object[]> approvalSummaryByTenantSlug(@Param("slug") String slug);
 
     @EntityGraph(attributePaths = {"tenant", "items"})
-    @Query("select r from PurchaseRequest r where r.tenant.slug = :slug and r.idempotencyKey = :key")
-    Optional<PurchaseRequest> findByTenantSlugAndIdempotencyKey(
-            @Param("slug") String slug, @Param("key") String key);
+    @Query("select r from PurchaseRequest r where r.tenant.slug = :slug"
+            + " and r.requester.id = :requesterId and r.idempotencyKey = :key")
+    Optional<PurchaseRequest> findByTenantSlugAndRequesterIdAndIdempotencyKey(
+            @Param("slug") String slug,
+            @Param("requesterId") UUID requesterId,
+            @Param("key") String key);
 
     @Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from PurchaseRequest r where r.id = :id and r.tenant.slug = :slug")

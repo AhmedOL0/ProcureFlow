@@ -61,7 +61,11 @@ public class DepartmentController {
             @Valid @RequestBody CreateDepartmentRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(DepartmentResponse.from(
-                        departments.create(principal.tenantId(), request.name(), request.parentId())));
+                        departments.create(
+                                principal.tenantId(),
+                                principal.userId(),
+                                request.name(),
+                                request.parentId())));
     }
 
     @GetMapping("/{id}")
@@ -80,7 +84,8 @@ public class DepartmentController {
             @PathVariable UUID id,
             @Valid @RequestBody UpdateDepartmentRequest request) {
         return ResponseEntity.ok(
-                DepartmentResponse.from(departments.rename(principal.tenantId(), id, request.name())));
+                DepartmentResponse.from(departments.rename(
+                        principal.tenantId(), principal.userId(), id, request.name())));
     }
 
     @DeleteMapping("/{id}")
@@ -88,7 +93,7 @@ public class DepartmentController {
     @Operation(summary = "Delete an empty department")
     public ResponseEntity<Void> delete(
             @AuthenticationPrincipal AuthenticatedUser principal, @PathVariable UUID id) {
-        departments.delete(principal.tenantId(), id);
+        departments.delete(principal.tenantId(), principal.userId(), id);
         return ResponseEntity.noContent().build();
     }
 }

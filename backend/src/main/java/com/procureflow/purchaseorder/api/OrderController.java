@@ -101,6 +101,7 @@ public class OrderController {
                 principal.tenantId(),
                 principal.userId(),
                 id,
+                request.clientReference(),
                 request.lines().stream()
                         .map(line -> new OrderService.Receipt(line.itemId(), line.quantity()))
                         .toList());

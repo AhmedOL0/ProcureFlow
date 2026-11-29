@@ -1,5 +1,6 @@
 package com.procureflow.identity.application;
 
+import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.identity.domain.Invite;
 import com.procureflow.identity.domain.User;
 import com.procureflow.identity.infrastructure.InviteRepository;
@@ -10,11 +11,13 @@ import com.procureflow.shared.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mail.MailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +42,7 @@ public class InviteService {
     private final RoleProvisioningService roleProvisioning;
     private final AuthAttemptThrottle attempts;
     private final MailPort mail;
+    private final ApplicationEventPublisher events;
     private final String frontendUrl;
 
     public InviteService(
@@ -48,6 +52,7 @@ public class InviteService {
             RoleProvisioningService roleProvisioning,
             AuthAttemptThrottle attempts,
             MailPort mail,
+            ApplicationEventPublisher events,
             @Value("${app.frontend.url:http://localhost:4200}") String frontendUrl) {
         this.invites = invites;
         this.users = users;
@@ -55,6 +60,7 @@ public class InviteService {
         this.roleProvisioning = roleProvisioning;
         this.attempts = attempts;
         this.mail = mail;
+        this.events = events;
         this.frontendUrl = frontendUrl;
     }
 
@@ -79,6 +85,9 @@ public class InviteService {
         // The invite row must exist before the link is mailed; SMTP stays out
         // of the database transaction.
         AfterCommit.run(() -> mailInvite(normalized, rawToken));
+        events.publishEvent(AuditTrailLogged.now(
+                tenantSlug, actorId, "INVITE_ISSUED", "invite", invite.getId(), null,
+                Map.of("roles", String.join(",", roleNames.stream().sorted().toList()))));
         return invite;
     }
 
@@ -87,12 +96,14 @@ public class InviteService {
         return invites.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
     }
 
-    public void revoke(String tenantSlug, UUID inviteId) {
+    public void revoke(String tenantSlug, UUID actorId, UUID inviteId) {
         Invite invite = invites
                 .findById(inviteId)
                 .filter(row -> row.getTenantId().equals(tenants.requireTenantId(tenantSlug)))
                 .orElseThrow(() -> ApiException.notFound("INVITE_NOT_FOUND", "Invite not found"));
         invites.delete(invite);
+        events.publishEvent(AuditTrailLogged.now(
+                tenantSlug, actorId, "INVITE_REVOKED", "invite", inviteId, null, Map.of()));
     }
 
     /**

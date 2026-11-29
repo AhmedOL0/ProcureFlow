@@ -64,6 +64,75 @@ class ProcurementIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void idempotencyKeyIsValidated() {
+        Fixture admin = provision(uniqueSlug("acme"));
+
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                create(admin.token(), "   ", Map.of("title", "Blank key")).getStatusCode());
+        assertEquals(
+                HttpStatus.BAD_REQUEST,
+                create(admin.token(), "k".repeat(101), Map.of("title", "Too long")).getStatusCode());
+    }
+
+    @Test
+    void idempotencyIsScopedToTheRequester() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        String first = member(admin, "one@" + admin.slug() + ".test").accessToken();
+        String second = member(admin, "two@" + admin.slug() + ".test").accessToken();
+        String key = "shared-" + UUID.randomUUID();
+
+        ResponseEntity<Map> one = create(first, key, Map.of("title", "One laptops"));
+        ResponseEntity<Map> two = create(second, key, Map.of("title", "Two laptops"));
+        assertEquals(HttpStatus.CREATED, one.getStatusCode());
+        assertEquals(HttpStatus.CREATED, two.getStatusCode());
+        assertNotNull(one.getBody());
+        assertNotNull(two.getBody());
+        assertNotEquals(one.getBody().get("id"), two.getBody().get("id"));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void draftsArePrivateToRequesterAndAdmins() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        AuthResponse owner = member(admin, "owner@" + admin.slug() + ".test");
+        AuthResponse other = member(admin, "other@" + admin.slug() + ".test");
+        UUID draft = createId(owner.accessToken(), "Private draft", null);
+        UUID submitted = createId(
+                owner.accessToken(),
+                "Shared request",
+                List.of(Map.of("description", "Mouse", "quantity", 1, "unitPriceMinor", 2500)));
+        assertEquals(
+                HttpStatus.OK,
+                post("/api/v1/purchase-requests/" + submitted + "/submit",
+                        owner.accessToken(), Map.of(), Map.class).getStatusCode());
+
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/purchase-requests/" + draft, owner.accessToken(), Map.class).getStatusCode());
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                get("/api/v1/purchase-requests/" + draft, other.accessToken(), String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/purchase-requests/" + submitted, other.accessToken(), Map.class).getStatusCode());
+
+        ResponseEntity<Map> otherList =
+                get("/api/v1/purchase-requests", other.accessToken(), Map.class);
+        assertEquals(HttpStatus.OK, otherList.getStatusCode());
+        assertNotNull(otherList.getBody());
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) otherList.getBody().get("content");
+        assertEquals(1, rows.size());
+        assertEquals(submitted.toString(), rows.get(0).get("id"));
+
+        ResponseEntity<Map> adminList =
+                get("/api/v1/purchase-requests", admin.token(), Map.class);
+        assertEquals(HttpStatus.OK, adminList.getStatusCode());
+        assertNotNull(adminList.getBody());
+        assertEquals(2, ((List<?>) adminList.getBody().get("content")).size());
+    }
+
+    @Test
     void concurrentCreatesWithSameKeyYieldOneRequest() throws Exception {
         Fixture admin = provision(uniqueSlug("acme"));
         String key = "race-" + UUID.randomUUID();
@@ -377,6 +446,26 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
+    }
+
+    private AuthResponse member(Fixture admin, String email) {
+        ResponseEntity<Map> created = rest.exchange(
+                "/api/v1/users",
+                HttpMethod.POST,
+                new HttpEntity<>(
+                        Map.of("email", email, "password", "correct-horse-123",
+                                "roleNames", List.of("MEMBER")),
+                        bearer(admin.token())),
+                Map.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        ResponseEntity<AuthResponse> login = rest.postForEntity(
+                "/api/v1/auth/login",
+                Map.of("email", email, "password", "correct-horse-123",
+                        "tenantSlug", admin.slug()),
+                AuthResponse.class);
+        assertEquals(HttpStatus.OK, login.getStatusCode());
+        assertNotNull(login.getBody());
+        return login.getBody();
     }
 
     private ResponseEntity<Map> create(String token, String key, Object body) {

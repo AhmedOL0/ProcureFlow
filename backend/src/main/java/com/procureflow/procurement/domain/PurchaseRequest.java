@@ -30,7 +30,7 @@ import java.util.UUID;
 @Entity
 @Table(
         name = "purchase_requests",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "idempotency_key"}))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"tenant_id", "requester_id", "idempotency_key"}))
 public class PurchaseRequest {
 
     @Id
