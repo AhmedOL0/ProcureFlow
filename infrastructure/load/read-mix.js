@@ -19,6 +19,9 @@ export const options = {
     // are the deliverable. Tighten only from history.
     http_req_failed: ['rate<0.01'],
     http_req_duration: ['p(95)<2000'],
+    // The two list paths that used to enrich each row separately.
+    'http_req_duration{name:orders}': ['p(95)<800'],
+    'http_req_duration{name:invoices}': ['p(95)<800'],
   },
 };
 
@@ -49,22 +52,35 @@ export function setup() {
 
 const auth = (token) => ({ headers: { Authorization: `Bearer ${token}` } });
 
+const tagged = (token, name) => ({
+  headers: { Authorization: `Bearer ${token}` },
+  tags: { name },
+});
+
 export default function (data) {
   // Liveness baseline (infra, no DB).
-  let r = http.get(`${BASE}/actuator/health/liveness`);
+  let r = http.get(`${BASE}/actuator/health/liveness`, { tags: { name: 'liveness' } });
   check(r, { 'liveness 200': (x) => x.status === 200 });
 
   // H-3 path: all-time spend aggregation over full tenant history.
-  r = http.get(`${BASE}/api/v1/analytics/spend`, auth(data.token));
+  r = http.get(`${BASE}/api/v1/analytics/spend`, tagged(data.token, 'spend-all'));
   check(r, { 'spend all-time 200': (x) => x.status === 200 });
 
   // Bounded sibling: single-month spend (period pushdown path).
-  r = http.get(`${BASE}/api/v1/analytics/spend?period=2026-10`, auth(data.token));
+  r = http.get(`${BASE}/api/v1/analytics/spend?period=2026-10`, tagged(data.token, 'spend-period'));
   check(r, { 'spend period 200': (x) => x.status === 200 });
 
   // Paged directory read.
-  r = http.get(`${BASE}/api/v1/suppliers?page=0&size=20`, auth(data.token));
+  r = http.get(`${BASE}/api/v1/suppliers?page=0&size=20`, tagged(data.token, 'suppliers'));
   check(r, { 'suppliers 200': (x) => x.status === 200 });
+
+  // Order page: lines for the whole page now load in one batch query.
+  r = http.get(`${BASE}/api/v1/purchase-orders?page=0&size=20`, tagged(data.token, 'orders'));
+  check(r, { 'orders 200': (x) => x.status === 200 });
+
+  // Invoice page: orders, lines and payments now load once per page.
+  r = http.get(`${BASE}/api/v1/invoices?page=0&size=20`, tagged(data.token, 'invoices'));
+  check(r, { 'invoices 200': (x) => x.status === 200 });
 
   sleep(1);
 }

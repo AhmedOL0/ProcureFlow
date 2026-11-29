@@ -5,6 +5,7 @@ import com.procureflow.identity.domain.User;
 import com.procureflow.identity.infrastructure.PasswordResetTokenRepository;
 import com.procureflow.identity.infrastructure.RefreshTokenRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
+import com.procureflow.shared.transaction.AfterCommit;
 import com.procureflow.shared.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,9 +69,14 @@ public class PasswordResetService {
      * would touch another tenant's user).
      */
     @Transactional
-    public String requestReset(String email, String tenantSlug) {
+    public String requestReset(String email, String tenantSlug, String clientIp) {
         String normalized = email == null ? "" : email.trim().toLowerCase();
         String slug = tenantSlug == null || tenantSlug.isBlank() ? null : tenantSlug.trim().toLowerCase();
+        // Per-recipient and per-IP budgets: the first stops one mailbox from
+        // being mail-bombed, the second stops one caller from spraying many
+        // addresses. The IP bucket commits in its own transaction so a failed
+        // request still counts.
+        attempts.checkForgotRequest(clientIp);
         attempts.check(emailBucket(normalized, slug), FORGOT_MAX_PER_HOUR, Duration.ofHours(1));
         if (!normalized.contains("@")) {
             return GENERIC_MESSAGE;
@@ -93,7 +99,10 @@ public class PasswordResetService {
         }
         String rawToken = AuthService.randomToken();
         tokens.save(new PasswordResetToken(user, AuthService.hash(rawToken), Instant.now().plus(tokenTtl)));
-        mailResetLink(user.getEmail(), resetUrl(rawToken));
+        // Mail leaves the request thread only after the token row commits, so
+        // a mail timeout or SMTP stall can never hold the database lock.
+        String resetUrl = resetUrl(rawToken);
+        AfterCommit.run(() -> mailResetLink(user.getEmail(), resetUrl));
         return GENERIC_MESSAGE;
     }
 

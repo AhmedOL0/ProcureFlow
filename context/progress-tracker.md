@@ -4,30 +4,54 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P1 API robustness (merged PR #48).** Close the API and money-edge
-defects from the 2026-11-28 audit: explicit 405, 415, 406, missing-part
-and `DataIntegrityViolation` handlers; `ApiError.traceId` now matches
-`X-Request-Id` and the log MDC; request DTOs mirror database column
-lengths and money caps; reset redemption has a per-IP `REQUIRES_NEW`
-budget that survives failed transactions; budget best-fit filters by
-currency before choosing a pot; budget import parses dot and comma
-decimals without locale guessing; PDF text is sanitized to WinAnsi
-instead of throwing on Arabic or emoji; audit redaction recurses into
-nested maps and lists; readiness excludes Mongo so a derived-store outage
-does not pull the app from service. Gates: 210 IT + 80 unit/ArchUnit,
-coverage floors met.
-
-**Audit P1 frontend polish (fix/audit-p1-ui, this change).** Charts read
-their axis labels in major units and the active currency (never a silent
-MAD), relative times use `Intl.RelativeTimeFormat` in the app locale,
-`formatInstant` follows the app date locale, login network failures no
-longer masquerade as bad credentials, forgot-password uses the localized
-message, the three hardcoded landmarks became catalog keys, budget,
-workflow and copilot major-amount inputs accept comma decimals, and the
-notification store resets before a new shell fetches. Gates: build 0, 75
-Vitest, 86 Playwright runs.
+**Audit P2 resilience and performance (fix/audit-p2-resilience, this
+change).** Remote work no longer holds a database transaction: AI provider
+calls run with no transaction open and mail is deferred to `afterCommit`.
+The monthly AI budget reserves an upper bound atomically before each call
+(V21 `ai_quota`) and settles the provider's real token counts; usage reads
+group in SQL. Password-reset requests and verification resends carry
+per-IP budgets. Order and invoice pages enrich in one batch query each,
+supplier categories load in batches, and approval escalation pages through
+bounded `REQUIRES_NEW` transactions. Database pool and driver timeouts are
+documented in `infrastructure/load/README.md`. Gates: 214 IT + 87
+unit/ArchUnit, coverage floors met.
 
 ## Completed
+
+### Audit P2 resilience and performance (fix/audit-p2-resilience, this change)
+- `AiQuotaService` reserves with one conditional UPDATE, calls the
+  provider outside the transaction and settles real usage; a failed call
+  releases the reservation.
+- `AfterCommit` defers reset, verification and invite mail; the
+  notification listener commits its inbox row in a short transaction
+  before the transport call.
+- Per-IP budgets: 20/hour for forgot-password and resend-verification.
+- `pageWithLines` and `pageWithMatch` batch page enrichment;
+  `Supplier.categories` is `@BatchSize(100)`; AI usage aggregates in SQL.
+- `escalateBatch` loads workflows and steps once per batch; the scheduler
+  pages 100 rows per transaction.
+- V21 `ai_quota`; Hikari 3 s checkout, 5 s connect, 30 s socket.
+
+### Audit P1 frontend polish (merged PR #49)
+- Charts read their axis labels in major units and the active currency
+  (never a silent MAD); relative times use `Intl.RelativeTimeFormat` in
+  the app locale; `formatInstant` follows the app date locale.
+- Login network failures no longer masquerade as bad credentials;
+  forgot-password uses the localized message; the three hardcoded
+  landmarks became catalog keys.
+- Budget, workflow and copilot major-amount inputs accept comma decimals;
+  the notification store resets before a new shell fetches.
+- Gates: build 0, 75 Vitest, 86 Playwright runs.
+
+### Audit P1 API robustness (merged PR #48)
+- Explicit 405, 415, 406, missing-part and `DataIntegrityViolation`
+  handlers; `ApiError.traceId` matches `X-Request-Id` and the log MDC.
+- Request DTOs mirror database column lengths and money caps; reset
+  redemption has a per-IP `REQUIRES_NEW` budget.
+- Budget best-fit filters by currency; import parses dot and comma
+  decimals; PDF text is sanitized to WinAnsi; audit redaction recurses
+  into nested maps and lists; readiness excludes Mongo.
+- Gates: 210 IT + 80 unit/ArchUnit, coverage floors met.
 
 ### Audit P0 frontend and production shape (merged PR #47)
 - Order page 2 works; order search and supplier category filters are

@@ -21,6 +21,20 @@ spring:
     driver-class-name: org.postgresql.Driver
     hikari:
       maximum-pool-size: 10
+      # Bounded waits: a saturated pool fails in 3 s instead of hanging a
+      # request thread for the 30 s default; keepalive/lifetime keep stale
+      # connections out of the pool. Socket timeouts live below.
+      connection-timeout: 3000
+      validation-timeout: 1000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      keepalive-time: 30000
+      data-source-properties:
+        # PostgreSQL driver, seconds. connectTimeout: pool/host handshake;
+        # socketTimeout: a silently dead peer cannot pin a query forever.
+        connectTimeout: 5
+        socketTimeout: 30
+        tcpKeepAlive: true
   jpa:
     hibernate:
       ddl-auto: validate

@@ -16,6 +16,7 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
+import org.hibernate.annotations.BatchSize;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -57,6 +58,9 @@ public class Supplier {
     @Column(nullable = false, length = 20)
     private Status status = Status.ACTIVE;
 
+    // Export enriches up to 5000 rows: load categories in batches instead of
+    // one collection query per supplier (the old export N+1).
+    @BatchSize(size = 100)
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "supplier_category_links",

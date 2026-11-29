@@ -93,6 +93,31 @@ class AuthAttemptThrottleTest {
     }
 
     @Test
+    void forgotRequestTripsAfterTwentyPerIp() {
+        for (int i = 0; i < 20; i++) {
+            throttle.checkForgotRequest("10.0.0.11");
+        }
+        ApiException throttled =
+                assertThrows(ApiException.class, () -> throttle.checkForgotRequest("10.0.0.11"));
+        assertEquals(429, throttled.getStatus().value());
+        assertEquals("TOO_MANY_REQUESTS", throttled.getCode());
+        // A different source address keeps its own budget.
+        throttle.checkForgotRequest("10.0.0.12");
+    }
+
+    @Test
+    void resendVerificationTripsAfterTwentyPerIp() {
+        for (int i = 0; i < 20; i++) {
+            throttle.checkResendVerification("10.0.0.13");
+        }
+        ApiException throttled =
+                assertThrows(ApiException.class, () -> throttle.checkResendVerification("10.0.0.13"));
+        assertEquals(429, throttled.getStatus().value());
+        assertEquals("TOO_MANY_REQUESTS", throttled.getCode());
+        throttle.checkResendVerification("10.0.0.14");
+    }
+
+    @Test
     void adminCreateTripsAfterTwoHundredPerTenant() {
         for (int i = 0; i < 200; i++) {
             throttle.checkAdminCreate("acme");

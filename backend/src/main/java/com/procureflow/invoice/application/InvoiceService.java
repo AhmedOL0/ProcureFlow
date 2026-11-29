@@ -17,6 +17,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -146,6 +147,63 @@ public class InvoiceService {
                 : invoices.findAllByTenantIdAndStatusAndNumberContainingIgnoreCaseOrderByCreatedAtDesc(
                         tenantId, status, terms, pageable);
         return Paged.of(found.getContent(), page, size, found.getTotalElements());
+    }
+
+    /**
+     * Paged invoices with their 3-way match and paid totals. Orders, invoice
+     * lines and payments are each fetched once for the whole page; the old
+     * path re-ran the full match per row (orders + lines + payments).
+     */
+    @Transactional(readOnly = true)
+    public Paged<MatchView> pageWithMatch(
+            String tenantSlug, Invoice.Status status, String query, int page, int size) {
+        UUID tenantId = tenants.requireTenantId(tenantSlug);
+        String terms = query == null || query.isBlank() ? "" : query;
+        PageRequest pageable = PageRequest.of(page, size);
+        Page<Invoice> found = status == null
+                ? invoices.findAllByTenantIdAndNumberContainingIgnoreCaseOrderByCreatedAtDesc(
+                        tenantId, terms, pageable)
+                : invoices.findAllByTenantIdAndStatusAndNumberContainingIgnoreCaseOrderByCreatedAtDesc(
+                        tenantId, status, terms, pageable);
+        List<Invoice> content = found.getContent();
+        if (content.isEmpty()) {
+            return Paged.of(List.of(), page, size, found.getTotalElements());
+        }
+        List<UUID> invoiceIds = content.stream().map(Invoice::getId).toList();
+        Set<UUID> orderIds = content.stream().map(Invoice::getOrderId).collect(Collectors.toSet());
+        Map<UUID, InvoiceOrderPort.LockedOrder> orderViews = orders.orderViews(tenantSlug, orderIds);
+        Map<UUID, Map<UUID, Long>> invoicedByInvoice = new HashMap<>();
+        for (Object[] row : lines.quantitiesByInvoiceIds(invoiceIds)) {
+            UUID invoiceId = (UUID) row[0];
+            UUID orderItemId = (UUID) row[1];
+            long quantity = ((Number) row[2]).longValue();
+            invoicedByInvoice
+                    .computeIfAbsent(invoiceId, id -> new HashMap<>())
+                    .merge(orderItemId, quantity, Long::sum);
+        }
+        Map<UUID, Long> paidByInvoice = new HashMap<>();
+        for (Object[] row : payments.sumPaidByInvoiceIds(invoiceIds)) {
+            paidByInvoice.put((UUID) row[0], ((Number) row[1]).longValue());
+        }
+        List<MatchView> views = content.stream()
+                .map(invoice -> {
+                    InvoiceOrderPort.LockedOrder order = orderViews.get(invoice.getOrderId());
+                    Map<UUID, Long> invoiced =
+                            invoicedByInvoice.getOrDefault(invoice.getId(), Map.of());
+                    List<MatchLine> matchLines = order == null
+                            ? List.of()
+                            : order.lines().stream()
+                                    .map(line -> new MatchLine(
+                                            line.id(),
+                                            line.quantity(),
+                                            line.receivedQty(),
+                                            invoiced.getOrDefault(line.id(), 0L)))
+                                    .toList();
+                    return new MatchView(
+                            invoice, matchLines, paidByInvoice.getOrDefault(invoice.getId(), 0L));
+                })
+                .toList();
+        return Paged.of(views, page, size, found.getTotalElements());
     }
 
     @Transactional(readOnly = true)

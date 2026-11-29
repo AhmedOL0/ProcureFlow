@@ -4,6 +4,7 @@ import com.procureflow.identity.domain.EmailVerificationToken;
 import com.procureflow.identity.domain.User;
 import com.procureflow.identity.infrastructure.EmailVerificationTokenRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
+import com.procureflow.shared.transaction.AfterCommit;
 import com.procureflow.shared.web.ApiException;
 import java.time.Duration;
 import java.time.Instant;
@@ -61,16 +62,22 @@ public class EmailVerificationService {
         String body = "Confirm your ProcureFlow mailbox to unlock password resets.\n\nVerify here (valid 24 hours,"
                 + " single use):\n" + root + "/verify-email?token=" + rawToken + "\n\nIf that was not you, ignore"
                 + " this email.";
-        try {
-            mail.send(new MailPort.OutgoingMail(user.getEmail(), "Verify your ProcureFlow mailbox", body));
-        } catch (MailException e) {
-            log.warn("Verification mail submission failed for recipient domain {}", domainOf(user.getEmail()));
-        }
+        String to = user.getEmail();
+        AfterCommit.run(() -> {
+            try {
+                mail.send(new MailPort.OutgoingMail(to, "Verify your ProcureFlow mailbox", body));
+            } catch (MailException e) {
+                log.warn("Verification mail submission failed for recipient domain {}", domainOf(to));
+            }
+        });
     }
 
     /** Resends to exactly one matching account; otherwise the generic answer. */
-    public String resend(String email) {
+    public String resend(String email, String clientIp) {
         String normalized = email == null ? "" : email.trim().toLowerCase();
+        // Per-recipient plus per-IP budgets: resending is a mail-bombing
+        // surface even when the address does not exist.
+        attempts.checkResendVerification(clientIp);
         attempts.check("verify:" + AuthService.hash(normalized), 5, Duration.ofHours(1));
         if (!normalized.contains("@")) {
             return GENERIC_MESSAGE;
