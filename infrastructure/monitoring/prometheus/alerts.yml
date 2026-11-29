@@ -1,5 +1,5 @@
-# ProcureFlow alert rules (Phase 6: first SLOs). Loaded by prometheus.yml
-# `rule_files`. Thresholds are starting points; tune from Grafana history.
+# ProcureFlow alert rules. Every alert maps to a runbook entry in
+# infrastructure/monitoring/README.md.
 groups:
   - name: procureflow-money
     rules:
@@ -10,6 +10,7 @@ groups:
           severity: warning
         annotations:
           summary: "Overspend rejections spiking ({{ $value }} in 15m)"
+          runbook: "monitoring#budget-overspend-spike"
 
       - alert: ApprovalErrorsHigh
         expr: |
@@ -19,6 +20,7 @@ groups:
           severity: critical
         annotations:
           summary: "Backend 5xx rate high"
+          runbook: "monitoring#backend-5xx"
 
   - name: procureflow-ai
     rules:
@@ -29,7 +31,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "AI endpoints failing — check Groq key/quota"
+          summary: "AI endpoints failing - check Groq key/quota"
+          runbook: "monitoring#ai-provider"
 
       - alert: AiUsageJump
         expr: increase(procureflow_ai_calls_total[1h]) > 500
@@ -37,4 +40,80 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "AI call volume jumped ({{ $value }}/h) — check metering"
+          summary: "AI call volume jumped ({{ $value }}/h) - check metering"
+          runbook: "monitoring#ai-usage"
+
+  - name: procureflow-backup
+    rules:
+      # The backup sidecar writes this gauge through node-exporter's
+      # textfile collector after every successful dump.
+      - alert: BackupMissed
+        expr: time() - procureflow_backup_last_success_timestamp_seconds > 90000
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful database dump in over 25 hours"
+          runbook: "monitoring#backup-missed"
+
+      - alert: BackupNeverRan
+        expr: absent(procureflow_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels:
+          severity: critical
+        annotations:
+          summary: "The backup sidecar has never reported a successful dump"
+          runbook: "monitoring#backup-missed"
+
+      - alert: PitrBaseMissed
+        expr: time() - procureflow_pitr_base_last_success_timestamp_seconds > 172800
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "No PITR base backup in over 48 hours"
+          runbook: "monitoring#pitr-base-missed"
+
+  - name: procureflow-postgres
+    rules:
+      - alert: WalArchiveFailing
+        expr: increase(pg_stat_archiver_failed_total[10m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Postgres WAL archiving is failing"
+          runbook: "monitoring#wal-archive"
+
+      - alert: WalArchiveLagging
+        expr: pg_stat_archiver_seconds_since_last_archival > 300
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No WAL segment archived for over 5 minutes"
+          runbook: "monitoring#wal-archive"
+
+  - name: procureflow-disk
+    rules:
+      - alert: DiskSpaceLow
+        expr: |
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay",mountpoint="/"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay",mountpoint="/"} < 0.15
+        for: 10m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Root filesystem below 15% free"
+          runbook: "monitoring#disk-low"
+
+      - alert: DiskSpaceWarning
+        expr: |
+          node_filesystem_avail_bytes{fstype!~"tmpfs|overlay",mountpoint="/"}
+            / node_filesystem_size_bytes{fstype!~"tmpfs|overlay",mountpoint="/"} < 0.25
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Root filesystem below 25% free"
+          runbook: "monitoring#disk-low"

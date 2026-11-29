@@ -10,11 +10,20 @@
 
 name: procureflow
 
+# Bounded container logs: 10 MB per file, 3 files per service. Loki keeps
+# 30 days for querying; this keeps the host disk from growing unbounded.
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
     container_name: procureflow-postgres
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-procureflow}
       POSTGRES_USER: ${POSTGRES_USER:-procureflow}
@@ -33,9 +42,10 @@ services:
   # the history list is a user-visible feature, and the backend degrades
   # (warn + meter, still answers) when mongo is unreachable.
   mongo:
-    image: mongo:8.0
+    image: mongo:8.0@sha256:479e85ced54ffb8a40dade1dcde2da2a9ae858515b9415e9cc54bfb8f0575d01
     container_name: procureflow-mongo
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${MONGO_PORT:-27017}:27017"
     volumes:
@@ -54,11 +64,14 @@ services:
       dockerfile: Dockerfile
     container_name: procureflow-backend
     restart: unless-stopped
+    logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
+      # Not service_healthy: Mongo only carries derived extraction history.
+      # The backend logs one warning and stays up when Mongo is missing.
       mongo:
-        condition: service_healthy
+        condition: service_started
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-procureflow}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-procureflow}
@@ -103,6 +116,8 @@ services:
       context: ./infrastructure/docker/backup
     container_name: procureflow-backup
     profiles: [backup]
+    restart: unless-stopped
+    logging: *default-logging
     depends_on:
       postgres:
         condition: service_healthy
@@ -114,10 +129,33 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set (see .env.example)}
       BACKUP_RETENTION: ${BACKUP_RETENTION:-7}
       BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_METRICS_DIR: /metrics
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
     volumes:
       - pgbackups:/backups
+      - metricsdata:/metrics
       - ./infrastructure/docker/backup/backup.sh:/backup.sh:ro
+      - ./infrastructure/docker/backup/offsite.sh:/offsite.sh:ro
     command: ["sh", "/backup.sh", "loop"]
+
+  # Archived WAL retention for PITR: keeps the replay window bounded and
+  # deletes only segment files, never .history/.backup.
+  wal-prune:
+    build:
+      context: ./infrastructure/docker/backup
+    container_name: procureflow-wal-prune
+    profiles: [backup]
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      WAL_RETENTION_DAYS: ${WAL_RETENTION_DAYS:-7}
+      WAL_PRUNE_INTERVAL_SECONDS: ${WAL_PRUNE_INTERVAL_SECONDS:-86400}
+      BACKUP_METRICS_DIR: /metrics
+    volumes:
+      - pgwal:/wal
+      - metricsdata:/metrics
+      - ./infrastructure/docker/backup/wal-prune.sh:/wal-prune.sh:ro
+    command: ["sh", "/wal-prune.sh"]
 
   frontend:
     build:
@@ -127,6 +165,7 @@ services:
         ANGULAR_API_URL: ${ANGULAR_API_URL:-http://localhost:8080}
     container_name: procureflow-frontend
     restart: unless-stopped
+    logging: *default-logging
     environment:
       # Runtime API base read by the container entrypoint. Keep it equal to
       # the build ARG so the nginx CSP connect-src matches.
@@ -147,26 +186,77 @@ services:
       start_period: 20s
 
   # ---- Observability pipeline (opt-in: not part of the default stack) ----
-  # Up: docker compose --profile observability up -d prometheus grafana loki promtail
-  # Then: Prometheus :9090 (targets + rules), Grafana :3000 (provisioned
-  # Prometheus + Loki datasources, starter dashboard), Loki :3100.
-  # No healthchecks here: prom/grafana/loki images carry no probe tooling
-  # worth depending on; these services are auxiliary, never in app paths.
+  # Up: docker compose --profile observability up -d prometheus alertmanager
+  #     postgres-exporter node-exporter grafana loki promtail
+  # Then: Prometheus :9090 (targets + rules), Alertmanager :9093,
+  # Grafana :3000 (provisioned Prometheus + Loki, starter dashboard),
+  # Loki :3100, exporters on :9187/:9100.
+  # Rules and their runbooks live in infrastructure/monitoring/.
+  # No healthchecks here: these images carry no probe tooling worth
+  # depending on; these services are auxiliary, never in app paths.
   prometheus:
-    image: prom/prometheus:v2.55.1
+    image: prom/prometheus:v2.55.1@sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3
     container_name: procureflow-prometheus
     profiles: [observability]
     command: ["--config.file=/etc/prometheus/prometheus.yml"]
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
+    logging: *default-logging
     volumes:
       - ./infrastructure/monitoring/prometheus:/etc/prometheus:ro
       - promdata:/prometheus
 
+  alertmanager:
+    image: prom/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5
+    container_name: procureflow-alertmanager
+    profiles: [observability]
+    logging: *default-logging
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+      - "--storage.path=/alertmanager"
+    ports:
+      - "${ALERTMANAGER_PORT:-9093}:9093"
+    volumes:
+      - ./infrastructure/monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanagerdata:/alertmanager
+
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.16.0@sha256:6999a7657e2f2fb0ca6ebf417213eebf6dc7d21b30708c622f6fcb11183a2bb0
+    container_name: procureflow-postgres-exporter
+    profiles: [observability]
+    logging: *default-logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Scrapes pg_stat_archiver (WAL lag) and basic DB health. Separate
+      # URI/user/pass fields avoid URL-encoding the password.
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-procureflow}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-procureflow}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    ports:
+      - "${POSTGRES_EXPORTER_PORT:-9187}:9187"
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2@sha256:4032c6d5bfd752342c3e631c2fde93ba6b86c41db6b167b9a35372c139e7706
+    container_name: procureflow-node-exporter
+    profiles: [observability]
+    logging: *default-logging
+    command:
+      - "--path.rootfs=/host"
+      - "--collector.textfile.directory=/metrics"
+    pid: host
+    volumes:
+      - "/:/host:ro,rslave"
+      - metricsdata:/metrics:ro
+    ports:
+      - "${NODE_EXPORTER_PORT:-9100}:9100"
+
   grafana:
-    image: grafana/grafana:11.5.2
+    image: grafana/grafana:11.5.2@sha256:8b37a2f028f164ce7b9889e1765b9d6ee23fec80f871d156fbf436d6198d32b7
     container_name: procureflow-grafana
     profiles: [observability]
+    logging: *default-logging
     depends_on:
       - prometheus
       - loki
@@ -182,9 +272,10 @@ services:
       - grafanadata:/var/lib/grafana
 
   loki:
-    image: grafana/loki:2.9.8
+    image: grafana/loki:2.9.8@sha256:8b5bd7748d0e4da66cd741ac276e485517514af0bea32167e27c0e1a95bcf8aa
     container_name: procureflow-loki
     profiles: [observability]
+    logging: *default-logging
     command: ["-config.file=/etc/loki/loki.yml"]
     ports:
       - "${LOKI_PORT:-3100}:3100"
@@ -196,9 +287,10 @@ services:
     # 3.x, not 2.9.x: the 2.9 Docker client speaks API v1.42 and current
     # Docker Desktop daemons refuse it (minimum v1.44), so docker_sd
     # discovery never lists a container. Push API is unchanged.
-    image: grafana/promtail:3.5.0
+    image: grafana/promtail:3.5.0@sha256:507dfecd2f0949475d071c124bea1c26fc4f8c1cff0372eee57478d5b1c5fbff
     container_name: procureflow-promtail
     profiles: [observability]
+    logging: *default-logging
     depends_on:
       - loki
     command: ["-config.file=/etc/promtail/promtail.yml"]
@@ -214,17 +306,21 @@ services:
   # files answer 422 VIRUS_DETECTED. Without the profile the backend
   # logs one warning per boot and skips scanning (documented).
   clamav:
-    image: clamav/clamav:1.4
+    image: clamav/clamav:1.4@sha256:ac15046e610610347c459afabea6683a52cd041c7a10adf5f050ebb05525d62d
     container_name: procureflow-clamav
     profiles: [scan]
+    logging: *default-logging
     volumes:
       - clamdb:/var/lib/clamav
 
 volumes:
   pgdata:
+  pgwal:
   mongodata:
   pgbackups:
   promdata:
+  alertmanagerdata:
+  metricsdata:
   lokidata:
   grafanadata:
   obspositions:

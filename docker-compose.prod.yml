@@ -16,10 +16,22 @@ services:
       dockerfile: Dockerfile
     container_name: procureflow-prod-edge
     restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
     ports:
-      - "${EDGE_PORT:-8443}:443"
+      - "${EDGE_PORT:-8443}:8443"
     volumes:
       - tlsdata:/tls
+    healthcheck:
+      # openssl is in the edge image; busybox wget has no TLS-skip flag.
+      test: ["CMD-SHELL", "openssl s_client -connect 127.0.0.1:8443 -servername localhost </dev/null 2>/dev/null | grep -q 'BEGIN CERTIFICATE'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
 
   postgres:
     extends:
@@ -69,10 +81,11 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      # Derived extraction history only: the backend must boot without it.
       mongo:
-        condition: service_healthy
-      clamav:
         condition: service_started
+      # ClamAV stays opt-in behind the scan profile; imports fail closed
+      # when CLAMAV_HOST is unreachable, but the app itself still boots.
     environment:
       SPRING_PROFILES_ACTIVE: "prod"
       APP_FRONTEND_URL: ${APP_FRONTEND_URL:-https://localhost:8443}
@@ -121,10 +134,22 @@ services:
     # configure without a key (fail fast, never silent plaintext).
     environment:
       BACKUP_ENCRYPT_KEY: ${BACKUP_ENCRYPT_KEY:?BACKUP_ENCRYPT_KEY must be set for the prod overlay}
+      RCLONE_REMOTE: ${RCLONE_REMOTE:-}
     volumes:
       - pgbackups-prod:/backups
+      - metricsdata-prod:/metrics
       - ./infrastructure/docker/backup/backup.sh:/backup.sh:ro
       - ./infrastructure/docker/backup/pitr-base.sh:/pitr-base.sh:ro
+
+  wal-prune:
+    extends:
+      service: wal-prune
+      file: docker-compose.yml
+    container_name: procureflow-prod-wal-prune
+    volumes:
+      - pgwal:/wal
+      - metricsdata-prod:/metrics
+      - ./infrastructure/docker/backup/wal-prune.sh:/wal-prune.sh:ro
 
   # Observability is opt-in (profiles from the base file). In the prod shape
   # it stays on the compose network; only the TLS edge is published.
@@ -134,6 +159,33 @@ services:
       file: docker-compose.yml
     container_name: procureflow-prod-prometheus
     ports: !reset []
+
+  alertmanager:
+    extends:
+      service: alertmanager
+      file: docker-compose.yml
+    container_name: procureflow-prod-alertmanager
+    ports: !reset []
+    volumes:
+      - ./infrastructure/monitoring/alertmanager:/etc/alertmanager:ro
+      - alertmanagerdata-prod:/alertmanager
+
+  postgres-exporter:
+    extends:
+      service: postgres-exporter
+      file: docker-compose.yml
+    container_name: procureflow-prod-postgres-exporter
+    ports: !reset []
+
+  node-exporter:
+    extends:
+      service: node-exporter
+      file: docker-compose.yml
+    container_name: procureflow-prod-node-exporter
+    ports: !reset []
+    volumes:
+      - "/:/host:ro,rslave"
+      - metricsdata-prod:/metrics:ro
 
   grafana:
     extends:
@@ -159,4 +211,6 @@ volumes:
   pgdata-prod:
   pgwal:
   pgbackups-prod:
+  metricsdata-prod:
+  alertmanagerdata-prod:
   tlsdata:
