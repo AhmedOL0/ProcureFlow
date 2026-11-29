@@ -23,6 +23,20 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Release close-out and dependency policy (2026-11-29)
+
+- `v0.1.0` tagged, archived and checksum-verified; archive record in
+  `docs/operations/demo-archive.md`.
+- Dependabot policy blocks all major Maven, npm, Docker and GitHub Actions
+  updates until a planned migration, and ignores the Flyway Postgres module
+  so it stays aligned with the Boot-managed core
+  (`docs/operations/dependency-upgrades.md`).
+- Safe patch/minor PRs merged (#65, #73, #76, #77, #78, #80, #82, #84,
+  #86); unsafe majors closed. Main is green with zero open PRs.
+- Jira board closed: zero open issues, including Epic 19, SCRUM-107 and
+  SCRUM-108. README synced to the release state, archive, policy and
+  portfolio brief.
+
 ### Correctness P2 (PR #54)
 - Order creation reads the request through a pessimistic lock
   (`snapshotForUpdate`) and rechecks APPROVED; cancel locks the same row,

@@ -8,14 +8,15 @@ orders and invoices, with an AI copilot that explains spend and drafts
 requests. One backend serves many tenants; tenant data never crosses tenant
 boundaries.
 
-> Status: **working product, release-ready hardening.** The Angular
-> frontend covers the page map end to end (dashboard, workspace,
-> procurement, fulfillment, budgets, analytics, copilot, admin) against the
-> real API; the backend carries 236 integration tests plus unit/ArchUnit
-> gates (JaCoCo line 0.70 / branch 0.40 floors enforced in CI). Screenshots
-> below capture the delivered UI; e2e runs use deterministic API doubles.
-> See `docs/demo.md` to click through it yourself and
-> `docs/audit/remediation-report.md` for the audit-to-fix record.
+> Status: **v0.1.0 released (29 November 2026).** The Angular frontend
+> covers the page map end to end (dashboard, workspace, procurement,
+> fulfillment, budgets, analytics, copilot, admin) against the real API;
+> the backend carries 236 integration tests plus 87 unit/ArchUnit tests
+> (JaCoCo line 0.70 / branch 0.40 floors enforced in CI). Screenshots below
+> capture the delivered UI; e2e runs use deterministic API doubles. See
+> `docs/demo.md` to click through it yourself,
+> `docs/audit/remediation-report.md` for the audit-to-fix record, and
+> `docs/operations/demo-archive.md` for the tag, archive and checksum.
 
 ## Business problem
 
@@ -220,7 +221,9 @@ AI token usage is metered per tenant in `ai_usage`. Failures carry
 Checkstyle/Spotless, Prettier), `security.yml` (Trivy filesystem and
 configuration scans, SPDX SBOM, npm audit). All workflows use read-only
 tokens, timeouts and stale-run cancellation. Dependabot watches Maven,
-npm, Actions and Docker. Images are pinned by digest and built from
+npm, Actions and Docker; major updates stay blocked until a planned
+migration (`docs/operations/dependency-upgrades.md`). Images are pinned by
+digest and built from
 `backend/Dockerfile` (non-root) and `frontend/Dockerfile` (nginx, gzip,
 immutable caching). No cloud deployment is wired deliberately:
 deployment needs explicit target authorization.
@@ -234,7 +237,9 @@ what to try per persona, and the reset procedure.
 ## Project management
 
 `docs/project-management/` holds `epics.md`, `initial-backlog.md` and
-`sprint-plan.md` (phased delivery plan, now tracking through release).
+`sprint-plan.md` (the phased plan through v0.1.0).
+`docs/portfolio/portfolio-brief.md` is the verified source for the public
+portfolio and CV entry.
 
 ## Known limitations
 
@@ -255,6 +260,9 @@ what to try per persona, and the reset procedure.
 
 - `docs/operations/release-runbook.md`: versioning, deploy, rollback.
 - `docs/operations/release-checklist.md`: the release gate.
+- `docs/operations/demo-archive.md`: v0.1.0 tag, archive and SHA-256.
+- `docs/operations/dependency-upgrades.md`: pinned versions and the
+  major-upgrade policy.
 - `infrastructure/prod/README.md`: production-shape topology, backup and
   PITR drills.
 - `docs/audit/remediation-report.md`: every audit finding and its fix.
