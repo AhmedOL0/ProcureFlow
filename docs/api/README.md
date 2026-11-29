@@ -21,6 +21,9 @@ the AI layer all consume it. OpenAPI is served live at `/v3/api-docs`
   size 1–100, out-of-range answers 400); unbounded full-array reads remain
   only on small reference/admin paths.
 - Money: integer minor units (`amountMinor`) plus ISO currency code.
+  `PurchaseRequestResponse` carries `totalMinor` and `currency` derived
+  from the single line currency (MAD for an empty draft); clients format
+  with the returned code instead of assuming MAD.
 - Time: UTC ISO-8601 (`Instant`) everywhere; no local times cross the wire.
 - Idempotency: purchase-request creation and AI extraction-to-request
   creation require `Idempotency-Key` (replays answer with the original
