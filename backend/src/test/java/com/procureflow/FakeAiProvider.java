@@ -3,8 +3,10 @@ package com.procureflow;
 import com.procureflow.ai.application.AiCompletionRequest;
 import com.procureflow.ai.application.AiCompletionResult;
 import com.procureflow.ai.application.AiProvider;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Test double for the AI provider: deterministic answers per feature, real
@@ -18,6 +20,13 @@ import org.springframework.stereotype.Service;
 @ConditionalOnProperty(name = "app.ai.enabled", havingValue = "false", matchIfMissing = true)
 public class FakeAiProvider implements AiProvider {
 
+    /** Asserted by AiIT: provider calls must run with no Spring transaction open. */
+    public static final AtomicBoolean LAST_CALL_IN_TRANSACTION = new AtomicBoolean();
+
+    public static void resetTransactionProbe() {
+        LAST_CALL_IN_TRANSACTION.set(false);
+    }
+
     @Override
     public boolean isAvailable() {
         return true;
@@ -25,6 +34,7 @@ public class FakeAiProvider implements AiProvider {
 
     @Override
     public AiCompletionResult complete(AiCompletionRequest request) {
+        LAST_CALL_IN_TRANSACTION.set(TransactionSynchronizationManager.isActualTransactionActive());
         return switch (request.feature()) {
             case "extract" -> new AiCompletionResult(
                     """
