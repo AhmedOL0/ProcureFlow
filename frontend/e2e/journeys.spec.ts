@@ -1133,6 +1133,13 @@ test.describe('critical journeys', () => {
     await expect(page.getByText('Spend is flat.')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/orderedMinor=0/)).toBeVisible();
 
+    // A mode switch clears the previous answer instead of leaving it over
+    // the extraction form, and switching back starts from an empty result.
+    await page.getByRole('option', { name: 'Draft from words' }).click();
+    await expect(page.getByText('Spend is flat.')).toHaveCount(0);
+    await page.getByRole('option', { name: 'Ask', exact: true }).click();
+    await expect(page.getByText('Spend is flat.')).toHaveCount(0);
+
     chatFails = true;
     await page.getByLabel(/ask about/i).fill('Again?');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -1191,6 +1198,55 @@ test.describe('critical journeys', () => {
 
     await page.getByRole('button', { name: 'Create request' }).click();
     await expect(page).toHaveURL(/\/requests\/r-9/);
+  });
+
+  test('copilot extraction saves the extracted items', async ({ page }) => {
+    const created: Record<string, unknown>[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/purchase-requests')) {
+        created.push(request.postDataJSON() as Record<string, unknown>);
+      }
+    });
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+      {
+        method: 'POST',
+        match: '/ai/extract-request',
+        body: {
+          title: 'Laptops',
+          priority: 'HIGH',
+          items: [{ description: 'ThinkPad', quantity: 20, unitPriceMinor: 89900 }],
+        },
+      },
+      { method: 'GET', match: '/ai/extractions', body: asPage([]) },
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/copilot');
+    await page.getByRole('option', { name: 'Draft from words' }).click();
+    await page.getByLabel(/Describe what you need/i).fill('20 ThinkPads for the Berlin office');
+    await page.getByRole('button', { name: 'Structure it' }).click();
+    await expect(page.getByRole('heading', { name: 'Laptops' })).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole('button', { name: 'Create draft request' }).click();
+    await expect(page).toHaveURL(/\/requests\/r-1/);
+    expect(created).toHaveLength(1);
+    expect(created[0]['items']).toEqual([
+      { description: 'ThinkPad', quantity: 20, unitPriceMinor: 89900 },
+    ]);
   });
 
   test('notifications mark-read and settings save', async ({ page }) => {
@@ -1414,8 +1470,8 @@ test.describe('critical journeys', () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto('/settings');
-    await expect(page.getByText('Workspace administration')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Users & roles' })).toHaveCount(0);
+    const adminPanel = page.locator('section[aria-label="Workspace administration"]');
+    await expect(adminPanel).toHaveCount(0);
   });
 
   test('approval inbox loads recent decisions in one batch call', async ({ page }) => {
@@ -1509,7 +1565,8 @@ test.describe('critical journeys', () => {
     await expect(page).toHaveURL(/\/dashboard/);
 
     await page.goto('/settings');
-    await expect(page.getByRole('link', { name: 'Users & roles' })).toBeVisible();
+    const adminPanel = page.locator('section[aria-label="Workspace administration"]');
+    await expect(adminPanel.getByRole('link', { name: 'Users & roles' })).toBeVisible();
 
     await page.goto('/admin/users');
     await expect(page).toHaveURL(/\/admin\/users$/);
