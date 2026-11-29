@@ -27,7 +27,7 @@
         <java.version>21</java.version>
         <springdoc.version>2.8.17</springdoc.version>
         <archunit.version>1.5.1</archunit.version>
-        <jacoco.version>0.8.12</jacoco.version>
+        <jacoco.version>0.8.16</jacoco.version>
         <jjwt.version>0.12.6</jjwt.version>
         <!-- Document import/export: Apache-2.0 licensed, Java 21 ready. -->
         <poi.version>5.4.0</poi.version>
