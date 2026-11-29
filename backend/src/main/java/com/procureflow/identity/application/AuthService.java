@@ -3,6 +3,7 @@ package com.procureflow.identity.application;
 import com.procureflow.identity.domain.Permission;
 import com.procureflow.identity.domain.RefreshToken;
 import com.procureflow.identity.domain.User;
+import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.identity.infrastructure.RefreshTokenRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
 import com.procureflow.organization.application.TenantProvisioning;
@@ -17,9 +18,11 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,6 +51,7 @@ public class AuthService {
     private final AuthAttemptThrottle attempts;
     private final EmailVerificationService verification;
     private final InviteService invites;
+    private final ApplicationEventPublisher events;
 
     @Value("${app.jwt.refresh-expiration-ms}")
     private long refreshExpirationMs;
@@ -62,7 +66,8 @@ public class AuthService {
             EntityManager entities,
             AuthAttemptThrottle attempts,
             EmailVerificationService verification,
-            InviteService invites) {
+            InviteService invites,
+            ApplicationEventPublisher events) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.tenants = tenants;
@@ -73,6 +78,7 @@ public class AuthService {
         this.attempts = attempts;
         this.verification = verification;
         this.invites = invites;
+        this.events = events;
     }
 
     public AuthResult register(Registration cmd, String clientIp) {
@@ -189,6 +195,9 @@ public class AuthService {
         user.setPasswordHash(encoder.encode(newPassword));
         users.save(user);
         revokeAllActive(user.getId());
+        events.publishEvent(AuditTrailLogged.now(
+                tenantSlug, userId, "PASSWORD_CHANGED", "user", userId, null,
+                Map.of("sessionsRevoked", true)));
     }
 
     @Transactional(readOnly = true)

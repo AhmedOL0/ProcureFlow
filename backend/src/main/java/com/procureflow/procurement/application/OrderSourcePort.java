@@ -10,8 +10,13 @@ import java.util.UUID;
  */
 public interface OrderSourcePort {
 
-    /** The request with its lines; 404 when absent or foreign to the tenant. */
-    Snapshot snapshot(String tenantSlug, UUID requestId);
+    /**
+     * The request with its lines under a pessimistic lock; 404 when absent
+     * or foreign to the tenant. Order creation holds the lock through its
+     * insert so a concurrent cancel cannot slip between the status check and
+     * the order row.
+     */
+    Snapshot snapshotForUpdate(String tenantSlug, UUID requestId);
 
     /** Marks an APPROVED request ORDERED; 409 from any other status. */
     void markOrdered(String tenantSlug, UUID requestId);

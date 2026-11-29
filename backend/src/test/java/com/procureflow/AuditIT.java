@@ -96,6 +96,94 @@ class AuditIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void credentialsAdminAndMasterDataMutationsWriteAuditRows() {
+        Fixture admin = provision(uniqueSlug("acme"));
+
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                rest.exchange(
+                                "/api/v1/auth/change-password",
+                                HttpMethod.POST,
+                                new HttpEntity<>(
+                                        Map.of(
+                                                "currentPassword", "correct-horse-123",
+                                                "newPassword", "correct-horse-456"),
+                                        bearer(admin.token())),
+                                Void.class)
+                        .getStatusCode());
+        List<Map<String, Object>> userRows = trail(admin.token(), "user", admin.userId());
+        assertTrue(userRows.stream().anyMatch(row -> "PASSWORD_CHANGED".equals(row.get("action"))));
+
+        ResponseEntity<Map> invited = post(
+                "/api/v1/invites",
+                admin.token(),
+                Map.of("email", "new@" + admin.slug() + ".test", "roleNames", List.of("MEMBER")),
+                Map.class);
+        assertEquals(HttpStatus.CREATED, invited.getStatusCode());
+        assertNotNull(invited.getBody());
+        UUID inviteId = UUID.fromString(invited.getBody().get("id").toString());
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                rest.exchange(
+                                "/api/v1/invites/" + inviteId,
+                                HttpMethod.DELETE,
+                                new HttpEntity<>(bearer(admin.token())),
+                                Void.class)
+                        .getStatusCode());
+        List<Map<String, Object>> inviteRows = trail(admin.token(), "invite", inviteId);
+        assertTrue(inviteRows.stream().anyMatch(row -> "INVITE_ISSUED".equals(row.get("action"))));
+        assertTrue(inviteRows.stream().anyMatch(row -> "INVITE_REVOKED".equals(row.get("action"))));
+
+        ResponseEntity<Map> supplier = post(
+                "/api/v1/suppliers", admin.token(), Map.of("name", "Audit Parts"), Map.class);
+        assertEquals(HttpStatus.CREATED, supplier.getStatusCode());
+        assertNotNull(supplier.getBody());
+        UUID supplierId = UUID.fromString(supplier.getBody().get("id").toString());
+        ResponseEntity<Map> updated = rest.exchange(
+                "/api/v1/suppliers/" + supplierId,
+                HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("name", "Audit Parts 2"), bearer(admin.token())),
+                Map.class);
+        assertEquals(HttpStatus.OK, updated.getStatusCode());
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                rest.exchange(
+                                "/api/v1/suppliers/" + supplierId,
+                                HttpMethod.DELETE,
+                                new HttpEntity<>(bearer(admin.token())),
+                                Void.class)
+                        .getStatusCode());
+        List<Map<String, Object>> supplierRows = trail(admin.token(), "supplier", supplierId);
+        assertTrue(supplierRows.stream().anyMatch(row -> "SUPPLIER_CREATED".equals(row.get("action"))));
+        assertTrue(supplierRows.stream().anyMatch(row -> "SUPPLIER_UPDATED".equals(row.get("action"))));
+        assertTrue(supplierRows.stream().anyMatch(row -> "SUPPLIER_DELETED".equals(row.get("action"))));
+
+        ResponseEntity<Map> department = post(
+                "/api/v1/departments", admin.token(), Map.of("name", "Audit Ops"), Map.class);
+        assertEquals(HttpStatus.CREATED, department.getStatusCode());
+        assertNotNull(department.getBody());
+        UUID departmentId = UUID.fromString(department.getBody().get("id").toString());
+        ResponseEntity<Map> renamed = rest.exchange(
+                "/api/v1/departments/" + departmentId,
+                HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("name", "Audit Ops 2"), bearer(admin.token())),
+                Map.class);
+        assertEquals(HttpStatus.OK, renamed.getStatusCode());
+        assertEquals(
+                HttpStatus.NO_CONTENT,
+                rest.exchange(
+                                "/api/v1/departments/" + departmentId,
+                                HttpMethod.DELETE,
+                                new HttpEntity<>(bearer(admin.token())),
+                                Void.class)
+                        .getStatusCode());
+        List<Map<String, Object>> departmentRows = trail(admin.token(), "department", departmentId);
+        assertTrue(departmentRows.stream().anyMatch(row -> "DEPARTMENT_CREATED".equals(row.get("action"))));
+        assertTrue(departmentRows.stream().anyMatch(row -> "DEPARTMENT_RENAMED".equals(row.get("action"))));
+        assertTrue(departmentRows.stream().anyMatch(row -> "DEPARTMENT_DELETED".equals(row.get("action"))));
+    }
+
+    @Test
     void readsAreAdminOnlyAndTenantScoped() {
         Fixture admin = provision(uniqueSlug("acme"));
         Fixture worker = join(admin);
@@ -353,7 +441,11 @@ class AuditIT extends AbstractIntegrationTest {
                 rest.exchange(
                                 "/api/v1/invoices/" + invoice + "/payments",
                                 HttpMethod.POST,
-                                new HttpEntity<>(Map.of("amountMinor", amount), bearer(token)),
+                                new HttpEntity<>(
+                                        Map.of(
+                                                "amountMinor", amount,
+                                                "clientReference", "pay-" + UUID.randomUUID()),
+                                        bearer(token)),
                                 Map.class)
                         .getStatusCode());
     }

@@ -11,6 +11,8 @@ import com.procureflow.approval.infrastructure.ApprovalStepRepository;
 import com.procureflow.approval.infrastructure.ApprovalWorkflowRepository;
 import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.budget.application.BudgetReservationPort;
+import com.procureflow.identity.application.PermissionCodes;
+import com.procureflow.identity.application.UserLookup;
 import io.micrometer.core.instrument.MeterRegistry;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.procurement.application.RequestDecisionPort;
@@ -56,6 +58,7 @@ public class ApprovalService {
     private final ApplicationEventPublisher events;
     private final MeterRegistry meters;
     private final TenantProvisioning tenants;
+    private final UserLookup users;
 
     public ApprovalService(
             ApprovalDecisionRepository decisions,
@@ -67,7 +70,8 @@ public class ApprovalService {
             BudgetReservationPort budgets,
             ApplicationEventPublisher events,
             MeterRegistry meters,
-            TenantProvisioning tenants) {
+            TenantProvisioning tenants,
+            UserLookup users) {
         this.decisions = decisions;
         this.delegations = delegations;
         this.workflows = workflows;
@@ -78,6 +82,7 @@ public class ApprovalService {
         this.events = events;
         this.meters = meters;
         this.tenants = tenants;
+        this.users = users;
     }
 
     @Transactional
@@ -101,11 +106,22 @@ public class ApprovalService {
         ApprovalAssignment assignment = attached(tenantId, tenantSlug, locked);
         UUID requiredApprover = currentApprover(assignment);
         if (requiredApprover != null) {
-            if (!requiredApprover.equals(deciderId) && !isActiveDelegate(tenantId, deciderId)) {
-                throw ApiException.forbidden("NOT_ASSIGNED", "Only the assigned approver or a delegate can decide");
+            // A delegation only covers the step its delegator owns. The
+            // delegator must still hold the approver permission at decision
+            // time; a revoked role invalidates the grant immediately.
+            boolean delegated = !requiredApprover.equals(deciderId)
+                    && delegations.existsActiveForDelegator(
+                            tenantId, requiredApprover, deciderId, Instant.now())
+                    && users.hasPermission(
+                            requiredApprover, tenantSlug, PermissionCodes.PROCUREMENT_APPROVE);
+            if (!requiredApprover.equals(deciderId) && !delegated) {
+                throw ApiException.forbidden(
+                        "NOT_ASSIGNED",
+                        "Only the assigned approver or that approver's active delegate can decide");
             }
-        } else if (!approver && !isActiveDelegate(tenantId, deciderId)) {
-            throw ApiException.forbidden("NOT_APPROVER", "Only an approver or an active delegate can decide");
+        } else if (!approver && !isActiveApproverDelegate(tenantSlug, tenantId, deciderId)) {
+            throw ApiException.forbidden(
+                    "NOT_APPROVER", "Only an approver or an approver's active delegate can decide");
         }
         try {
             ApprovalDecision decision = new ApprovalDecision(
@@ -323,8 +339,14 @@ public class ApprovalService {
         return steps.findByWorkflowIdAndStepOrder(assignment.getWorkflowId(), assignment.getCurrentStepOrder());
     }
 
-    private boolean isActiveDelegate(UUID tenantId, UUID deciderId) {
-        return !delegations.findActiveForDelegate(tenantId, deciderId, Instant.now()).isEmpty();
+    /**
+     * Without a workflow there is no step to scope to; the delegate may act
+     * only for a delegator who still holds the approver permission.
+     */
+    private boolean isActiveApproverDelegate(String tenantSlug, UUID tenantId, UUID deciderId) {
+        return delegations.findActiveForDelegate(tenantId, deciderId, Instant.now()).stream()
+                .anyMatch(delegation -> users.hasPermission(
+                        delegation.getDelegatorId(), tenantSlug, PermissionCodes.PROCUREMENT_APPROVE));
     }
 
     public record AssignmentView(UUID workflowId, int stepOrder, UUID approverId, Instant dueAt, boolean escalated) {

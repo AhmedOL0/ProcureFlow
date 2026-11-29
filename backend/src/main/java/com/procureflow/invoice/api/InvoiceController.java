@@ -91,7 +91,12 @@ public class InvoiceController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable UUID id,
             @Valid @RequestBody PayInvoiceRequest request) {
-        Invoice paid = invoices.pay(principal.tenantId(), principal.userId(), id, request.amountMinor());
+        Invoice paid = invoices.pay(
+                principal.tenantId(),
+                principal.userId(),
+                id,
+                request.amountMinor(),
+                request.clientReference());
         return ResponseEntity.ok(InvoiceResponse.from(invoices.match(principal.tenantId(), paid.getId())));
     }
 

@@ -26,9 +26,15 @@ the AI layer all consume it. OpenAPI is served live at `/v3/api-docs`
   with the returned code instead of assuming MAD.
 - Time: UTC ISO-8601 (`Instant`) everywhere; no local times cross the wire.
 - Idempotency: purchase-request creation and AI extraction-to-request
-  creation require `Idempotency-Key` (replays answer with the original
-  result instead of duplicating work); other mutations are guarded by state
-  machines and versioned decisions.
+  creation require `Idempotency-Key` (1–100 characters, scoped to tenant +
+  requester; replays answer 200 with `X-Replay: true`). Invoice payments and
+  goods receipts carry a `clientReference` (1–100 characters, unique per
+  tenant); replaying the same reference returns the current invoice or order
+  without applying the amount or quantities twice.
+- Draft visibility: a `DRAFT` purchase request is readable only by its
+  requester and tenant admins. `GET /purchase-requests`, `GET
+  /purchase-requests/{id}`, the PDF dossier and the xlsx export apply the
+  same rule; a foreign draft answers 404.
 - Frontend types are generated from `/v3/api-docs` (Phase 3); keep
   `api-types.gen.ts` in sync by regenerating after every API change.
 

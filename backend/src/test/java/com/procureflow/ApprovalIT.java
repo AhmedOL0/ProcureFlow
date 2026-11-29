@@ -272,6 +272,52 @@ class ApprovalIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void delegationOnlyCoversItsDelegatorsStep() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        Fixture first = join(admin);
+        Fixture worker = join(admin);
+        UUID workflow = createWorkflow(admin.token(), "Standard", 0L, null, 3);
+        addStep(admin.token(), workflow, 1, first.userId(), HttpStatus.CREATED);
+        addStep(admin.token(), workflow, 2, admin.userId(), HttpStatus.CREATED);
+
+        UUID request = submitted(admin);
+        ResponseEntity<Map> delegation =
+                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
+        assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
+
+        // The worker holds the step-2 approver's delegation, not the step-1
+        // approver's, so the current step stays out of reach.
+        assertEquals(
+                HttpStatus.FORBIDDEN, decide(worker.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(HttpStatus.CREATED, decide(first.token(), request, "APPROVED", null).getStatusCode());
+    }
+
+    @Test
+    void delegationStopsWhenTheDelegatorLosesTheApproverRole() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        AuthResponse approver = memberWithRole(admin, "APPROVER", "approver@" + admin.slug() + ".test");
+        Fixture worker = join(admin);
+        UUID first = submitted(admin);
+        assertEquals(
+                HttpStatus.CREATED,
+                delegate(approver.accessToken(), worker.userId(), Instant.now().plusSeconds(3600))
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(worker.token(), first, "APPROVED", null).getStatusCode());
+
+        UUID second = submitted(admin);
+        ResponseEntity<Map> demoted = rest.exchange(
+                "/api/v1/users/" + approver.user().id() + "/roles",
+                HttpMethod.PATCH,
+                new HttpEntity<>(Map.of("roleNames", List.of("MEMBER")), bearer(admin.token())),
+                Map.class);
+        assertEquals(HttpStatus.OK, demoted.getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN, decide(worker.token(), second, "APPROVED", null).getStatusCode());
+    }
+
+    @Test
     void escalationHandsAnOverdueRequestToTheNextLevel() {
         Fixture admin = provision(uniqueSlug("acme"));
         Fixture first = join(admin);
@@ -426,6 +472,26 @@ class ApprovalIT extends AbstractIntegrationTest {
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().user());
         return new Fixture(admin.slug(), response.getBody().accessToken(), response.getBody().user().id());
+    }
+
+    private AuthResponse memberWithRole(Fixture admin, String role, String email) {
+        ResponseEntity<Map> created = rest.exchange(
+                "/api/v1/users",
+                HttpMethod.POST,
+                new HttpEntity<>(
+                        Map.of("email", email, "password", "correct-horse-123",
+                                "roleNames", List.of(role)),
+                        bearer(admin.token())),
+                Map.class);
+        assertEquals(HttpStatus.CREATED, created.getStatusCode());
+        ResponseEntity<AuthResponse> login = rest.postForEntity(
+                "/api/v1/auth/login",
+                Map.of("email", email, "password", "correct-horse-123",
+                        "tenantSlug", admin.slug()),
+                AuthResponse.class);
+        assertEquals(HttpStatus.OK, login.getStatusCode());
+        assertNotNull(login.getBody());
+        return login.getBody();
     }
 
     private String inviteToken(String adminToken, String email) {

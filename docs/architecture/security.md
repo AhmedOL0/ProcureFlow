@@ -33,14 +33,16 @@
   | `MEMBER` | `procurement:request`, `supplier:read`, `order:read`, `invoice:read`, `analytics:read` | requester |
 
   `ai:use` stays `TENANT_ADMIN`-only while `AI_ENABLED=false`. Roles are
-  assigned at user creation (`POST /users roleNames[]`); no role-update
-  endpoint exists.
+  assigned at user creation (`POST /users roleNames[]`) and replaced by
+  tenant admins through `PATCH /users/{id}/roles`.
 
 ## Transport and headers
 
-- TLS terminated at the edge in production; cookies (refresh token) are
-  `HttpOnly`, `Secure`, `SameSite=Lax`. Access token travels as
-  `Authorization: Bearer` (Angular attaches it via interceptor).
+- TLS terminated at the edge in production. The refresh token is
+  body-carried and stored in the SPA's `localStorage`; the access token
+  travels as `Authorization: Bearer` (Angular attaches it via interceptor).
+  The risk acceptance and the cookie alternative are recorded in
+  `ADR-013-refresh-token-transport.md`.
 - Secure response headers (HSTS, frame options, content-type options)
   configured in Phase 2 with the security filter chain.
 
@@ -58,5 +60,6 @@ Login, registration (which provisions or joins a workspace), single-use
 refresh rotation with theft detection, BCrypt-12 hashing, method-level RBAC
 and the tenant propagation filter are implemented and covered by
 integration tests. The JWT secret refuses to boot under 64 characters.
-OAuth2/social login stays out of scope; refresh via HttpOnly cookie (web)
-versus body token (mobile) is decided with the first client.
+OAuth2/social login stays out of scope. Refresh transport is decided:
+body tokens for the SPA and mobile clients today, with an `HttpOnly`
+cookie variant deferred until a real edge or BFF exists (ADR-013).

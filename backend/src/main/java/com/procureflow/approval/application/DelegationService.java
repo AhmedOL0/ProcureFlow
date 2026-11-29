@@ -2,6 +2,7 @@ package com.procureflow.approval.application;
 
 import com.procureflow.approval.domain.ApprovalDelegation;
 import com.procureflow.approval.infrastructure.ApprovalDelegationRepository;
+import com.procureflow.identity.application.PermissionCodes;
 import com.procureflow.identity.application.UserLookup;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.shared.web.ApiException;
@@ -33,6 +34,10 @@ public class DelegationService {
     @Transactional
     public ApprovalDelegation create(String tenantSlug, UUID delegatorId, UUID delegateId, Instant endsAt) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
+        if (!users.hasPermission(delegatorId, tenantSlug, PermissionCodes.PROCUREMENT_APPROVE)) {
+            throw ApiException.forbidden(
+                    "NOT_APPROVER", "Only a current approver can delegate decide power");
+        }
         if (delegateId.equals(delegatorId)) {
             throw ApiException.badRequest("SELF_DELEGATION", "You cannot delegate to yourself");
         }

@@ -298,8 +298,8 @@ public class DemoSeeder implements ApplicationRunner {
         scorecards(vendors.get("OfficePlus"), new double[] {85, 91, 87, 92, 88, 90});
         scorecards(vendors.get("TechSupply"), new double[] {0, 0, 0, 78, 82, 80});
         scorecards(vendors.get("LogiFreight"), new double[] {0, 0, 0, 0, 86, 91});
-        suppliers.update(SLUG, vendors.get("TechSupply"), null, null, null, null, null, Supplier.Status.INACTIVE);
-        suppliers.update(SLUG, vendors.get("LogiFreight"), null, null, null, null, null, Supplier.Status.SUSPENDED);
+        suppliers.update(SLUG, null, vendors.get("TechSupply"), null, null, null, null, null, Supplier.Status.INACTIVE);
+        suppliers.update(SLUG, null, vendors.get("LogiFreight"), null, null, null, null, null, Supplier.Status.SUSPENDED);
         return vendors;
     }
 
@@ -367,7 +367,7 @@ public class DemoSeeder implements ApplicationRunner {
     }
 
     private void receiveAll(UUID actor, UUID orderId) {
-        orders.receive(SLUG, actor, orderId, orders.lines(SLUG, orderId).stream()
+        orders.receive(SLUG, actor, orderId, "demo-" + UUID.randomUUID(), orders.lines(SLUG, orderId).stream()
                 .map(line -> new OrderService.Receipt(line.getId(), line.getQuantity()))
                 .toList());
     }
@@ -379,9 +379,14 @@ public class DemoSeeder implements ApplicationRunner {
         UUID invoiceId = invoices.create(SLUG, actor, orderId, number, lines).getId();
         var created = invoices.get(SLUG, invoiceId);
         if (payFull) {
-            invoices.pay(SLUG, actor, invoiceId, created.getTotalMinor());
+            invoices.pay(SLUG, actor, invoiceId, created.getTotalMinor(), "demo-" + UUID.randomUUID());
         } else {
-            invoices.pay(SLUG, actor, invoiceId, Math.max(1, created.getTotalMinor() * numerator / denominator));
+            invoices.pay(
+                    SLUG,
+                    actor,
+                    invoiceId,
+                    Math.max(1, created.getTotalMinor() * numerator / denominator),
+                    "demo-" + UUID.randomUUID());
         }
     }
 

@@ -164,6 +164,37 @@ class DocumentExportIT extends AbstractIntegrationTest {
     }
 
     @Test
+    void draftDocumentsFollowTheDraftVisibilityPolicy() throws Exception {
+        Fixture admin = provision(uniqueSlug("docs"));
+        AuthResponse owner = member(admin, "owner@" + admin.slug() + ".test");
+        AuthResponse other = member(admin, "other@" + admin.slug() + ".test");
+        UUID draft = createRequest(owner.accessToken(), "Private laptop");
+        UUID submitted = createRequest(owner.accessToken(), "Shared laptop");
+        assertEquals(
+                HttpStatus.OK,
+                post("/api/v1/purchase-requests/" + submitted + "/submit", owner.accessToken())
+                        .getStatusCode());
+
+        assertEquals(
+                HttpStatus.NOT_FOUND,
+                getBytes("/api/v1/purchase-requests/" + draft + "/document.pdf", other.accessToken())
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                getBytes("/api/v1/purchase-requests/" + submitted + "/document.pdf", other.accessToken())
+                        .getStatusCode());
+
+        ResponseEntity<byte[]> exported =
+                getBytes("/api/v1/purchase-requests/export.xlsx", other.accessToken());
+        assertEquals(HttpStatus.OK, exported.getStatusCode());
+        try (Workbook book = new XSSFWorkbook(new ByteArrayInputStream(exported.getBody()))) {
+            var sheet = book.getSheet("Requests");
+            assertEquals(1, sheet.getLastRowNum());
+            assertEquals("Shared laptop", sheet.getRow(1).getCell(0).getStringCellValue());
+        }
+    }
+
+    @Test
     void suppliersExportGuardsFormulaCells() throws Exception {
         Fixture admin = provision(uniqueSlug("docs"));
         createSupplier(admin.token(), "=cmd|'/c calc'!A0");
@@ -244,7 +275,10 @@ class DocumentExportIT extends AbstractIntegrationTest {
     }
 
     private AuthResponse member(Fixture admin) {
-        String email = "min@" + admin.slug() + ".test";
+        return member(admin, "min@" + admin.slug() + ".test");
+    }
+
+    private AuthResponse member(Fixture admin, String email) {
         ResponseEntity<AuthResponse> created = rest.exchange(
                 "/api/v1/users",
                 HttpMethod.POST,
@@ -280,12 +314,16 @@ class DocumentExportIT extends AbstractIntegrationTest {
     }
 
     private UUID createRequest(String token) {
+        return createRequest(token, "Laptops");
+    }
+
+    private UUID createRequest(String token, String title) {
         ResponseEntity<Map> response = rest.exchange(
                 "/api/v1/purchase-requests",
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
+                                "title", title,
                                 "items", List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
@@ -352,7 +390,11 @@ class DocumentExportIT extends AbstractIntegrationTest {
         ResponseEntity<Map> response = rest.exchange(
                 "/api/v1/invoices/" + invoice + "/payments",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("amountMinor", amountMinor), bearer(token)),
+                new HttpEntity<>(
+                        Map.of(
+                                "amountMinor", amountMinor,
+                                "clientReference", "pay-" + UUID.randomUUID()),
+                        bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }

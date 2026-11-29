@@ -14,6 +14,9 @@ public interface UserLookup {
 
     boolean existsInTenant(UUID userId, String tenantSlug);
 
+    /** True when the user still holds the permission in that workspace. */
+    boolean hasPermission(UUID userId, String tenantSlug, String permissionCode);
+
     /** Display card (email + name) for documents, or empty cross-tenant. */
     Optional<Card> cardInTenant(UUID userId, String tenantSlug);
 

@@ -27,6 +27,12 @@ public class UserLookupService implements UserLookup {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasPermission(UUID userId, String tenantSlug, String permissionCode) {
+        return users.hasPermission(userId, tenantSlug, permissionCode);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<UserLookup.Card> cardInTenant(UUID userId, String tenantSlug) {
         return users
                 .findByIdAndTenantSlug(userId, tenantSlug)

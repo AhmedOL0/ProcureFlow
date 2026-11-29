@@ -3,8 +3,10 @@ package com.procureflow.purchaseorder.application;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.procurement.application.OrderSourcePort;
 import com.procureflow.purchaseorder.domain.OrderItem;
+import com.procureflow.purchaseorder.domain.OrderReceipt;
 import com.procureflow.purchaseorder.domain.PurchaseOrder;
 import com.procureflow.purchaseorder.infrastructure.OrderItemRepository;
+import com.procureflow.purchaseorder.infrastructure.OrderReceiptRepository;
 import com.procureflow.purchaseorder.infrastructure.PurchaseOrderRepository;
 import com.procureflow.shared.web.ApiException;
 import com.procureflow.shared.web.Paged;
@@ -33,6 +35,7 @@ public class OrderService {
 
     private final PurchaseOrderRepository orders;
     private final OrderItemRepository lines;
+    private final OrderReceiptRepository receipts;
     private final OrderSourcePort requests;
     private final SupplierLookup suppliers;
     private final TenantProvisioning tenants;
@@ -41,12 +44,14 @@ public class OrderService {
     public OrderService(
             PurchaseOrderRepository orders,
             OrderItemRepository lines,
+            OrderReceiptRepository receipts,
             OrderSourcePort requests,
             SupplierLookup suppliers,
             TenantProvisioning tenants,
             ApplicationEventPublisher events) {
         this.orders = orders;
         this.lines = lines;
+        this.receipts = receipts;
         this.requests = requests;
         this.suppliers = suppliers;
         this.tenants = tenants;
@@ -59,7 +64,10 @@ public class OrderService {
         if (!suppliers.existsInTenant(supplierId, tenantSlug)) {
             throw ApiException.notFound("SUPPLIER_NOT_FOUND", "Supplier not found");
         }
-        OrderSourcePort.Snapshot snapshot = requests.snapshot(tenantSlug, requestId);
+        // Lock before reading the status: cancel locks the same request row,
+        // so one side wins and the loser never creates an order on a
+        // cancelled request.
+        OrderSourcePort.Snapshot snapshot = requests.snapshotForUpdate(tenantSlug, requestId);
         if (!"APPROVED".equals(snapshot.status())) {
             throw ApiException.conflict("NOT_APPROVED", "Only approved requests become orders");
         }
@@ -173,17 +181,34 @@ public class OrderService {
     }
 
     @Transactional
-    public PurchaseOrder receive(String tenantSlug, UUID actorId, UUID id, List<Receipt> receipts) {
+    public PurchaseOrder receive(
+            String tenantSlug, UUID actorId, UUID id, String clientReference, List<Receipt> receiptLines) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
+        String reference = clientReference == null ? "" : clientReference.trim();
+        if (reference.isEmpty() || reference.length() > 100) {
+            throw ApiException.badRequest(
+                    "INVALID_CLIENT_REFERENCE", "A client reference of at most 100 characters is required");
+        }
         PurchaseOrder order = orders
                 .lockByIdAndTenantId(id, tenantId)
                 .orElseThrow(() -> ApiException.notFound("ORDER_NOT_FOUND", "Purchase order not found"));
+        // A retry after a network failure carries the same reference. Return
+        // the order untouched instead of receiving the same goods twice.
+        var replay = receipts.findByTenantIdAndClientReference(tenantId, reference);
+        if (replay.isPresent()) {
+            if (!replay.get().getOrderId().equals(id)) {
+                throw ApiException.conflict(
+                        "DUPLICATE_RECEIPT_REFERENCE",
+                        "This client reference was already used for another order");
+            }
+            return order;
+        }
         String before = order.getStatus().name();
         if (order.getStatus() != PurchaseOrder.Status.SENT
                 && order.getStatus() != PurchaseOrder.Status.PARTIALLY_RECEIVED) {
             throw ApiException.conflict("INVALID_TRANSITION", "Only sent orders receive goods");
         }
-        if (receipts == null || receipts.isEmpty()) {
+        if (receiptLines == null || receiptLines.isEmpty()) {
             throw ApiException.badRequest("EMPTY_RECEIPT", "At least one received line is required");
         }
         // One fetch serves both the per-line checks and the fullness
@@ -194,7 +219,7 @@ public class OrderService {
         for (OrderItem line : lines.findAllByOrder_IdOrderByCreatedAt(order.getId())) {
             byId.put(line.getId(), line);
         }
-        for (Receipt receipt : receipts) {
+        for (Receipt receipt : receiptLines) {
             OrderItem line = byId.get(receipt.itemId());
             if (line == null) {
                 throw ApiException.notFound("ORDER_ITEM_NOT_FOUND", "Order line not found");
@@ -211,9 +236,12 @@ public class OrderService {
         boolean full = byId.values().stream().allMatch(OrderItem::isFullyReceived);
         order.setStatus(full ? PurchaseOrder.Status.RECEIVED : PurchaseOrder.Status.PARTIALLY_RECEIVED);
         orders.save(order);
+        receipts.save(new OrderReceipt(tenantId, order.getId(), reference));
         events.publishEvent(AuditTrailLogged.now(
                 tenantSlug, actorId, "ORDER_RECEIVED", "purchase_order", order.getId(),
-                Map.of("status", before), Map.of("status", order.getStatus().name(), "lines", receipts.size())));
+                Map.of("status", before),
+                Map.of("status", order.getStatus().name(), "lines", receiptLines.size(),
+                        "clientReference", reference)));
         return order;
     }
 

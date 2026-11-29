@@ -3,6 +3,7 @@ package com.procureflow.invoice.infrastructure;
 import com.procureflow.invoice.domain.InvoicePayment;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,8 @@ import org.springframework.data.repository.query.Param;
 public interface InvoicePaymentRepository extends JpaRepository<InvoicePayment, UUID> {
 
     List<InvoicePayment> findAllByInvoice_IdOrderByCreatedAt(UUID invoiceId);
+
+    Optional<InvoicePayment> findByTenantIdAndClientReference(UUID tenantId, String clientReference);
 
     @Query("select coalesce(sum(p.amountMinor), 0) from InvoicePayment p where p.invoice.id = :invoiceId")
     long sumPaidByInvoiceId(@Param("invoiceId") UUID invoiceId);

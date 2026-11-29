@@ -129,9 +129,46 @@ class InvoiceIT extends AbstractIntegrationTest {
         ResponseEntity<Map> overpaid = rest.exchange(
                 "/api/v1/invoices/" + invoice + "/payments",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("amountMinor", 1), bearer(admin.token())),
+                new HttpEntity<>(
+                        Map.of("amountMinor", 1, "clientReference", "pay-" + UUID.randomUUID()),
+                        bearer(admin.token())),
                 Map.class);
         assertEquals(HttpStatus.CONFLICT, overpaid.getStatusCode());
+    }
+
+    @Test
+    void paymentReferenceMakesRetriesIdempotent() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        Flow flow = sentOrder(admin.token());
+        UUID invoice = invoiceId(
+                admin.token(), flow.order(), "INV-001",
+                List.of(Map.of("orderItemId", flow.line(), "quantity", 2)));
+        String reference = "pay-" + UUID.randomUUID();
+
+        Map<String, Object> first = pay(admin.token(), invoice, 50000L, reference);
+        assertEquals("PARTIAL", first.get("status"));
+        long paid = ((Number) first.get("paidMinor")).longValue();
+
+        Map<String, Object> replay = pay(admin.token(), invoice, 50000L, reference);
+        assertEquals(paid, ((Number) replay.get("paidMinor")).longValue());
+        assertEquals("PARTIAL", replay.get("status"));
+    }
+
+    @Test
+    void paymentReferenceIsUniquePerTenant() {
+        Fixture admin = provision(uniqueSlug("acme"));
+        Flow firstFlow = sentOrder(admin.token());
+        Flow secondFlow = sentOrder(admin.token());
+        UUID first = invoiceId(
+                admin.token(), firstFlow.order(), "INV-001",
+                List.of(Map.of("orderItemId", firstFlow.line(), "quantity", 1)));
+        UUID second = invoiceId(
+                admin.token(), secondFlow.order(), "INV-002",
+                List.of(Map.of("orderItemId", secondFlow.line(), "quantity", 1)));
+        String reference = "pay-" + UUID.randomUUID();
+
+        assertEquals(HttpStatus.OK, payResponse(admin.token(), first, 1000L, reference).getStatusCode());
+        assertEquals(HttpStatus.CONFLICT, payResponse(admin.token(), second, 1000L, reference).getStatusCode());
     }
 
     @Test
@@ -221,7 +258,9 @@ class InvoiceIT extends AbstractIntegrationTest {
                 return rest.exchange(
                         "/api/v1/invoices/" + invoice + "/payments",
                         HttpMethod.POST,
-                        new HttpEntity<>(Map.of("amountMinor", 179800L), bearer(admin.token())),
+                        new HttpEntity<>(
+                                Map.of("amountMinor", 179800L, "clientReference", "pay-" + UUID.randomUUID()),
+                                bearer(admin.token())),
                         Map.class);
             };
             Future<ResponseEntity<Map>> attemptA = pool.submit(attempt);
@@ -366,7 +405,11 @@ class InvoiceIT extends AbstractIntegrationTest {
         ResponseEntity<Map> response = rest.exchange(
                 "/api/v1/purchase-orders/" + order + "/receive",
                 HttpMethod.POST,
-                new HttpEntity<>(Map.of("lines", List.of(Map.of("itemId", line, "quantity", qty))), bearer(token)),
+                new HttpEntity<>(
+                        Map.of(
+                                "clientReference", "rcv-" + UUID.randomUUID(),
+                                "lines", List.of(Map.of("itemId", line, "quantity", qty))),
+                        bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -387,14 +430,23 @@ class InvoiceIT extends AbstractIntegrationTest {
     }
 
     private Map<String, Object> pay(String token, UUID invoice, long amount) {
-        ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/invoices/" + invoice + "/payments",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("amountMinor", amount), bearer(token)),
-                Map.class);
+        return pay(token, invoice, amount, "pay-" + UUID.randomUUID());
+    }
+
+    private Map<String, Object> pay(String token, UUID invoice, long amount, String reference) {
+        ResponseEntity<Map> response = payResponse(token, invoice, amount, reference);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         return response.getBody();
+    }
+
+    private ResponseEntity<Map> payResponse(String token, UUID invoice, long amount, String reference) {
+        return rest.exchange(
+                "/api/v1/invoices/" + invoice + "/payments",
+                HttpMethod.POST,
+                new HttpEntity<>(
+                        Map.of("amountMinor", amount, "clientReference", reference), bearer(token)),
+                Map.class);
     }
 
     private org.springframework.http.HttpHeaders withIdempotency(String token) {

@@ -37,8 +37,8 @@ public class RequestDocumentService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] document(String tenantSlug, UUID actorId, UUID requestId) {
-        PurchaseRequest request = requests.get(tenantSlug, requestId);
+    public byte[] document(String tenantSlug, UUID actorId, boolean admin, UUID requestId) {
+        PurchaseRequest request = requests.getVisible(tenantSlug, requestId, actorId, admin);
         UserLookup.Card requester = users.cardInTenant(request.getRequester().getId(), tenantSlug).orElse(null);
         List<PurchaseRequestItem> lines = request.getItems() == null ? List.of() : request.getItems();
         long total = lines.stream().mapToLong(PurchaseRequestItem::lineTotalMinor).sum();

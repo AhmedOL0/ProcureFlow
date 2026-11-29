@@ -78,8 +78,20 @@ public class UserAdminService {
                 .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "User not found"));
     }
 
+    /** Seeder path: no acting admin, no audit row. */
     public User create(
             String tenantSlug,
+            String email,
+            String password,
+            String firstName,
+            String lastName,
+            Set<String> roleNames) {
+        return create(tenantSlug, null, email, password, firstName, lastName, roleNames);
+    }
+
+    public User create(
+            String tenantSlug,
+            UUID actorId,
             String email,
             String password,
             String firstName,
@@ -99,6 +111,11 @@ public class UserAdminService {
         user.getRoles().addAll(roleProvisioning.resolveRoles(tenantSlug, roleNames));
         users.save(user);
         verification.sendFor(user);
+        if (actorId != null) {
+            events.publishEvent(AuditTrailLogged.now(
+                    tenantSlug, actorId, "USER_CREATED", "user", user.getId(), null,
+                    Map.of("roles", String.join(",", roleNames.stream().sorted().toList()))));
+        }
         return user;
     }
 
@@ -124,12 +141,15 @@ public class UserAdminService {
      * session of the target ends here — all refresh tokens are revoked so a
      * compromised password stops working everywhere at once.
      */
-    public void resetPassword(String tenantSlug, UUID userId, String newPassword) {
+    public void resetPassword(String tenantSlug, UUID actorId, UUID userId, String newPassword) {
         PasswordPolicy.requireValid(newPassword);
         User user = get(tenantSlug, userId);
         user.setPasswordHash(encoder.encode(newPassword));
         users.save(user);
         revokeAllSessions(user.getId());
+        events.publishEvent(AuditTrailLogged.now(
+                tenantSlug, actorId, "USER_PASSWORD_RESET", "user", user.getId(), null,
+                Map.of("sessionsRevoked", true)));
     }
 
     /**

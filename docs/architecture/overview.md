@@ -44,6 +44,16 @@ Browser (JWT) → API → tenant filter sets `TenantContext` → controller call
 application use case → JPA transaction (row locks where money moves) →
 domain events published → notification/audit/analytics react async.
 
+## Draft visibility (intra-tenant)
+
+A purchase request in `DRAFT` is private: only its requester and tenant
+admins can read it through the list, one-request read, PDF dossier or
+xlsx export. A foreign draft answers 404, never 403, so ids do not reveal
+that the draft exists. Every later status is workspace-readable. The
+policy lives in `PurchaseRequestService.pageVisible` and `getVisible`;
+`mine` remains the requester's own slice. Requester names on submitted
+requests stay visible so approvers know who raised the demand.
+
 ## What exists in Phase 1
 
 Module packages with ownership docs, core identity/organization entities,

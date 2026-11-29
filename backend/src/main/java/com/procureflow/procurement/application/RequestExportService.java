@@ -49,8 +49,8 @@ public class RequestExportService {
 
     @Transactional(readOnly = true)
     public List<RequestExportRow> exportRows(
-            String tenantSlug, PurchaseRequest.Status status, String query, UUID actorId) {
-        long total = requests.page(tenantSlug, status, query, 0, 1).totalElements();
+            String tenantSlug, PurchaseRequest.Status status, String query, UUID actorId, boolean admin) {
+        long total = requests.pageVisible(tenantSlug, actorId, admin, status, query, 0, 1).totalElements();
         if (total > Spreadsheet.MAX_EXPORT_ROWS) {
             throw ApiException.badRequest(
                     "EXPORT_TOO_LARGE",
@@ -60,7 +60,8 @@ public class RequestExportService {
         if (total == 0) {
             return List.of();
         }
-        List<PurchaseRequest> found = requests.page(tenantSlug, status, query, 0, (int) total).content();
+        List<PurchaseRequest> found =
+                requests.pageVisible(tenantSlug, actorId, admin, status, query, 0, (int) total).content();
         Set<UUID> requesterIds =
                 found.stream().map(request -> request.getRequester().getId()).collect(Collectors.toSet());
         Map<UUID, UserLookup.Card> cards = users.cardsInTenant(requesterIds, tenantSlug);
