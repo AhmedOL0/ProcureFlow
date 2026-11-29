@@ -4,26 +4,54 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit final UX pass (fix/audit-p5-final-ux, PR #53).** The
-remaining epic 17 tickets close the list and dialog rough edges: admin
-routes carry an authority guard and the settings admin block only shows
-what the role can open; budget KPIs cover the loaded page while the
-footer keeps the server total; supplier status/category filters and
-totals run server-side; the directory row payload is one batched summary
-read; recent approval decisions load in one batch; Copilot clears state
-per mode, reloads history after an extraction and saves extracted items;
-`returnUrl` is same-origin validated and a refresh failure keeps the
-current page as the login target; detail and analytics pages react to
-route/query-param changes; and the API base is deployment config written
-by the container entrypoint, with the shell and config served no-cache.
-The order, invoice, request-item and workflow pickers search and page
-server-side beyond 100 records. Gates: 78 Vitest, 116 Playwright runs,
-build 0. Backend 217 IT + 87 unit/ArchUnit.
+**Correctness P2 (fix/audit-p6-correctness, PR #54).** Epic 20 closes
+the backend correctness findings: order creation locks the request and
+rechecks APPROVED against a concurrent cancel; delegations only cover the
+delegator's current step and stop when the delegator loses the approver
+permission; payments and goods receipts carry a per-tenant client
+reference and replay instead of double-booking; idempotency keys are
+validated and scoped to tenant + requester; credentials, admin and master
+data mutations write audit rows; uniqueness races answer actionable 409s;
+drafts are private to their requester and tenant admins across list, get,
+PDF and xlsx; the throttle purge has its own index; and the refresh-token
+transport is decided and documented. Gates: 80 Vitest, 116 Playwright
+runs, build 0. Backend 236 IT + 87 unit/ArchUnit.
 
-The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50);
-this pass ships in PR #53.
+The final UX pass shipped in PR #53; epics 15, 16 and 17 are closed.
 
 ## Completed
+
+### Correctness P2 (PR #54)
+- Order creation reads the request through a pessimistic lock
+  (`snapshotForUpdate`) and rechecks APPROVED; cancel locks the same row,
+  so a race leaves one winner and never creates a draft order on a
+  cancelled request.
+- Delegation authorization is scoped to the delegator named by the
+  current step, and the delegator must still hold `procurement:approve`
+  at decision time; without a workflow the same permission check applies.
+- `clientReference` on invoice payments and goods receipts is unique per
+  tenant; a replay returns the current invoice/order without applying the
+  amount or quantities twice, and reusing a reference on another document
+  answers 409.
+- `Idempotency-Key` is validated (not blank, at most 100 characters) and
+  scoped to tenant + requester, so two members may use the same key.
+- Audit rows cover helpdesk password reset, self password change, user
+  creation, invite issue/revoke, supplier create/update/delete and
+  department create/rename/delete; payloads carry no secrets.
+- Uniqueness violations map to actionable 409 codes (`PERFORMANCE_EXISTS`,
+  `CATEGORY_EXISTS`, `DEPARTMENT_EXISTS`, `TENANT_EXISTS`, ...), and a
+  concurrent first registration can no longer silently join the winner's
+  new workspace.
+- Draft policy: a DRAFT request is readable only by its requester and
+  tenant admins through list, get, PDF and xlsx; foreign drafts answer
+  404. Documented in `docs/architecture/overview.md`.
+- `ix_auth_throttle_requested_at` serves the throttle purge; AI usage
+  already aggregates by feature/month in SQL.
+- Refresh transport decided: body token in localStorage for the SPA and
+  mobile, HttpOnly cookie deferred (ADR-013), security doc aligned.
+- Gates: 80 Vitest, 116 Playwright runs (true payment round-trip now
+  asserted), build 0; backend 236 IT + 87 unit/ArchUnit.
+
 
 ### Audit final UX pass (PR #53)
 - Admin navigation: `adminGuard` gates `/admin` routes on the authority
@@ -556,7 +584,10 @@ this pass ships in PR #53.
 
 ## Next up
 
-1. Live Groq and Brevo proof need real keys and a validated sender; the
+1. Epic 18 (infrastructure, observability and release): Docker/CI
+   hardening, Alertmanager and backup/WAL/disk alerts, retention,
+   Dependabot/SBOM, tags and rollback.
+2. Live Groq and Brevo proof need real keys and a validated sender; the
    app behaves correctly while both are disabled (503 per AI use case,
    log-mode mail).
 2. Zoneless Angular remains the target after the measured OnPush step;
@@ -603,8 +634,9 @@ this pass ships in PR #53.
 - Component library: **decided 2026-10-09 — Angular Material v21** (tables,
   a11y, speed for the data-dense back office; themed to pass the anti-slop
   gates). Unblocks `frontend-auth` and all feature screens.
-- Refresh transport for web: HttpOnly cookie vs body token (decide with
-  first client; mobile needs the body variant).
+- Refresh transport: **decided 2026-11-29 - body token in localStorage**
+  for the SPA and future mobile client; HttpOnly cookie deferred until a
+  real edge or BFF exists (ADR-013).
 - OAuth2/social login: out of scope until a customer asks.
 - Cloud provider + state backend for Terraform (DevOps epic).
 - Coverage floors: enforced (`pom.xml`: line 0.70 / branch 0.40 fail the build).
