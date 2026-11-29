@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -8,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LucideAngularModule } from 'lucide-angular';
-import { forkJoin, of } from 'rxjs';
+import { debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 
 import { AuthService } from '../../core/auth/auth.service';
 import type { I18nKey } from '../../core/i18n/en';
@@ -77,6 +78,9 @@ export class WorkflowsComponent {
   protected readonly selectedLane = signal<Workflow | null>(null);
   protected readonly delegations = signal<Delegation[]>([]);
   protected readonly users = signal<WorkspaceUser[]>([]);
+  readonly userSearch = new FormControl('', { nonNullable: true });
+  readonly userTotal = signal(0);
+  private userPage = 0;
   protected readonly notice = signal<{ key: I18nKey; vars: Record<string, string | number> } | null>(
     null,
   );
@@ -119,6 +123,37 @@ export class WorkflowsComponent {
 
   constructor() {
     this.reload();
+    this.userSearch
+      .valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => {
+        this.userPage = 0;
+        this.loadUsers(true);
+      });
+  }
+
+  private loadUsers(reset: boolean): void {
+    if (reset) {
+      this.userPage = 0;
+    }
+    if (!this.canSeeUsers) {
+      this.users.set([]);
+      this.userTotal.set(0);
+      return;
+    }
+    this.org
+      .users(this.userSearch.value, reset ? 0 : this.userPage, 50)
+      .subscribe({
+        next: (result) => {
+          this.users.update((rows) => (reset ? result.rows : [...rows, ...result.rows]));
+          this.userTotal.set(result.total);
+        },
+        error: () => undefined,
+      });
+  }
+
+  loadMoreUsers(): void {
+    this.userPage++;
+    this.loadUsers(false);
   }
 
   reload(): void {
@@ -129,13 +164,10 @@ export class WorkflowsComponent {
     forkJoin({
       lanes: this.policies.workflows(),
       delegations: this.policies.delegations(),
-      // Approver picker: first user page (bounded read, not the directory).
-      users: this.canSeeUsers ? this.org.users('', 0, 100) : of({ rows: [], total: 0 }),
     }).subscribe({
-      next: ({ lanes, delegations, users }) => {
+      next: ({ lanes, delegations }) => {
         this.lanes.set(lanes ?? []);
         this.delegations.set(delegations ?? []);
-        this.users.set(users.rows);
         const selected = this.selectedLane();
         const kept = (lanes ?? []).find((lane) => lane.id === selected?.id) ?? null;
         this.selectedLane.set(kept);
@@ -151,6 +183,7 @@ export class WorkflowsComponent {
         this.loading.set(false);
       },
     });
+    this.loadUsers(true);
   }
 
   selectLane(lane: Workflow): void {

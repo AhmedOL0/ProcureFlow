@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -68,7 +69,14 @@ export class BudgetDetailComponent {
   protected readonly holdColumns = ['request', 'amount', 'held'];
 
   constructor() {
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.load(params.get('id') ?? '');
+    });
+  }
+
+  private load(id: string): void {
+    this.loading.set(true);
+    this.failure.set(null);
     forkJoin({ pot: this.budgets.get(id), holds: this.budgets.reservations(id) }).subscribe({
       next: ({ pot, holds }) => {
         this.pot.set(pot);

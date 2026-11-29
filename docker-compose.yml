@@ -127,6 +127,10 @@ services:
         ANGULAR_API_URL: ${ANGULAR_API_URL:-http://localhost:8080}
     container_name: procureflow-frontend
     restart: unless-stopped
+    environment:
+      # Runtime API base read by the container entrypoint. Keep it equal to
+      # the build ARG so the nginx CSP connect-src matches.
+      API_URL: ${ANGULAR_API_URL:-http://localhost:8080}
     depends_on:
       backend:
         condition: service_healthy

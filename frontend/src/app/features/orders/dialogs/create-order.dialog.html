@@ -2,6 +2,10 @@
 <mat-dialog-content>
   <div class="dialog-form">
     <mat-form-field appearance="outline">
+      <mat-label>{{ lang.t('ord.reqSearch') }}</mat-label>
+      <input matInput [formControl]="requestSearch" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
       <mat-label>{{ lang.t('ord.reqLabel') }}</mat-label>
       <mat-select [formControl]="requestControl">
         @for (request of approved(); track request.id) {
@@ -14,6 +18,15 @@
         <mat-hint>{{ lang.t('ord.reqHint') }}</mat-hint>
       }
     </mat-form-field>
+    @if (approved().length < requestTotal()) {
+      <button type="button" mat-button (click)="loadMoreRequests()">
+        {{ lang.t('common.loadMore') }} ({{ approved().length }}/{{ requestTotal() }})
+      </button>
+    }
+    <mat-form-field appearance="outline">
+      <mat-label>{{ lang.t('ord.supSearch') }}</mat-label>
+      <input matInput [formControl]="supplierSearch" />
+    </mat-form-field>
     <mat-form-field appearance="outline">
       <mat-label>{{ lang.t('sup.colSupplier') }}</mat-label>
       <mat-select [formControl]="supplierControl">
@@ -25,6 +38,11 @@
         <mat-error>{{ lang.t('ord.supError') }}</mat-error>
       }
     </mat-form-field>
+    @if (vendors().length < supplierTotal()) {
+      <button type="button" mat-button (click)="loadMoreSuppliers()">
+        {{ lang.t('common.loadMore') }} ({{ vendors().length }}/{{ supplierTotal() }})
+      </button>
+    }
     @if (failure()) {
       <p class="dialog-error" role="alert">{{ failure() }}</p>
     }

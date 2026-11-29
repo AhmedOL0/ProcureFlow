@@ -87,7 +87,7 @@ export class BudgetListComponent {
     const sum = (pick: (row: Budget) => number): number =>
       page.reduce((acc, row) => acc + (pick(row) ?? 0), 0);
     return {
-      pots: this.page().length,
+      pots: page.length,
       committed: page.filter((row) => (row.remainingMinor ?? 0) <= 0).length,
       singleCurrency: currencies.size <= 1 ? [...currencies][0] ?? 'MAD' : null,
       allocated: sum((row) => row.amountMinor ?? 0),

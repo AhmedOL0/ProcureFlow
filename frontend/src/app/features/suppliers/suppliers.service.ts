@@ -17,6 +17,14 @@ export interface SupplierPage {
   total: number;
 }
 
+/** Batched directory-row payload; one call fills every row on the page. */
+export interface SupplierSummary {
+  id?: string;
+  primaryContact?: SupplierContact | null;
+  categories?: SupplierCategory[];
+  averageOnTime?: number | null;
+}
+
 /**
  * Thin typed client over the supplier contract — no duplicated business
  * rules. The single-primary invariant, search semantics and reference
@@ -32,10 +40,14 @@ export class SuppliersService {
     query: string | null,
     pageIndex: number,
     pageSize: number,
+    categoryId?: string | null,
   ): Observable<SupplierPage> {
     let params = new HttpParams().set('page', pageIndex).set('size', pageSize);
     if (status) {
       params = params.set('status', status);
+    }
+    if (categoryId) {
+      params = params.set('categoryId', categoryId);
     }
     if (query?.trim()) {
       params = params.set('q', query.trim());
@@ -43,6 +55,13 @@ export class SuppliersService {
     return this.http
       .get<components['schemas']['PagedSupplierResponse']>(`${this.base}/suppliers`, { params })
       .pipe(map((result) => ({ rows: result?.content ?? [], total: result?.totalElements ?? 0 })));
+  }
+
+  /** One call for the whole page, instead of contacts/categories/scores per row. */
+  summaries(ids: string[]): Observable<SupplierSummary[]> {
+    return this.http.get<SupplierSummary[]>(`${this.base}/suppliers/summaries`, {
+      params: { ids: ids.join(',') },
+    });
   }
 
   get(id: string): Observable<Supplier> {
@@ -110,10 +129,17 @@ export class SuppliersService {
   }
 
   /** Filtered directory as xlsx; the server filename wins. */
-  exportXlsx(status: string | null, query: string | null): Observable<Download> {
+  exportXlsx(
+    status: string | null,
+    query: string | null,
+    categoryId?: string | null,
+  ): Observable<Download> {
     let params = new HttpParams();
     if (status) {
       params = params.set('status', status);
+    }
+    if (categoryId) {
+      params = params.set('categoryId', categoryId);
     }
     if (query?.trim()) {
       params = params.set('q', query.trim());

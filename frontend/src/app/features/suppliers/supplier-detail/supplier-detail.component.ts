@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
@@ -71,8 +72,10 @@ export class SupplierDetailComponent {
     return { avg: Math.round(avg * 10) / 10, periods: this.performances().length };
   });
 
+  private readonly routeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
+
   private supplierId(): string {
-    return this.route.snapshot.paramMap.get('id') ?? '';
+    return this.routeId();
   }
 
   protected crumbsFor(name: string | null | undefined): { label: string; url?: string }[] {
@@ -96,7 +99,10 @@ export class SupplierDetailComponent {
   }
 
   constructor() {
-    this.reload();
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.routeId.set(params.get('id') ?? '');
+      this.reload();
+    });
   }
 
   reload(): void {

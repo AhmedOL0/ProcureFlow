@@ -36,7 +36,7 @@
       } @else {
         <ul class="pf-list">
           @for (department of departments(); track department.id) {
-            @let count = memberCount(department.id);
+            @let count = department.memberCount ?? 0;
             <li class="pf-list__row">
               <span class="pf-list__main">
                 <span>{{ department.name }}</span>

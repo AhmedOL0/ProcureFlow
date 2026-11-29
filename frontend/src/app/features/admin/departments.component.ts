@@ -147,13 +147,6 @@ export class DepartmentsComponent {
     return this.departments().find((d) => d.id === departmentId)?.name ?? departmentId.slice(0, 8);
   }
 
-  protected memberCount(departmentId: string | null | undefined): number {
-    if (!departmentId) {
-      return 0;
-    }
-    return this.memberships().filter((m) => m.departmentId === departmentId).length;
-  }
-
   protected memberLabel(count: number): string {
     return count === 1
       ? this.lang.t('admin.memberOne')

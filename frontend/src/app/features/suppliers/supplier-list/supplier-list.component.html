@@ -115,7 +115,7 @@
           (retry)="reload()"
         />
       }
-    } @else if (filtered().length === 0) {
+    } @else if (pageRows().length === 0) {
       <pf-empty-state
         [icon]="icons.truck"
         [title]="lang.t('sup.noMatch')"

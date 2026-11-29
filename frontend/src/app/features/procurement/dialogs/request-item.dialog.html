@@ -28,6 +28,10 @@
       }
     </mat-form-field>
     <mat-form-field appearance="outline">
+      <mat-label>{{ lang.t('ord.supSearch') }}</mat-label>
+      <input matInput [formControl]="supplierSearch" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
       <mat-label>{{ lang.t('req.supplierLabel') }}</mat-label>
       <mat-select formControlName="supplierId">
         <mat-option [value]="null">{{ lang.t('req.noneOption') }}</mat-option>
@@ -36,6 +40,11 @@
         }
       </mat-select>
     </mat-form-field>
+    @if (options().length < supplierTotal()) {
+      <button type="button" mat-button (click)="loadMoreSuppliers()">
+        {{ lang.t('common.loadMore') }} ({{ options().length }}/{{ supplierTotal() }})
+      </button>
+    }
     @if (failure()) {
       <p class="dialog-error" role="alert">{{ failure() }}</p>
     }

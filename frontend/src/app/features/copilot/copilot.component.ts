@@ -139,7 +139,13 @@ export class CopilotComponent {
       return;
     }
     this.mode.set(mode);
+    // Each mode owns one answer/draft. Clearing on switch prevents a chat
+    // answer from lingering over the extraction form (or vice versa).
     this.failure.set(null);
+    this.answer.set(null);
+    this.latencyMs.set(null);
+    this.draft.set(null);
+    this.draftSaved.set(false);
     if (mode === 'extract' && !this.historyLoaded) {
       this.historyLoaded = true;
       this.loadHistory();
@@ -207,10 +213,12 @@ export class CopilotComponent {
     }
     this.draft.set(null);
     this.draftSaved.set(false);
-    this.run(this.copilot.extractRequest(this.narrativeBox.value.trim()), (draft) =>
-      this.draft.set(draft as RequestDraft),
-    );
-    this.loadHistory();
+    this.run(this.copilot.extractRequest(this.narrativeBox.value.trim()), (draft) => {
+      this.draft.set(draft as RequestDraft);
+      // Read the shelf after the write lands, so the new extraction is in it.
+      this.historyLoaded = true;
+      this.loadHistory();
+    });
   }
 
   compare(): void {
@@ -245,6 +253,13 @@ export class CopilotComponent {
         {
           title: (draft.title ?? this.lang.t('ai.draftFallback')).slice(0, 200),
           ...(priority ? { priority } : {}),
+          // The extraction already validated these lines; dropping them
+          // forced the user to retype the draft the model just produced.
+          items: (draft.items ?? []).map((item) => ({
+            description: (item.description ?? '').slice(0, 500),
+            quantity: item.quantity ?? 1,
+            unitPriceMinor: item.unitPriceMinor ?? 0,
+          })),
         },
         idempotencyKey,
       )

@@ -103,6 +103,20 @@
       }
     </section>
 
+    @if (canApprove) {
+      <div class="pf-form-row">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>{{ lang.t('admin.approverSearch') }}</mat-label>
+          <input matInput [formControl]="userSearch" />
+        </mat-form-field>
+        @if (users().length < userTotal()) {
+          <button type="button" mat-stroked-button (click)="loadMoreUsers()">
+            {{ lang.t('common.loadMore') }} ({{ users().length }}/{{ userTotal() }})
+          </button>
+        }
+      </div>
+    }
+
     @if (selectedLane(); as lane) {
       <section class="pf-panel" [attr.aria-label]="lang.t('admin.laneSteps')">
         <h2>{{ lang.tx('admin.stepsHead', { name: lane.name ?? '', n: steps().length }) }}</h2>

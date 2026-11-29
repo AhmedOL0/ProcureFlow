@@ -151,6 +151,13 @@ export class ProcurementService {
     return this.http.get<Decision>(`${this.base}/approvals/decisions`, { params: { requestId } });
   }
 
+  /** One read for a page of decided requests, not one call per row. */
+  decisionsFor(requestIds: string[]): Observable<Decision[]> {
+    return this.http.get<Decision[]>(`${this.base}/approvals/decisions/batch`, {
+      params: { requestIds: requestIds.join(',') },
+    });
+  }
+
   approvalState(requestId: string): Observable<ApprovalState> {
     return this.http.get<ApprovalState>(`${this.base}/approvals/state`, { params: { requestId } });
   }

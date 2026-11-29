@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -144,8 +145,10 @@ export class RequestDetailComponent {
     return { reserved, total, remaining: pot.remainingMinor ?? 0, used };
   });
 
+  private readonly routeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
+
   private requestId(): string {
-    return this.route.snapshot.paramMap.get('id') ?? '';
+    return this.routeId();
   }
 
   protected crumbsFor(title: string | null | undefined): { label: string; url?: string }[] {
@@ -156,7 +159,10 @@ export class RequestDetailComponent {
   }
 
   constructor() {
-    this.reload();
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.routeId.set(params.get('id') ?? '');
+      this.reload();
+    });
   }
 
   reload(): void {

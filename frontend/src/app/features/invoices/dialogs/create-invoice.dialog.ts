@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,6 +14,7 @@ import { OrderLine, OrderService, PurchaseOrder } from '../../orders/orders.serv
 import { userMessageFor, parseApiFailure } from '../../../shared/utils/api-errors';
 
 const INVOICABLE = ['SENT', 'PARTIALLY_RECEIVED', 'RECEIVED'];
+const PAGE_SIZE = 50;
 
 /** Book an invoice against a sent order's lines. Over-invoicing is rejected. */
 @Component({
@@ -37,22 +38,37 @@ export class CreateInvoiceDialogComponent {
   });
   readonly quantities = signal<{ line: OrderLine; control: FormControl<number> }[]>([]);
   readonly candidates = signal<PurchaseOrder[]>([]);
+  readonly ordersTotal = signal(0);
+  readonly loadedOrders = computed(() => this.allOrders().length);
+  private readonly allOrders = signal<PurchaseOrder[]>([]);
+  private orderPage = 0;
   readonly busy = signal(false);
   readonly failure = signal<string | null>(null);
 
   constructor() {
-    // Dropdown scope: first page (bounded read, not the directory).
-    this.orders.list(null, 0, 100).subscribe({
+    this.orderControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => this.loadLines(id));
+    this.loadOrders(true);
+  }
+
+  private loadOrders(reset: boolean): void {
+    this.orders.list(null, reset ? 0 : this.orderPage, PAGE_SIZE).subscribe({
       next: (result) => {
-        const open = result.rows.filter((o) => INVOICABLE.includes(o.status ?? ''));
+        const raw = reset ? result.rows : [...this.allOrders(), ...result.rows];
+        this.allOrders.set(raw);
+        this.ordersTotal.set(result.total);
+        const open = raw.filter((o) => INVOICABLE.includes(o.status ?? ''));
         this.candidates.set(open);
-        if (open.length === 1 && open[0]?.id) {
+        if (open.length === 1 && open[0]?.id && !this.orderControl.value) {
           this.orderControl.setValue(open[0]?.id ?? '');
         }
       },
       error: (error: unknown) => this.failure.set(userMessageFor(parseApiFailure(error))),
     });
-    this.orderControl.valueChanges.pipe(takeUntilDestroyed()).subscribe((id) => this.loadLines(id));
+  }
+
+  loadMoreOrders(): void {
+    this.orderPage++;
+    this.loadOrders(false);
   }
 
   private loadLines(orderId: string): void {

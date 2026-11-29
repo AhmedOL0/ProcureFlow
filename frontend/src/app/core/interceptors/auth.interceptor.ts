@@ -23,7 +23,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
     catchError((error: unknown) => {
       if (!(error instanceof HttpErrorResponse) || error.status !== 401 || req.context.get(RETRIED)) {
         if (error instanceof HttpErrorResponse && error.status === 401) {
-          auth.logout();
+          auth.sessionExpired();
         }
         return throwError(() => error);
       }
@@ -37,7 +37,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           ),
         ),
         catchError((refreshError: unknown) => {
-          auth.logout();
+          auth.sessionExpired();
           return throwError(() => refreshError);
         }),
       );
