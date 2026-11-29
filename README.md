@@ -158,13 +158,13 @@ every push):
   account (incl. token races),
   roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
-- Frontend unit: `cd frontend && npm test` (Vitest, 76 tests)
+- Frontend unit: `cd frontend && npm test` (Vitest, 78 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
-  (86 runs: 43 tests × chromium + firefox: 20 stubbed critical journeys
-  incl. chart drills and document download/import, 7 auth, 7 axe, 4 language,
-  4 theme, 1 smoke: request-to-approval, unsaved-draft guard, budget, order,
-  invoice, admin, analytics, copilot success/failure, copilot history,
-  notifications, settings, session expiry)
+  (102 runs: 36 functional tests × chromium + firefox, 22 axe page sweeps on
+  chromium, 8 mobile 390x844 overflow checks; the functional suite covers
+  request-to-approval, unsaved-draft guard, budget, order, invoice, admin,
+  analytics chart drills, copilot success/failure and history, notifications,
+  settings and session expiry)
 - API types: regenerate after any API change and commit the result.
 
 ## AI architecture

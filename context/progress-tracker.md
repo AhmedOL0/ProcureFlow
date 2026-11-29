@@ -4,21 +4,43 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit UX stability (fix/audit-p3-ux, this change).** Purchase-request
-responses carry the line currency, so lists, dossier, approval inbox and
-dashboard totals no longer default EUR or USD to MAD. Action failures
-render as inline notices while the loaded dossier stays visible;
-destructive actions confirm with Cancel focused; item and payment dialogs
-take major units with dot or comma decimals. Role codes localize in both
-catalogs and the last hardcoded plural reads from the catalog. Angular
-build warnings are clear. Gates: 215 IT + 87 unit/ArchUnit, 76 Vitest,
-86 Playwright runs, build 0.
+**Audit accessibility and performance (fix/audit-p4-a11y-perf, this
+change).** The axe sweep now covers every page family on Chromium, from
+login and dashboard through approvals, orders, invoices, budgets,
+analytics, copilot, workspace and admin, and a 390x844 mobile project
+checks page-level horizontal overflow. Route changes move focus to the
+main region, the spend and category charts expose keyboard-operable drill
+buttons, and Intl formatters are memoized by locale and options. All 28
+feature components run OnPush, and the dashboard's ECharts block is
+deferred until it has data and enters the viewport. Gates: 78 Vitest,
+102 Playwright runs, build 0. Backend unchanged at 215 IT + 87
+unit/ArchUnit.
 
-The P2 resilience phase is merged (PR #50).
+The UX and P2 phases are merged (PRs #51 and #50).
 
 ## Completed
 
-### Audit UX stability (fix/audit-p3-ux, this change)
+### Audit accessibility and performance (fix/audit-p4-a11y-perf, this change)
+- Axe page sweep: 22 pages on Chromium, including login/register, every
+  operations page, analytics, copilot, workspace and the admin surface.
+- Firefox keeps the functional suite and the theme/language axe tests;
+  its content process crashes under the full page-family axe sweep, so
+  Chromium owns that gate.
+- `mobile.spec.ts` at 390x844 asserts no document-level horizontal
+  overflow on dashboard, requests, suppliers, approvals, orders, invoices,
+  budgets and analytics.
+- Shell focuses `#main-content` after the first NavigationEnd, so keyboard
+  and screen-reader users land inside the new page.
+- Spend and category charts expose visible month/category drill buttons;
+  the canvas stays aria-hidden with the sr-only tables as the data
+  alternative.
+- Intl number, date and relative formatters are memoized by locale and
+  options.
+- All 28 feature components are OnPush; the dashboard chart block uses
+  `@defer (on viewport)` and only exists when spend data is present.
+- Gates: 78 Vitest, 102 Playwright runs, build 0.
+
+### Audit UX stability (merged PR #51)
 - `PurchaseRequestResponse.currency` derives from the single line
   currency; request lists, dossier, inbox, dashboard and budget context
   format with it.
