@@ -33,7 +33,7 @@
         <poi.version>5.4.0</poi.version>
         <pdfbox.version>3.0.2</pdfbox.version>
         <!-- Logstash encoder 8.x targets logback 1.5 (Boot 3.5); not Boot-managed. -->
-        <logstash.version>8.0</logstash.version>
+        <logstash.version>9.0</logstash.version>
         <!-- Pinned past Boot's managed version for CVE-2026-54291
              (SCRAM downgrade in pgjdbc); drop the pin once Boot manages >= 42.7.12. -->
         <postgresql.version>42.7.12</postgresql.version>
