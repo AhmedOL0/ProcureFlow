@@ -4,8 +4,8 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Operations, release and documentation (chore/audit-p7-ops-docs, PR
-#55).** Epics 18 and 19 close the release package: CI builds both images
+**Release v0.1.0 complete (PR #55, tag `v0.1.0`).** Epics 18 and 19
+close the release package: CI builds both images
 and validates compose, Terraform, Checkstyle/Spotless and Prettier;
 Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
 runbooks; 30-day Loki retention and bounded container logs; authenticated
@@ -17,7 +17,9 @@ backend 236 IT + 87 unit/ArchUnit; compose prod/dev, Terraform validate,
 promtool 11 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
 
-Epics 15, 16, 17 and 20 are closed; this pass closes 18 and 19.
+All Jira epics and tickets are closed as of 2026-11-29; no open issue
+remains. The portfolio/CV publication and the live demo recording are
+accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
@@ -607,14 +609,13 @@ Epics 15, 16, 17 and 20 are closed; this pass closes 18 and 19.
 
 ## Next up
 
-1. Tag `v0.1.0` on `main`, run `scripts/package-release.ps1`, and record
-   the archive SHA-256 in `docs/operations/demo-archive.md`.
+1. Publish the portfolio/CV brief externally and record the five-minute
+   live demo; the repository package and Jira are complete.
 2. Live Groq and Brevo proof need real keys and a validated sender; the
    app behaves correctly while both are disabled (503 per AI use case,
    log-mode mail).
-3. Record the five-minute live demo and the full-stack restore/rollback
-   drill on target hardware; the local tag-switch and GPG drills are
-   already green.
+3. Run the full-stack restore/rollback drill on target hardware; the local
+   tag-switch and GPG drills are already green.
 4. Zoneless Angular remains the target after the measured OnPush step;
    revisit once the zoneless test story is stable.
 5. Run k6 against a live stack before publishing any throughput numbers;
