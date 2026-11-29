@@ -6,6 +6,18 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies, backend]
+    ignore:
+      # Major upgrades are planned migrations, not Dependabot merges.
+      - dependency-name: "org.springframework.boot:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "org.springdoc:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "io.jsonwebtoken:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "org.testcontainers:*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "org.flywaydb:*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -13,6 +25,12 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies, frontend]
+    ignore:
+      # Angular 22 needs Node/CLI alignment and a dedicated migration.
+      - dependency-name: "@angular/*"
+        update-types: [version-update:semver-major]
+      - dependency-name: "typescript"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
@@ -20,6 +38,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies, ci]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /
@@ -27,6 +48,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies, docker]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /backend
@@ -34,6 +58,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     labels: [dependencies, docker]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /frontend
@@ -41,6 +68,9 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     labels: [dependencies, docker]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
     directory: /infrastructure/prod
@@ -48,3 +78,6 @@ updates:
       interval: weekly
     open-pull-requests-limit: 3
     labels: [dependencies, docker]
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
