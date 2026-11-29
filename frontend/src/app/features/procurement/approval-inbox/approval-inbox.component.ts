@@ -4,7 +4,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { catchError, forkJoin, of } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -97,23 +97,27 @@ export class ApprovalInboxComponent {
           this.loading.set(false);
           return;
         }
-        forkJoin(
-          rows.map((request) =>
-            this.requests.decisionFor(request.id ?? '').pipe(
-              map((decision) => ({ request, decision })),
-              catchError(() => of({ request, decision: null })),
-            ),
-          ),
-        ).subscribe({
-          next: (decided) => {
-            this.decided.set(decided);
+        const ids = rows
+          .map((request) => request.id)
+          .filter((id): id is string => !!id);
+        if (ids.length === 0) {
+          this.decided.set(rows.map((request) => ({ request, decision: null })));
+          this.loading.set(false);
+          return;
+        }
+        this.requests
+          .decisionsFor(ids)
+          .pipe(catchError(() => of([] as Decision[])))
+          .subscribe((decisions) => {
+            const byRequest = new Map(decisions.map((decision) => [decision.requestId, decision]));
+            this.decided.set(
+              rows.map((request) => ({
+                request,
+                decision: byRequest.get(request.id ?? '') ?? null,
+              })),
+            );
             this.loading.set(false);
-          },
-          error: (error: unknown) => {
-            this.failure.set(parseApiFailure(error));
-            this.loading.set(false);
-          },
-        });
+          });
       },
       error: (error: unknown) => {
         this.failure.set(parseApiFailure(error));

@@ -93,6 +93,8 @@ export async function stubApi(pageUnderTest: Page, token: string): Promise<void>
       await json(page());
     } else if (method === 'GET' && url.includes('/supplier-categories')) {
       await json([]);
+    } else if (method === 'GET' && url.includes('/suppliers/summaries')) {
+      await json([]);
     } else if (method === 'GET' && url.includes('/suppliers')) {
       await json(page());
     } else if (method === 'GET' && url.includes('/notifications')) {

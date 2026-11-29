@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
+import { safeReturnPath } from '../../shared/utils/url';
 import { components } from '../../../lib/api-types.gen';
 import { SessionTokens } from './auth-tokens';
 
@@ -74,7 +75,11 @@ export class AuthService {
     const body: LoginRequest = { email, password, ...(tenantSlug ? { tenantSlug } : {}) };
     return this.http.post<AuthResponse>(`${this.api}/api/v1/auth/login`, body).pipe(
       map((response) => this.store(response)),
-      tap(() => void this.router.navigate([this.returnUrl() ?? '/dashboard'])),
+      tap(() => {
+        const target =
+          safeReturnPath(this.returnUrl(), window.location.origin) ?? '/dashboard';
+        void this.router.navigateByUrl(target);
+      }),
     );
   }
 
@@ -188,6 +193,18 @@ export class AuthService {
     if (navigate) {
       void this.router.navigate(['/login']);
     }
+  }
+
+  /**
+   * Refresh failure is not a user sign-out: keep the page the user was on
+   * as the return target so the next login lands back there.
+   */
+  sessionExpired(): void {
+    const current = this.router.url;
+    this.clear();
+    void this.router.navigate(['/login'], {
+      queryParams: current && current !== '/login' ? { returnUrl: current } : {},
+    });
   }
 
   apiErrorCode(error: unknown): string | null {

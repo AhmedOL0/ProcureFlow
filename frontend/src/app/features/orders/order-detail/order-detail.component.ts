@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -110,12 +111,17 @@ export class OrderDetailComponent {
     return position === at ? 'current' : 'todo';
   }
 
+  private readonly routeId = signal(this.route.snapshot.paramMap.get('id') ?? '');
+
   private orderId(): string {
-    return this.route.snapshot.paramMap.get('id') ?? '';
+    return this.routeId();
   }
 
   constructor() {
-    this.reload();
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      this.routeId.set(params.get('id') ?? '');
+      this.reload();
+    });
   }
 
   reload(): void {

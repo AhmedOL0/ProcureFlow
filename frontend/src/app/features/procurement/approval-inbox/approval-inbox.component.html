@@ -111,6 +111,11 @@
           </table>
         </div>
       }
+      @if (pending().length > 0 && pendingTotal() > pending().length) {
+        <p class="pf-muted">
+          {{ lang.tx('inbox.capNote', { shown: pending().length, total: pendingTotal() }) }}
+        </p>
+      }
     </section>
 
     <section class="pf-table-card" [attr.aria-label]="lang.t('inbox.decided')">

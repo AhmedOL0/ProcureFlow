@@ -13,7 +13,16 @@ import { MatSortModule, Sort } from '@angular/material/sort';
 import { MatTableModule } from '@angular/material/table';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  forkJoin,
+  map,
+  of,
+  Subject,
+  switchMap,
+} from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { LanguageService } from '../../../core/i18n/language.service';
@@ -46,13 +55,17 @@ interface Kpi {
   bar: number | null;
 }
 
+type PageResult =
+  | { kind: 'rows'; rows: SupplierRow[]; total: number }
+  | { kind: 'error'; error: ApiFailure };
+
 /**
  * Supplier directory after the Stitch reference: KPI summary row, filter
  * console (search, status, category, quick chips) and a dense enriched
  * table. Every number is real — counts, scorecard averages; the reference's
  * spend/PO/compliance/region columns have no backing API and stay out.
- * Pagination and sorting stay client-side: the contract returns the full
- * workspace list.
+ * The server paginates the directory; the row payload is one batch call and
+ * a new search cancels the previous page and totals reads.
  */
 @Component({
   selector: 'app-supplier-list',
@@ -101,13 +114,7 @@ export class SupplierListComponent {
   readonly catalog = signal<SupplierCategory[]>([]);
   private readonly rows = signal<SupplierRow[]>([]);
   private readonly sort = signal<Sort>({ active: '', direction: '' });
-  private readonly categoryTerm = signal<string | null>(null);
   protected readonly page = signal<PageEvent>({ pageIndex: 0, pageSize: 10, length: 0 });
-
-  protected readonly filtered = computed(() => {
-    const category = this.categoryTerm();
-    return this.rows().filter((row) => !category || row.categories.some((c) => c.id === category));
-  });
 
   /**
    * Status totals come from size-1 server reads so chips and KPIs stay exact
@@ -155,9 +162,83 @@ export class SupplierListComponent {
     ];
   });
 
-  protected readonly pageRows = computed(() => [...this.filtered()].sort(compareRows(this.sort())));
+  protected readonly pageRows = computed(() => [...this.rows()].sort(compareRows(this.sort())));
+
+  private readonly pageRequests = new Subject<{
+    status: string | null;
+    query: string;
+    categoryId: string | null;
+    pageIndex: number;
+    pageSize: number;
+  }>();
+  private readonly totalRequests = new Subject<{ query: string; categoryId: string | null }>();
 
   constructor() {
+    // switchMap drops the in-flight page (and its summary batch) when a
+    // newer keystroke or page change lands, so stale rows never overwrite
+    // fresh ones.
+    this.pageRequests
+      .pipe(
+        switchMap((request) =>
+          this.suppliers
+            .search(
+              request.status,
+              request.query,
+              request.pageIndex,
+              request.pageSize,
+              request.categoryId,
+            )
+            .pipe(
+              switchMap((result) =>
+                enrichSuppliers(this.suppliers, result.rows).pipe(
+                  map(
+                    (rows): PageResult => ({
+                      kind: 'rows',
+                      rows,
+                      total: result.total,
+                    }),
+                  ),
+                ),
+              ),
+              catchError((error: unknown) => of<PageResult>({ kind: 'error', error: parseApiFailure(error) })),
+            ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        if (result.kind === 'rows') {
+          this.rows.set(result.rows);
+          this.page.update((p) => ({ ...p, length: result.total }));
+        } else {
+          this.failure.set(result.error);
+        }
+        this.loading.set(false);
+      });
+
+    this.totalRequests
+      .pipe(
+        switchMap((request) =>
+          forkJoin({
+            all: this.suppliers.search(null, request.query, 0, 1, request.categoryId),
+            active: this.suppliers.search('ACTIVE', request.query, 0, 1, request.categoryId),
+            inactive: this.suppliers.search('INACTIVE', request.query, 0, 1, request.categoryId),
+            suspended: this.suppliers.search('SUSPENDED', request.query, 0, 1, request.categoryId),
+          }).pipe(catchError(() => of(null))),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((totals) => {
+        if (!totals) {
+          return;
+        }
+        this.totals.set({
+          all: totals.all.total,
+          active: totals.active.total,
+          inactive: totals.inactive.total,
+          suspended: totals.suspended.total,
+        });
+      });
+
     this.reload();
     this.searchBox.valueChanges
       .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
@@ -169,9 +250,10 @@ export class SupplierListComponent {
       this.page.update((p) => ({ ...p, pageIndex: 0 }));
       this.reload();
     });
-    this.categoryFilter.valueChanges
-      .pipe(takeUntilDestroyed())
-      .subscribe((value) => this.categoryTerm.set(value));
+    this.categoryFilter.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.page.update((p) => ({ ...p, pageIndex: 0 }));
+      this.reload();
+    });
     this.suppliers.catalog().subscribe({ next: (rows) => this.catalog.set(rows ?? []) });
   }
 
@@ -180,45 +262,15 @@ export class SupplierListComponent {
     this.failure.set(null);
     const { pageIndex, pageSize } = this.page();
     const query = this.searchBox.value;
-    this.suppliers.search(this.statusFilter.value, query, pageIndex, pageSize).subscribe({
-      next: (result) => {
-        enrichSuppliers(this.suppliers, result.rows).subscribe({
-          next: (rows) => {
-            this.rows.set(rows);
-            this.page.update((p) => ({ ...p, length: result.total }));
-            this.loading.set(false);
-          },
-          error: (error: unknown) => {
-            this.failure.set(parseApiFailure(error));
-            this.loading.set(false);
-          },
-        });
-        this.refreshTotals(query);
-      },
-      error: (error: unknown) => {
-        this.failure.set(parseApiFailure(error));
-        this.loading.set(false);
-      },
+    const categoryId = this.categoryFilter.value;
+    this.pageRequests.next({
+      status: this.statusFilter.value,
+      query,
+      categoryId,
+      pageIndex,
+      pageSize,
     });
-  }
-
-  private refreshTotals(query: string): void {
-    forkJoin({
-      all: this.suppliers.search(null, query, 0, 1),
-      active: this.suppliers.search('ACTIVE', query, 0, 1),
-      inactive: this.suppliers.search('INACTIVE', query, 0, 1),
-      suspended: this.suppliers.search('SUSPENDED', query, 0, 1),
-    }).subscribe({
-      next: (totals) => {
-        this.totals.set({
-          all: totals.all.total,
-          active: totals.active.total,
-          inactive: totals.inactive.total,
-          suspended: totals.suspended.total,
-        });
-      },
-      error: () => undefined,
-    });
+    this.totalRequests.next({ query, categoryId });
   }
 
   resetFilters(): void {
@@ -256,7 +308,11 @@ export class SupplierListComponent {
   /** Filtered directory as xlsx; failures show inline, never a dialog. */
   exportXlsx(): void {
     runDownload(
-      this.suppliers.exportXlsx(this.statusFilter.value, this.searchBox.value),
+      this.suppliers.exportXlsx(
+        this.statusFilter.value,
+        this.searchBox.value,
+        this.categoryFilter.value,
+      ),
       this.busyExport,
       this.exportError,
       (error: unknown) => userMessageFor(parseApiFailure(error)),

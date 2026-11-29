@@ -172,16 +172,24 @@ export class AnalyticsComponent {
   constructor() {
     // Deep link from the dashboard trajectory: a ?period=YYYY-MM opens the
     // page narrowed to that month instead of the current one. Anything else
-    // falls back to the current month.
-    const linked = this.route.snapshot.queryParamMap.get('period') ?? '';
-    this.periodBox.setValue(/^\d{4}-(0[1-9]|1[0-2])$/.test(linked) ? linked : this.analytics.currentPeriodUtc());
+    // falls back to the current month. Subscribing (not the snapshot) keeps
+    // the page correct when the router reuses the component.
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const linked = params.get('period') ?? '';
+      const next = /^\d{4}-(0[1-9]|1[0-2])$/.test(linked)
+        ? linked
+        : this.analytics.currentPeriodUtc();
+      if (this.periodBox.value !== next) {
+        this.periodBox.setValue(next);
+      }
+      this.reload();
+    });
     this.categoryBox.valueChanges
       .pipe(debounceTime(200), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((value) => this.categoryQuery.set(value));
     this.supplierBox.valueChanges
       .pipe(debounceTime(200), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((value) => this.supplierQuery.set(value));
-    this.reload();
   }
 
   reload(): void {

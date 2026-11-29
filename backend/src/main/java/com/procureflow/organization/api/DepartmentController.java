@@ -2,11 +2,13 @@ package com.procureflow.organization.api;
 
 import com.procureflow.identity.application.AuthenticatedUser;
 import com.procureflow.organization.application.DepartmentService;
+import com.procureflow.organization.domain.Department;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import com.procureflow.shared.web.Paged;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -42,9 +44,13 @@ public class DepartmentController {
             @RequestParam(required = false, name = "q") String query,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return ResponseEntity.ok(departments
-                .page(principal.tenantId(), query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
-                .map(DepartmentResponse::from));
+        Paged<Department> found = departments
+                .page(principal.tenantId(), query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size));
+        Map<UUID, Long> counts = departments.memberCounts(
+                principal.tenantId(),
+                found.content().stream().map(Department::getId).toList());
+        return ResponseEntity.ok(found.map(department -> DepartmentResponse.from(
+                department, counts.getOrDefault(department.getId(), 0L))));
     }
 
     @PostMapping

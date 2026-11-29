@@ -152,37 +152,47 @@
       </div>
     </section>
 
-    <section class="pf-panel" [attr.aria-label]="lang.t('settings.adminTitle')">
-      <h2>{{ lang.t('settings.adminTitle') }}</h2>
-      <p class="pf-muted">
-        {{ lang.t('settings.adminNote') }}
-      </p>
-      <ul class="pf-list">
-        <li class="pf-list__row">
-          <span class="pf-list__main">
-            <a class="pf-row-link" routerLink="/admin/users">{{ lang.t('settings.usersRoles') }}</a>
-            <span class="pf-list__sub">{{ lang.t('settings.usersSub') }}</span>
-          </span>
-        </li>
-        <li class="pf-list__row">
-          <span class="pf-list__main">
-            <a class="pf-row-link" routerLink="/admin/departments">{{ lang.t('nav.departments') }}</a>
-            <span class="pf-list__sub">{{ lang.t('settings.departmentsSub') }}</span>
-          </span>
-        </li>
-        <li class="pf-list__row">
-          <span class="pf-list__main">
-            <a class="pf-row-link" routerLink="/admin/workflows">{{ lang.t('settings.policies') }}</a>
-            <span class="pf-list__sub">{{ lang.t('settings.policiesSub') }}</span>
-          </span>
-        </li>
-        <li class="pf-list__row">
-          <span class="pf-list__main">
-            <a class="pf-row-link" routerLink="/admin/audit">{{ lang.t('settings.audit') }}</a>
-            <span class="pf-list__sub">{{ lang.t('settings.auditSub') }}</span>
-          </span>
-        </li>
-      </ul>
-    </section>
+    @if (canSeeAdmin) {
+      <section class="pf-panel" [attr.aria-label]="lang.t('settings.adminTitle')">
+        <h2>{{ lang.t('settings.adminTitle') }}</h2>
+        <p class="pf-muted">
+          {{ lang.t('settings.adminNote') }}
+        </p>
+        <ul class="pf-list">
+          @if (canManageUsers) {
+            <li class="pf-list__row">
+              <span class="pf-list__main">
+                <a class="pf-row-link" routerLink="/admin/users">{{ lang.t('settings.usersRoles') }}</a>
+                <span class="pf-list__sub">{{ lang.t('settings.usersSub') }}</span>
+              </span>
+            </li>
+          }
+          @if (canManageDepartments) {
+            <li class="pf-list__row">
+              <span class="pf-list__main">
+                <a class="pf-row-link" routerLink="/admin/departments">{{ lang.t('nav.departments') }}</a>
+                <span class="pf-list__sub">{{ lang.t('settings.departmentsSub') }}</span>
+              </span>
+            </li>
+          }
+          @if (canManagePolicies) {
+            <li class="pf-list__row">
+              <span class="pf-list__main">
+                <a class="pf-row-link" routerLink="/admin/workflows">{{ lang.t('settings.policies') }}</a>
+                <span class="pf-list__sub">{{ lang.t('settings.policiesSub') }}</span>
+              </span>
+            </li>
+          }
+          @if (canReadAudit) {
+            <li class="pf-list__row">
+              <span class="pf-list__main">
+                <a class="pf-row-link" routerLink="/admin/audit">{{ lang.t('settings.audit') }}</a>
+                <span class="pf-list__sub">{{ lang.t('settings.auditSub') }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
   }
 </div>

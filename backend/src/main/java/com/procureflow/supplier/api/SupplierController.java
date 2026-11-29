@@ -69,11 +69,18 @@ public class SupplierController {
     public ResponseEntity<Paged<SupplierResponse>> search(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam(required = false) Supplier.Status status,
+            @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false, name = "q") String query,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
         return ResponseEntity.ok(suppliers
-                .page(principal.tenantId(), status, query, Paged.pageOrThrow(page), Paged.sizeOrThrow(size))
+                .page(
+                        principal.tenantId(),
+                        status,
+                        categoryId,
+                        query,
+                        Paged.pageOrThrow(page),
+                        Paged.sizeOrThrow(size))
                 .map(SupplierResponse::from));
     }
 
@@ -91,6 +98,15 @@ public class SupplierController {
                         request.email(),
                         request.phone(),
                         request.address())));
+    }
+
+    @GetMapping("/summaries")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Batch row summaries for a page of suppliers")
+    public ResponseEntity<List<SupplierSummaryResponse>> summaries(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestParam("ids") List<UUID> ids) {
+        return ResponseEntity.ok(suppliers.summaries(principal.tenantId(), ids));
     }
 
     @GetMapping("/{id}")
@@ -212,9 +228,10 @@ public class SupplierController {
     public ResponseEntity<byte[]> export(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam(required = false) Supplier.Status status,
+            @RequestParam(required = false) UUID categoryId,
             @RequestParam(required = false, name = "q") String query) {
         List<Supplier> rows = suppliers.exportRows(
-                principal.tenantId(), status, query, principal.userId());
+                principal.tenantId(), status, categoryId, query, principal.userId());
         List<List<Object>> body = rows.stream().map(supplier -> List.<Object>of(
                 supplier.getName(),
                 supplier.getStatus().name(),

@@ -51,6 +51,17 @@ export class SettingsComponent {
   protected readonly user = this.auth.currentUser;
   protected readonly crumbs = computed(() => [{ label: this.lang.t('settings.crumb') }]);
 
+  protected readonly canManageUsers =
+    this.auth.hasAuthority('user:manage') || this.auth.hasAuthority('tenant:manage');
+  protected readonly canManageDepartments =
+    this.auth.hasAuthority('department:manage') || this.auth.hasAuthority('tenant:manage');
+  protected readonly canManagePolicies =
+    this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('tenant:manage');
+  protected readonly canReadAudit =
+    this.auth.hasAuthority('audit:read') || this.auth.hasAuthority('tenant:manage');
+  protected readonly canSeeAdmin =
+    this.canManageUsers || this.canManageDepartments || this.canManagePolicies || this.canReadAudit;
+
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
   protected readonly actionFailure = signal<ApiFailure | null>(null);

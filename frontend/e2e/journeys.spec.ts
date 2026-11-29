@@ -27,9 +27,9 @@ const ALL_AUTHORITIES = [
   'audit:read',
 ];
 
-function fakeJwt(): string {
+function fakeJwt(authorities: string[] = ALL_AUTHORITIES): string {
   const b64 = (value: object): string => Buffer.from(JSON.stringify(value)).toString('base64url');
-  return `${b64({ alg: 'HS512' })}.${b64({ authorities: ALL_AUTHORITIES })}.sig`;
+  return `${b64({ alg: 'HS512' })}.${b64({ authorities })}.sig`;
 }
 
 const ME = {
@@ -53,6 +53,18 @@ interface Stub {
 /** Directory endpoints answer paged envelopes; tests wrap their live arrays. */
 function asPage(rows: Record<string, unknown>[]) {
   return { content: rows, page: 0, size: 20, totalElements: rows.length, totalPages: 1 };
+}
+
+/** One server page with the real total, for pagination and load-more tests. */
+function asPageSlice(rows: Record<string, unknown>[], page: number, size: number) {
+  const start = page * size;
+  return {
+    content: rows.slice(start, start + size),
+    page,
+    size,
+    totalElements: rows.length,
+    totalPages: Math.ceil(rows.length / size),
+  };
 }
 
 async function stubApi(page: Page, stubs: Stub[]): Promise<void> {
@@ -85,24 +97,28 @@ async function stubApi(page: Page, stubs: Stub[]): Promise<void> {
   });
 }
 
-function baseStubs(state: {
-  suppliers: Record<string, unknown>[];
-  requests: Record<string, unknown>[];
-  budgets: Record<string, unknown>[];
-  orders: Record<string, unknown>[];
-  invoices: Record<string, unknown>[];
-  departments: Record<string, unknown>[];
-  users: Record<string, unknown>[];
-  notifications: Record<string, unknown>[];
-}): Stub[] {
-  const token = fakeJwt();
+function baseStubs(
+  state: {
+    suppliers: Record<string, unknown>[];
+    requests: Record<string, unknown>[];
+    budgets: Record<string, unknown>[];
+    orders: Record<string, unknown>[];
+    invoices: Record<string, unknown>[];
+    departments: Record<string, unknown>[];
+    users: Record<string, unknown>[];
+    notifications: Record<string, unknown>[];
+  },
+  session: { token?: string; me?: Record<string, unknown> } = {},
+): Stub[] {
+  const token = session.token ?? fakeJwt();
+  const me = session.me ?? ME;
   return [
     {
       method: 'POST',
       match: '/auth/login',
-      body: { accessToken: token, refreshToken: 'r', expiresInSeconds: 900, user: ME },
+      body: { accessToken: token, refreshToken: 'r', expiresInSeconds: 900, user: me },
     },
-    { method: 'GET', match: '/auth/me', body: ME },
+    { method: 'GET', match: '/auth/me', body: me },
     {
       method: 'POST',
       match: '/auth/refresh',
@@ -116,9 +132,11 @@ function baseStubs(state: {
     },
     { method: 'POST', match: '/auth/reset-password', status: 204, body: {} },
     { method: 'POST', match: '/auth/change-password', status: 204, body: {} },
-    // The list match carries its query delimiter so sub-resource fan-out
-    // (/suppliers/{id}/contacts, .../categories, .../performances) never
-    // collides with the directory envelope under substring matching.
+    // The directory row payload is one batch call; the detail page still
+    // reads contacts/categories/performances per supplier.
+    { method: 'GET', match: '/suppliers/summaries', body: [] },
+    // The list match carries its query delimiter so sub-resource reads
+    // never collide with the directory envelope under substring matching.
     { method: 'GET', match: '/suppliers?', handle: () => ({ status: 200, body: asPage(state.suppliers) }) },
     { method: 'GET', match: '/purchase-orders', handle: () => ({ status: 200, body: asPage(state.orders) }) },
     { method: 'GET', match: '/invites', body: [] },
@@ -126,7 +144,7 @@ function baseStubs(state: {
     {
       method: 'GET',
       match: '/users/me',
-      body: ME,
+      body: me,
     },
     {
       method: 'PATCH',
@@ -137,9 +155,17 @@ function baseStubs(state: {
       method: 'GET',
       match: '/purchase-requests',
       handle: (url) => {
-        const status = new URL(url).searchParams.get('status');
-        const rows = status ? state.requests.filter((r) => r['status'] === status) : state.requests;
-        return { status: 200, body: asPage(rows) };
+        const params = new URL(url).searchParams;
+        const status = params.get('status');
+        const q = (params.get('q') ?? '').trim().toLowerCase();
+        let rows = status ? state.requests.filter((r) => r['status'] === status) : state.requests;
+        if (q) {
+          rows = rows.filter((r) => String(r['title'] ?? '').toLowerCase().includes(q));
+        }
+        return {
+          status: 200,
+          body: asPageSlice(rows, Number(params.get('page') ?? 0), Number(params.get('size') ?? 20)),
+        };
       },
     },
     {
@@ -195,6 +221,7 @@ test.describe('critical journeys', () => {
     ]);
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/returnUrl=%2Fdashboard/);
   });
 
   test('sign in lands on the overview', async ({ page }) => {
@@ -1106,6 +1133,13 @@ test.describe('critical journeys', () => {
     await expect(page.getByText('Spend is flat.')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/orderedMinor=0/)).toBeVisible();
 
+    // A mode switch clears the previous answer instead of leaving it over
+    // the extraction form, and switching back starts from an empty result.
+    await page.getByRole('option', { name: 'Draft from words' }).click();
+    await expect(page.getByText('Spend is flat.')).toHaveCount(0);
+    await page.getByRole('option', { name: 'Ask', exact: true }).click();
+    await expect(page.getByText('Spend is flat.')).toHaveCount(0);
+
     chatFails = true;
     await page.getByLabel(/ask about/i).fill('Again?');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -1164,6 +1198,55 @@ test.describe('critical journeys', () => {
 
     await page.getByRole('button', { name: 'Create request' }).click();
     await expect(page).toHaveURL(/\/requests\/r-9/);
+  });
+
+  test('copilot extraction saves the extracted items', async ({ page }) => {
+    const created: Record<string, unknown>[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && request.url().endsWith('/purchase-requests')) {
+        created.push(request.postDataJSON() as Record<string, unknown>);
+      }
+    });
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+      {
+        method: 'POST',
+        match: '/ai/extract-request',
+        body: {
+          title: 'Laptops',
+          priority: 'HIGH',
+          items: [{ description: 'ThinkPad', quantity: 20, unitPriceMinor: 89900 }],
+        },
+      },
+      { method: 'GET', match: '/ai/extractions', body: asPage([]) },
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/copilot');
+    await page.getByRole('option', { name: 'Draft from words' }).click();
+    await page.getByLabel(/Describe what you need/i).fill('20 ThinkPads for the Berlin office');
+    await page.getByRole('button', { name: 'Structure it' }).click();
+    await expect(page.getByRole('heading', { name: 'Laptops' })).toBeVisible({ timeout: 10000 });
+
+    await page.getByRole('button', { name: 'Create draft request' }).click();
+    await expect(page).toHaveURL(/\/requests\/r-1/);
+    expect(created).toHaveLength(1);
+    expect(created[0]['items']).toEqual([
+      { description: 'ThinkPad', quantity: 20, unitPriceMinor: 89900 },
+    ]);
   });
 
   test('notifications mark-read and settings save', async ({ page }) => {
@@ -1231,5 +1314,297 @@ test.describe('critical journeys', () => {
     await page.getByLabel(/first name/i).fill('Ada');
     await page.getByRole('button', { name: 'Save profile' }).click();
     await expect(page.getByText('Profile saved.')).toBeVisible({ timeout: 10000 });
+  });
+
+  test('order dialog searches and pages beyond the first hundred requests', async ({ page }) => {
+    const requests = Array.from({ length: 120 }, (_, index) => ({
+      id: `r-${index + 1}`,
+      title: `Approved request ${String(index + 1).padStart(3, '0')}`,
+      status: 'APPROVED',
+      totalMinor: 1000,
+      currency: 'MAD',
+      requesterId: 'u-admin',
+      createdAt: '2026-10-10T10:00:00Z',
+      items: [],
+    }));
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [{ id: 's-1', name: 'Acme Supplies', status: 'ACTIVE' }],
+        requests,
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/orders');
+    await page.getByRole('button', { name: 'New order' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: /Load more \(50\/120\)/ })).toBeVisible();
+    await dialog.getByRole('button', { name: /Load more \(50\/120\)/ }).click();
+    await expect(dialog.getByRole('button', { name: /Load more \(100\/120\)/ })).toBeVisible();
+
+    // Request 119 is outside the first 100 records; only a server search
+    // can surface it, and the chosen value must survive the options swap.
+    const searched = page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname.endsWith('/purchase-requests') &&
+        url.searchParams.get('q') === 'request 119' &&
+        url.searchParams.get('status') === 'APPROVED'
+      );
+    });
+    await dialog.getByLabel('Search approved requests').fill('request 119');
+    await searched;
+    await dialog.getByRole('combobox', { name: 'Approved request', exact: true }).click();
+    const option = page.getByRole('option', { name: 'Approved request 119' });
+    await expect(option).toBeVisible({ timeout: 10000 });
+    await option.click();
+    await expect(
+      dialog.getByRole('combobox', { name: 'Approved request', exact: true }),
+    ).toContainText('Approved request 119');
+  });
+
+  test('budget KPI counts the page while the footer keeps the real total', async ({ page }) => {
+    const pots = [
+      {
+        id: 'b-1',
+        name: 'Engineering pot',
+        period: '2026-11',
+        amountMinor: 100000,
+        currency: 'MAD',
+        reservedMinor: 0,
+        remainingMinor: 100000,
+      },
+      {
+        id: 'b-2',
+        name: 'Facilities pot',
+        period: '2026-11',
+        amountMinor: 50000,
+        currency: 'MAD',
+        reservedMinor: 0,
+        remainingMinor: 50000,
+      },
+    ];
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [],
+        requests: [],
+        budgets: pots,
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+      {
+        method: 'GET',
+        match: '/budgets',
+        handle: () => ({
+          status: 200,
+          body: { content: pots, page: 0, size: 10, totalElements: 41, totalPages: 5 },
+        }),
+      },
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/budgets');
+    const kpi = page.locator('.pf-kpi').filter({ hasText: 'Pots on this page' });
+    await expect(kpi.locator('.pf-kpi__value')).toHaveText('2');
+    await expect(page.getByText('Showing 2 of 41 pots')).toBeVisible();
+  });
+
+  test('member cannot open admin routes and settings hides admin links', async ({ page }) => {
+    const member = {
+      ...ME,
+      id: 'u-member',
+      email: 'member@acme.test',
+      roles: ['MEMBER'],
+    };
+    await stubApi(
+      page,
+      baseStubs(
+        {
+          suppliers: [],
+          requests: [],
+          budgets: [],
+          orders: [],
+          invoices: [],
+          departments: [],
+          users: [],
+          notifications: [],
+        },
+        {
+          token: fakeJwt([
+            'procurement:request',
+            'supplier:read',
+            'budget:read',
+            'order:read',
+            'invoice:read',
+            'analytics:read',
+            'ai:use',
+          ]),
+          me: member,
+        },
+      ),
+    );
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('member@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/admin/users');
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/settings');
+    const adminPanel = page.locator('section[aria-label="Workspace administration"]');
+    await expect(adminPanel).toHaveCount(0);
+  });
+
+  test('approval inbox loads recent decisions in one batch call', async ({ page }) => {
+    const decisionCalls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/approvals/decisions')) {
+        decisionCalls.push(request.url());
+      }
+    });
+    const requests = [
+      {
+        id: 'r-1',
+        title: 'Accepted laptops',
+        status: 'APPROVED',
+        totalMinor: 1000,
+        currency: 'MAD',
+        requesterId: 'u-member',
+        createdAt: '2026-10-10T10:00:00Z',
+      },
+      {
+        id: 'r-2',
+        title: 'Rejected chairs',
+        status: 'REJECTED',
+        totalMinor: 500,
+        currency: 'MAD',
+        requesterId: 'u-member',
+        createdAt: '2026-10-10T10:05:00Z',
+      },
+    ];
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [],
+        requests,
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+      {
+        method: 'GET',
+        match: '/approvals/decisions/batch',
+        handle: (url) => {
+          const ids = new URL(url).searchParams.get('requestIds')?.split(',') ?? [];
+          const rows = requests
+            .filter((request) => ids.includes(String(request['id'])))
+            .map((request) => ({
+              id: `d-${request['id']}`,
+              requestId: request['id'],
+              deciderId: 'u-admin',
+              decision: request['status'],
+              createdAt: '2026-10-11T09:00:00Z',
+            }));
+          return { status: 200, body: rows };
+        },
+      },
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/approvals');
+    await expect(page.getByRole('link', { name: 'Accepted laptops' })).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(page.getByRole('link', { name: 'Rejected chairs' })).toBeVisible();
+    expect(decisionCalls.filter((url) => url.includes('/decisions/batch')).length).toBe(1);
+    expect(decisionCalls.filter((url) => /\/decisions\?/.test(url))).toEqual([]);
+  });
+
+  test('tenant admin reaches admin routes and settings links', async ({ page }) => {
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/settings');
+    const adminPanel = page.locator('section[aria-label="Workspace administration"]');
+    await expect(adminPanel.getByRole('link', { name: 'Users & roles' })).toBeVisible();
+
+    await page.goto('/admin/users');
+    await expect(page).toHaveURL(/\/admin\/users$/);
+  });
+
+  test('supplier directory loads rows with one batch summary call', async ({ page }) => {
+    const calls: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/api/v1/suppliers')) {
+        calls.push(request.url());
+      }
+    });
+    const suppliers = Array.from({ length: 10 }, (_, index) => ({
+      id: `s-${index + 1}`,
+      name: `Supplier ${String(index + 1).padStart(2, '0')}`,
+      status: 'ACTIVE',
+    }));
+    await stubApi(page, [
+      ...baseStubs({
+        suppliers,
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
+      }),
+    ]);
+    await page.goto('/login');
+    await page.getByLabel('Work email').fill('boss@acme.test');
+    await page.getByLabel('Password', { exact: true }).fill('x');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page).toHaveURL(/\/dashboard/);
+
+    await page.goto('/suppliers');
+    await expect(page.getByRole('link', { name: 'Supplier 01' })).toBeVisible({ timeout: 10000 });
+    expect(calls.filter((url) => /\/contacts|\/categories|\/performances/.test(url))).toEqual([]);
+    expect(calls.filter((url) => url.includes('/suppliers/summaries')).length).toBe(1);
   });
 });

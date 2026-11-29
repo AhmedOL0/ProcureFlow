@@ -1,6 +1,7 @@
 package com.procureflow.supplier.infrastructure;
 
 import com.procureflow.supplier.domain.SupplierPerformance;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -25,4 +26,10 @@ public interface SupplierPerformanceRepository extends JpaRepository<SupplierPer
     List<Object[]> scoreSummariesByTenantSlug(@Param("slug") String slug);
 
     boolean existsBySupplier_IdAndPeriod(UUID supplierId, String period);
+
+    /** Rows are [supplierId, averageOnTime]; suppliers without rates are absent. */
+    @Query("select p.supplier.id, avg(p.onTimeRate) from SupplierPerformance p"
+            + " where p.supplier.id in :supplierIds and p.onTimeRate is not null"
+            + " group by p.supplier.id")
+    List<Object[]> averageOnTimeBySupplierIds(@Param("supplierIds") Collection<UUID> supplierIds);
 }

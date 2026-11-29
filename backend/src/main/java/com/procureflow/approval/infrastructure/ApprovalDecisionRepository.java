@@ -1,6 +1,7 @@
 package com.procureflow.approval.infrastructure;
 
 import com.procureflow.approval.domain.ApprovalDecision;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,4 +15,7 @@ public interface ApprovalDecisionRepository extends JpaRepository<ApprovalDecisi
     boolean existsByRequestId(UUID requestId);
 
     List<ApprovalDecision> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+
+    List<ApprovalDecision> findAllByTenantIdAndRequestIdIn(
+            UUID tenantId, Collection<UUID> requestIds);
 }

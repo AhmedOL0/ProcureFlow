@@ -985,6 +985,23 @@ export interface paths {
         patch: operations["updateWorkflow"];
         trace?: never;
     };
+    "/api/v1/suppliers/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Batch row summaries for a page of suppliers */
+        get: operations["summaries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/export.xlsx": {
         parameters: {
             query?: never;
@@ -1284,6 +1301,23 @@ export interface paths {
         };
         /** Current approval step for one request (404 when no lane matched) */
         get: operations["state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/approvals/decisions/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decisions for a page of requests in one read */
+        get: operations["decisions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1779,6 +1813,8 @@ export interface components {
             name?: string;
             /** Format: uuid */
             parentId?: string;
+            /** Format: int64 */
+            memberCount?: number;
         };
         CreateBudgetRequest: {
             name: string;
@@ -2062,6 +2098,14 @@ export interface components {
             totalElements?: number;
             /** Format: int32 */
             totalPages?: number;
+        };
+        SupplierSummaryResponse: {
+            /** Format: uuid */
+            id?: string;
+            primaryContact?: components["schemas"]["ContactResponse"];
+            categories?: components["schemas"]["CategoryResponse"][];
+            /** Format: double */
+            averageOnTime?: number;
         };
         PagedPurchaseRequestResponse: {
             content?: components["schemas"]["PurchaseRequestResponse"][];
@@ -2367,6 +2411,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+                categoryId?: string;
                 q?: string;
                 page?: number;
                 size?: number;
@@ -4292,10 +4337,33 @@ export interface operations {
             };
         };
     };
+    summaries: {
+        parameters: {
+            query: {
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SupplierSummaryResponse"][];
+                };
+            };
+        };
+    };
     export: {
         parameters: {
             query?: {
                 status?: "ACTIVE" | "INACTIVE" | "SUSPENDED";
+                categoryId?: string;
                 q?: string;
             };
             header?: never;
@@ -4717,6 +4785,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssignmentResponse"];
+                };
+            };
+        };
+    };
+    decisions: {
+        parameters: {
+            query: {
+                requestIds: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionResponse"][];
                 };
             };
         };

@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -6,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
+import { debounceTime, distinctUntilChanged } from 'rxjs';
 
 import { ProcurementService, RequestItem } from '../procurement.service';
 import { Supplier, SuppliersService } from '../../suppliers/suppliers.service';
@@ -50,16 +52,38 @@ export class RequestItemDialogComponent {
     }),
     supplierId: new FormControl<string | null>(this.data.item?.supplierId ?? null),
   });
+  readonly supplierSearch = new FormControl('', { nonNullable: true });
   readonly options = signal<Supplier[]>([]);
+  readonly supplierTotal = signal(0);
   readonly busy = signal(false);
   readonly failure = signal<string | null>(null);
+  private supplierPage = 0;
 
   constructor() {
-    // Dropdown scope: first supplier page (bounded read, not the directory).
-    this.suppliers.search(null, '', 0, 100).subscribe({
-      next: (result) => this.options.set(result.rows),
-      error: () => undefined,
-    });
+    this.supplierSearch
+      .valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+      .subscribe(() => {
+        this.supplierPage = 0;
+        this.loadSuppliers(true);
+      });
+    this.loadSuppliers(true);
+  }
+
+  private loadSuppliers(reset: boolean): void {
+    this.suppliers
+      .search(null, this.supplierSearch.value, this.supplierPage, 50)
+      .subscribe({
+        next: (result) => {
+          this.options.update((rows) => (reset ? result.rows : [...rows, ...result.rows]));
+          this.supplierTotal.set(result.total);
+        },
+        error: () => undefined,
+      });
+  }
+
+  loadMoreSuppliers(): void {
+    this.supplierPage++;
+    this.loadSuppliers(false);
   }
 
   protected isCreate(): boolean {
