@@ -4,7 +4,8 @@
     <p class="dialog-hint">{{ lang.tx('inv.remainingHint', { x: formatMinor(data.remaining, data.currency) }) }}</p>
     <mat-form-field appearance="outline">
       <mat-label>{{ lang.t('inv.amountLabel') }}</mat-label>
-      <input matInput type="number" [formControl]="amount" min="1" [max]="data.remaining" step="1" />
+      <input matInput [formControl]="amount" inputmode="decimal" placeholder="100.00" />
+      <span matTextSuffix>{{ data.currency }}</span>
       @if (amount.touched && amount.invalid) {
         <mat-error>{{ lang.t('inv.amountError') }}</mat-error>
       }

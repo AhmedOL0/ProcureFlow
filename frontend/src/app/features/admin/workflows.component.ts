@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -12,6 +13,7 @@ import { forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import type { I18nKey } from '../../core/i18n/en';
 import { LanguageService } from '../../core/i18n/language.service';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
@@ -55,6 +57,7 @@ export class WorkflowsComponent {
   private readonly policies = inject(ApprovalPolicyService);
   private readonly org = inject(OrganizationService);
   private readonly auth = inject(AuthService);
+  private readonly dialogs = inject(MatDialog);
   protected readonly lang = inject(LanguageService);
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('admin.policiesCrumb') }]);
@@ -67,6 +70,7 @@ export class WorkflowsComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly lanes = signal<Workflow[]>([]);
   protected readonly steps = signal<WorkflowStep[]>([]);
   protected readonly selectedLane = signal<Workflow | null>(null);
@@ -119,6 +123,7 @@ export class WorkflowsComponent {
   reload(): void {
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.notice.set(null);
     forkJoin({
       lanes: this.policies.workflows(),
@@ -158,7 +163,7 @@ export class WorkflowsComponent {
     this.policies.steps(laneId).subscribe({
       next: (rows) =>
         this.steps.set((rows ?? []).sort((a, b) => (a.stepOrder ?? 0) - (b.stepOrder ?? 0))),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -168,6 +173,7 @@ export class WorkflowsComponent {
       return;
     }
     this.busy.set(true);
+    this.actionFailure.set(null);
     const value = this.laneForm.getRawValue();
     const max = value.maxAmount.trim();
     this.policies
@@ -186,7 +192,7 @@ export class WorkflowsComponent {
         },
         error: (error: unknown) => {
           this.busy.set(false);
-          this.failure.set(parseApiFailure(error));
+          this.actionFailure.set(parseApiFailure(error));
         },
       });
   }
@@ -195,9 +201,10 @@ export class WorkflowsComponent {
     if (!lane.id) {
       return;
     }
+    this.actionFailure.set(null);
     this.policies.updateWorkflow(lane.id, { active }).subscribe({
       next: () => this.reload(),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -208,13 +215,14 @@ export class WorkflowsComponent {
       return;
     }
     const order = this.steps().reduce((max, step) => Math.max(max, step.stepOrder ?? 0), 0) + 1;
+    this.actionFailure.set(null);
     this.policies.addStep(lane.id, order, approverId).subscribe({
       next: () => {
         this.stepApprover.reset('');
         this.notify('admin.stepAdded', { n: order });
         this.loadSteps(lane.id as string);
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -223,9 +231,26 @@ export class WorkflowsComponent {
     if (!lane?.id || !step.id) {
       return;
     }
-    this.policies.removeStep(lane.id, step.id).subscribe({
-      next: () => this.loadSteps(lane.id as string),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '420px',
+        data: {
+          title: this.lang.tx('admin.removeStepTitle', { n: step.stepOrder ?? 0 }),
+          message: this.lang.t('admin.removeStepMsg'),
+          confirmLabel: this.lang.t('admin.removeStepConfirm'),
+        },
+      },
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed !== true || !lane.id || !step.id) {
+        return;
+      }
+      this.actionFailure.set(null);
+      this.policies.removeStep(lane.id, step.id).subscribe({
+        next: () => this.loadSteps(lane.id as string),
+        error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
+      });
     });
   }
 
@@ -241,6 +266,7 @@ export class WorkflowsComponent {
       this.delegateUntil.markAsTouched();
       return;
     }
+    this.actionFailure.set(null);
     this.policies.delegate(delegateId, endsAt).subscribe({
       next: () => {
         this.delegateId.reset('');
@@ -248,7 +274,7 @@ export class WorkflowsComponent {
         this.notify('admin.delegationGranted');
         this.reload();
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -256,9 +282,26 @@ export class WorkflowsComponent {
     if (!delegation.id) {
       return;
     }
-    this.policies.revokeDelegation(delegation.id).subscribe({
-      next: () => this.reload(),
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '420px',
+        data: {
+          title: this.lang.t('admin.revokeDelegationTitle'),
+          message: this.lang.t('admin.revokeDelegationMsg'),
+          confirmLabel: this.lang.t('admin.revokeDelegationConfirm'),
+        },
+      },
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed !== true || !delegation.id) {
+        return;
+      }
+      this.actionFailure.set(null);
+      this.policies.revokeDelegation(delegation.id).subscribe({
+        next: () => this.reload(),
+        error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
+      });
     });
   }
 
@@ -290,6 +333,11 @@ export class WorkflowsComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 }

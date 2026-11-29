@@ -76,6 +76,15 @@ export class LanguageService {
     return out;
   }
 
+  /** Catalog label for a backend role code; unknown codes stay literal. */
+  roleLabel(role: string | null | undefined): string {
+    if (!role) {
+      return '';
+    }
+    const key = `role.${role}` as I18nKey;
+    return catalogs[this.lang()][key] ?? role;
+  }
+
   use(lang: Language): void {
     try {
       localStorage.setItem(STORAGE_KEY, lang);

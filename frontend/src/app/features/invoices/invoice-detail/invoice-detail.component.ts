@@ -63,6 +63,7 @@ export class InvoiceDetailComponent {
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly invoice = signal<Invoice | null>(null);
 
   private invoiceId(): string {
@@ -82,6 +83,7 @@ export class InvoiceDetailComponent {
     }
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.invoices.get(id).subscribe({
       next: (invoice) => {
         this.invoice.set(invoice);
@@ -96,6 +98,11 @@ export class InvoiceDetailComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 
@@ -134,6 +141,7 @@ export class InvoiceDetailComponent {
         return;
       }
       this.acting.set(true);
+      this.actionFailure.set(null);
       this.invoices.pay(current.id, result.amountMinor).subscribe({
         next: () => {
           this.acting.set(false);
@@ -142,7 +150,7 @@ export class InvoiceDetailComponent {
         },
         error: (error: unknown) => {
           this.acting.set(false);
-          this.failure.set(parseApiFailure(error));
+          this.actionFailure.set(parseApiFailure(error));
         },
       });
     });

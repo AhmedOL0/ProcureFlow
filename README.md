@@ -11,7 +11,7 @@ boundaries.
 > Status: **working product, pre-release hardening.** The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 214 integration tests plus unit/ArchUnit gates
+> the backend carries 215 integration tests plus unit/ArchUnit gates
 > (JaCoCo line 0.70 / branch 0.40 floors enforced in CI).
 > Screenshots below capture the real UI (39 uses fixture data, like the
 > e2e suite). See `docs/demo.md` to click
@@ -149,7 +149,7 @@ carries `timestamp` alongside the documented fields.
 Full picture in `docs/testing/strategy.md`. Local gates (must pass before
 every push):
 
-- Backend: `cd backend && ./mvnw verify`: 214 integration tests
+- Backend: `cd backend && ./mvnw verify`: 215 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
   history) plus unit/ArchUnit: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
@@ -158,7 +158,7 @@ every push):
   account (incl. token races),
   roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
-- Frontend unit: `cd frontend && npm test` (Vitest, 75 tests)
+- Frontend unit: `cd frontend && npm test` (Vitest, 76 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
   (86 runs: 43 tests × chromium + firefox: 20 stubbed critical journeys
   incl. chart drills and document download/import, 7 auth, 7 axe, 4 language,

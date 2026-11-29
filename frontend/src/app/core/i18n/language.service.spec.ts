@@ -96,6 +96,17 @@ describe('LanguageService', () => {
     expect(drifted).toEqual([]);
   });
 
+  it('localizes known role codes and leaves unknown codes literal', () => {
+    stubBrowser(null, 'en-US');
+    const service = new LanguageService();
+    expect(service.roleLabel('TENANT_ADMIN')).toBe('Workspace admin');
+    expect(service.roleLabel('MEMBER')).toBe('Member');
+    service.use('fr');
+    expect(service.roleLabel('APPROVER')).toBe('Approbateur');
+    expect(service.roleLabel('CUSTOM_ROLE')).toBe('CUSTOM_ROLE');
+    expect(service.roleLabel(null)).toBe('');
+  });
+
   it('writes <html lang> on apply and switch', () => {
     const attrs = stubBrowser(null, 'en-US');
     const service = new LanguageService();

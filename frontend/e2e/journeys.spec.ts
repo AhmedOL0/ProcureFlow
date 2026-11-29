@@ -754,7 +754,7 @@ test.describe('critical journeys', () => {
     await page.goto('/invoices/i-1');
     await page.getByRole('button', { name: /record payment/i }).click();
     const payDialog = page.getByRole('dialog');
-    await payDialog.getByLabel(/amount/i).fill('3000');
+    await payDialog.getByLabel(/amount/i).fill('3000.00');
     await payDialog.getByRole('button', { name: /record|pay/i }).click();
     await expect(page.locator('pf-status-badge', { hasText: 'Paid' }).first()).toBeVisible({
       timeout: 10000,

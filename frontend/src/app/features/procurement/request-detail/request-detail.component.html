@@ -65,6 +65,10 @@
       </div>
     </pf-page-header>
 
+    @if (actionFailure()) {
+      <p class="pf-notice pf-notice--error" role="alert">{{ actionFailureMessage() }}</p>
+    }
+
     @if (exportError()) {
       <p class="pf-notice pf-notice--error" role="alert">{{ exportError() }}</p>
     }
@@ -72,7 +76,7 @@
     <div class="pf-head-row">
       <pf-status-badge [status]="current.status" />
       <span class="request-priority">{{ lang.tx('req.priorityLine', { p: current.priority ?? 'MEDIUM' }) }}</span>
-      <span class="request-total pf-data-mono">{{ formatMinor(current.totalMinor) }}</span>
+      <span class="request-total pf-data-mono">{{ formatMinor(current.totalMinor, current.currency) }}</span>
       @if (sla() !== 'none') {
         <span class="pf-badge" [class]="slaTone()">{{ lang.tx('req.dueLabel', { date: readableDate(lane()?.dueAt) }) }}</span>
       }
@@ -125,20 +129,20 @@
             <span>{{ pot.name }}</span>
             <span class="pf-data-mono">{{
               lang.tx('req.leftOf', {
-                remaining: formatMinor(pot.remainingMinor),
-                amount: formatMinor(pot.amountMinor)
+                remaining: formatMinor(pot.remainingMinor, pot.currency ?? 'MAD'),
+                amount: formatMinor(pot.amountMinor, pot.currency ?? 'MAD')
               })
             }}</span>
           </p>
-          <p class="request-muted">{{ lang.tx('req.reservedLine', { x: formatMinor(pot.reservedMinor) }) }}</p>
+          <p class="request-muted">{{ lang.tx('req.reservedLine', { x: formatMinor(pot.reservedMinor, pot.currency ?? 'MAD') }) }}</p>
           @if (budgetImpact(); as impact) {
             <div
               class="request-budget-bar"
               role="img"
               [attr.aria-label]="
                 lang.tx('req.impactAria', {
-                  total: formatMinor(impact.total),
-                  remaining: formatMinor(impact.remaining)
+                  total: formatMinor(impact.total, pot.currency ?? 'MAD'),
+                  remaining: formatMinor(impact.remaining, pot.currency ?? 'MAD')
                 })
               "
             >
@@ -147,8 +151,8 @@
             <p class="request-muted">
               {{
                 lang.tx('req.impactLine', {
-                  total: formatMinor(impact.total),
-                  remaining: formatMinor(impact.remaining)
+                  total: formatMinor(impact.total, pot.currency ?? 'MAD'),
+                  remaining: formatMinor(impact.remaining, pot.currency ?? 'MAD')
                 })
               }}
             </p>

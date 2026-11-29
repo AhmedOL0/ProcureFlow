@@ -4,21 +4,36 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Audit P2 resilience and performance (fix/audit-p2-resilience, this
-change).** Remote work no longer holds a database transaction: AI provider
-calls run with no transaction open and mail is deferred to `afterCommit`.
-The monthly AI budget reserves an upper bound atomically before each call
-(V21 `ai_quota`) and settles the provider's real token counts; usage reads
-group in SQL. Password-reset requests and verification resends carry
-per-IP budgets. Order and invoice pages enrich in one batch query each,
-supplier categories load in batches, and approval escalation pages through
-bounded `REQUIRES_NEW` transactions. Database pool and driver timeouts are
-documented in `infrastructure/load/README.md`. Gates: 214 IT + 87
-unit/ArchUnit, coverage floors met.
+**Audit UX stability (fix/audit-p3-ux, this change).** Purchase-request
+responses carry the line currency, so lists, dossier, approval inbox and
+dashboard totals no longer default EUR or USD to MAD. Action failures
+render as inline notices while the loaded dossier stays visible;
+destructive actions confirm with Cancel focused; item and payment dialogs
+take major units with dot or comma decimals. Role codes localize in both
+catalogs and the last hardcoded plural reads from the catalog. Angular
+build warnings are clear. Gates: 215 IT + 87 unit/ArchUnit, 76 Vitest,
+86 Playwright runs, build 0.
+
+The P2 resilience phase is merged (PR #50).
 
 ## Completed
 
-### Audit P2 resilience and performance (fix/audit-p2-resilience, this change)
+### Audit UX stability (fix/audit-p3-ux, this change)
+- `PurchaseRequestResponse.currency` derives from the single line
+  currency; request lists, dossier, inbox, dashboard and budget context
+  format with it.
+- Detail and admin screens keep a separate `actionFailure` notice, so a
+  409 on submit, cancel, pay, edit or revoke no longer replaces loaded
+  data.
+- Destructive request, order, invite, step and delegation actions confirm
+  explicitly; the dialog focuses Cancel.
+- Item price and invoice payment dialogs parse major units with dot or
+  comma; the API still receives minor units.
+- `roleLabel` localizes the six role codes; the mixed-currency pot count
+  uses the catalog plural.
+- The three Angular build warnings are cleared.
+
+### Audit P2 resilience and performance (merged PR #50)
 - `AiQuotaService` reserves with one conditional UPDATE, calls the
   provider outside the transaction and settles real usage; a failed call
   releases the reservation.

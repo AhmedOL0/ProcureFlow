@@ -62,6 +62,7 @@ export class DepartmentsComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly departments = signal<Department[]>([]);
   protected readonly memberships = signal<Membership[]>([]);
   protected readonly users = signal<WorkspaceUser[]>([]);
@@ -95,6 +96,7 @@ export class DepartmentsComponent {
   reload(): void {
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.notice.set(null);
     const dept = this.deptPage();
     const member = this.memberPage();
@@ -168,7 +170,7 @@ export class DepartmentsComponent {
         this.notify('admin.deptCreated');
         this.reload();
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -188,7 +190,7 @@ export class DepartmentsComponent {
       if (typeof name === 'string' && name.trim() && department.id) {
         this.org.renameDepartment(department.id, name.trim()).subscribe({
           next: () => this.reload(),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });
@@ -215,7 +217,7 @@ export class DepartmentsComponent {
       if (confirmed === true && department.id) {
         this.org.deleteDepartment(department.id).subscribe({
           next: () => this.reload(),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });
@@ -230,7 +232,7 @@ export class DepartmentsComponent {
         this.notify('admin.memberAdded');
         this.reload();
       },
-      error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+      error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
     });
   }
 
@@ -256,7 +258,7 @@ export class DepartmentsComponent {
       if (confirmed === true && membership.id) {
         this.org.removeMembership(membership.id).subscribe({
           next: () => this.reload(),
-          error: (error: unknown) => this.failure.set(parseApiFailure(error)),
+          error: (error: unknown) => this.actionFailure.set(parseApiFailure(error)),
         });
       }
     });
@@ -264,6 +266,11 @@ export class DepartmentsComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 }

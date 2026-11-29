@@ -9,6 +9,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { AuthService } from '../../../core/auth/auth.service';
 import type { I18nKey } from '../../../core/i18n/en';
 import { LanguageService, getDefaultLanguage } from '../../../core/i18n/language.service';
+import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
@@ -63,6 +64,7 @@ export class OrderDetailComponent {
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly actionFailure = signal<ApiFailure | null>(null);
   protected readonly order = signal<PurchaseOrder | null>(null);
   protected readonly supplierName = signal<string>('...');
 
@@ -124,6 +126,7 @@ export class OrderDetailComponent {
     }
     this.loading.set(true);
     this.failure.set(null);
+    this.actionFailure.set(null);
     this.orders.get(id).subscribe({
       next: (order) => {
         this.order.set(order);
@@ -139,6 +142,11 @@ export class OrderDetailComponent {
 
   protected failureMessage(): string {
     const failure = this.failure();
+    return failure ? userMessageFor(failure) : '';
+  }
+
+  protected actionFailureMessage(): string {
+    const failure = this.actionFailure();
     return failure ? userMessageFor(failure) : '';
   }
 
@@ -176,7 +184,26 @@ export class OrderDetailComponent {
   }
 
   cancel(): void {
-    this.transition('ord.cancelledSnack', (id) => this.orders.cancel(id));
+    const current = this.order();
+    if (!current?.id || this.acting()) {
+      return;
+    }
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '420px',
+        data: {
+          title: this.lang.t('ord.cancelTitle'),
+          message: this.lang.t('ord.cancelMsg'),
+          confirmLabel: this.lang.t('ord.cancelConfirm'),
+        },
+      },
+    );
+    dialog.afterClosed().subscribe((confirmed) => {
+      if (confirmed === true) {
+        this.transition('ord.cancelledSnack', (id) => this.orders.cancel(id));
+      }
+    });
   }
 
   private transition(snack: I18nKey, call: (id: string) => ReturnType<OrderService['send']>): void {
@@ -185,6 +212,7 @@ export class OrderDetailComponent {
       return;
     }
     this.acting.set(true);
+    this.actionFailure.set(null);
     call(current.id).subscribe({
       next: () => {
         this.acting.set(false);
@@ -193,7 +221,7 @@ export class OrderDetailComponent {
       },
       error: (error: unknown) => {
         this.acting.set(false);
-        this.failure.set(parseApiFailure(error));
+        this.actionFailure.set(parseApiFailure(error));
       },
     });
   }
@@ -212,6 +240,7 @@ export class OrderDetailComponent {
         return;
       }
       this.acting.set(true);
+      this.actionFailure.set(null);
       this.orders.receive(current.id, result.lines).subscribe({
         next: () => {
           this.acting.set(false);
@@ -220,7 +249,7 @@ export class OrderDetailComponent {
         },
         error: (error: unknown) => {
           this.acting.set(false);
-          this.failure.set(parseApiFailure(error));
+          this.actionFailure.set(parseApiFailure(error));
         },
       });
     });

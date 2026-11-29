@@ -6,7 +6,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
-import { formatMinor } from '../../../shared/utils/money';
+import { formatMinor, MAJOR_INPUT_PATTERN, parseMajorInput } from '../../../shared/utils/money';
 import { LanguageService } from '../../../core/i18n/language.service';
 
 export interface PayDialogData {
@@ -25,9 +25,9 @@ export class PayDialogComponent {
   protected readonly data = inject<PayDialogData>(MAT_DIALOG_DATA);
   protected readonly lang = inject(LanguageService);
 
-  readonly amount = new FormControl<number>(0, {
+  readonly amount = new FormControl<string>('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.min(1)],
+    validators: [Validators.required, Validators.pattern(MAJOR_INPUT_PATTERN)],
   });
   readonly busy = signal(false);
   readonly failure = signal<string | null>(null);
@@ -38,7 +38,13 @@ export class PayDialogComponent {
       this.amount.markAsTouched();
       return;
     }
-    if (this.amount.value > this.data.remaining) {
+    const amountMinor = Math.round((parseMajorInput(this.amount.value) ?? 0) * 100);
+    if (amountMinor < 1) {
+      this.amount.setErrors({ min: true });
+      this.amount.markAsTouched();
+      return;
+    }
+    if (amountMinor > this.data.remaining) {
       this.failure.set(
         this.lang.tx('inv.overpay', {
           x: formatMinor(this.data.remaining, this.data.currency),
@@ -47,7 +53,7 @@ export class PayDialogComponent {
       return;
     }
     this.busy.set(true);
-    this.dialog.close({ amountMinor: Math.round(this.amount.value) });
+    this.dialog.close({ amountMinor });
   }
 }
 

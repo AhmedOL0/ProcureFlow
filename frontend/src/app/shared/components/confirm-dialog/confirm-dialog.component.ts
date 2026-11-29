@@ -20,8 +20,8 @@ export interface ConfirmDialogData {
       <p class="pf-confirm__message">{{ data.message }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ lang.t('dialog.cancel') }}</button>
-      <button mat-flat-button color="warn" [mat-dialog-close]="true" cdkFocusInitial>
+      <button mat-button mat-dialog-close cdkFocusInitial>{{ lang.t('dialog.cancel') }}</button>
+      <button mat-flat-button color="warn" [mat-dialog-close]="true">
         {{ data.confirmLabel ?? lang.t('dialog.deleteFallback') }}
       </button>
     </mat-dialog-actions>
