@@ -17,7 +17,7 @@ current page as the login target; detail and analytics pages react to
 route/query-param changes; and the API base is deployment config written
 by the container entrypoint, with the shell and config served no-cache.
 The order, invoice, request-item and workflow pickers search and page
-server-side beyond 100 records. Gates: 78 Vitest, 114 Playwright runs,
+server-side beyond 100 records. Gates: 78 Vitest, 116 Playwright runs,
 build 0. Backend 217 IT + 87 unit/ArchUnit.
 
 The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50).
@@ -51,7 +51,7 @@ The a11y/perf, UX and P2 phases are merged (PRs #52, #51 and #50).
 - Pickers: order requests/suppliers, invoice orders, request-item
   suppliers and workflow approvers search with debounce and load further
   server pages, so records beyond 100 stay reachable.
-- Gates: 78 Vitest, 114 Playwright runs (42 functional tests on Chromium
+- Gates: 78 Vitest, 116 Playwright runs (43 functional tests on Chromium
   and Firefox, 22 axe pages on Chromium, 8 mobile checks), build 0;
   backend 217 IT + 87 unit/ArchUnit.
 
