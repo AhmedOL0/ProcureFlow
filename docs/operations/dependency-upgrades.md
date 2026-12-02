@@ -42,6 +42,7 @@ planned migration with its own PR.
 | Node | 24.x | Angular 21 CLI and CI |
 | Angular | 21.x | Node/CLI alignment |
 | Java | 21 | Spring Boot 3.5 line |
+| Maven | 3.9.11 | wrapper and backend builder image aligned; image builds use the bundled Maven, not a wrapper download |
 | Spring Boot | 3.5.x | Boot 4 is a planned migration |
 | PostgreSQL | 16 | Flyway chain and Testcontainers |
 | MongoDB | 8.0 | derived extraction history |
