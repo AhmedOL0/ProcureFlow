@@ -249,6 +249,10 @@ ProcureFlow/
 25. JWT base64url needs `=` padding restored before `atob` — Chromium
     tolerates the omission, other engines throw and every authority check
     silently fails.
+26. Docker builds use the Maven in the pinned builder image; the wrapper
+    downloads its distribution from Maven Central and has failed on HTTP
+    429. Keep `backend/.mvn/wrapper/maven-wrapper.properties` aligned with
+    the builder image version, but do not run `./mvnw` inside the Dockerfile.
 
 ---
 

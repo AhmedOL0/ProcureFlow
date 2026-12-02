@@ -23,6 +23,16 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Docker build reliability (2026-12-02)
+
+- Backend image now builds with the Maven 3.9.11 bundled in the pinned
+  `maven:3.9.11-eclipse-temurin-21` builder image. The wrapper remains
+  for local development, but the image no longer downloads the Maven
+  distribution from Maven Central during `docker build`, which failed
+  with HTTP 429 before compilation.
+- Verified: `docker build -t procureflow-backend:ci backend` exits 0;
+  the runtime image runs as uid 100 and carries the boot jar.
+
 ### Release close-out and dependency policy (2026-11-29)
 
 - `v0.1.0` tagged, archived and checksum-verified; archive record in
