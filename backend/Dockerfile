@@ -2,7 +2,7 @@
 # The wrapper is kept for local development, but the image build must not
 # download the Maven distribution from Maven Central: that URL has answered
 # HTTP 429 under CI load and failed the build before compilation started.
-FROM maven:3.9.11-eclipse-temurin-21@sha256:6fdc855a6ed81d288ca7ca37ac6ff5e9308b612485c0801d70b25a858c83d237 AS build
+FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
 WORKDIR /app
 COPY pom.xml ./
 RUN mvn -B -q dependency:go-offline
