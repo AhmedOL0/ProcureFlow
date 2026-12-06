@@ -23,6 +23,20 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Visual coherence and AI restraint (2026-12-07)
+
+- Removed the duplicate ProcureAI promo card from the rail. The copilot is
+  an ordinary Intelligence entry with a message icon, not a sparkle badge
+  competing with the procure-to-pay workflow.
+- Bridged Material selected chips and active indicators to the emerald
+  selection tint instead of the default lavender azure.
+- Raised the smallest uppercase label from 11px to 12px and removed the
+  duplicate table-card rule.
+- Dashboard KPI cards now read as two labeled sections, Workspace summary
+  and Financial pulse, instead of eight undifferentiated cards.
+- Verified: 80 Vitest, 116 Playwright, production build 0, axe and mobile
+  overflow checks green.
+
 ### Angular patch alignment and Dependabot groups (2026-12-06)
 
 - Angular framework packages moved together to 21.2.27. Split
@@ -656,8 +670,11 @@ accepted as external presentation tasks, not delivery blockers.
    tag-switch and GPG drills are already green.
 4. Zoneless Angular remains the target after the measured OnPush step;
    revisit once the zoneless test story is stable.
-5. Run k6 against a live stack before publishing any throughput numbers;
-   the script exists but has no recorded run.
+5. Rerun k6 against a live stack before publishing any throughput numbers;
+   one local read-mix run exists (p95 20.5 ms, 0/2322 failures), but it
+   predates the resilience changes and is not a capacity claim.
+6. Recapture `docs/screens/` from the current UI; most committed captures
+   predate the late-November and December visual passes.
 
 ## Known limitations (carried, not hidden)
 

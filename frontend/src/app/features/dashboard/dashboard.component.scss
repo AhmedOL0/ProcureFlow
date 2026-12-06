@@ -2,6 +2,18 @@
 // heads, trend toggle row and request avatars. Loading, columns, card
 // heads and rows are the global pf-* primitives in styles.scss; charts
 // come from the shared chart components.
+.dashboard-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-sm);
+}
+.dashboard-block__title {
+  font: var(--pf-label-md);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pf-slate);
+  margin: 0;
+}
 .pf-kpi__head {
   display: flex;
   align-items: center;

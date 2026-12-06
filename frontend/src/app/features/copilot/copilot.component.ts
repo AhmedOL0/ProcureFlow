@@ -15,9 +15,10 @@ import { AuthService } from '../../core/auth/auth.service';
 import { citationRoute } from './citations';
 import type { I18nKey } from '../../core/i18n/en';
 import { LanguageService } from '../../core/i18n/language.service';
-import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { Plus, Sparkles, Trash2 } from '../../shared/icons';
+import { MessageSquareText, Plus, Trash2 } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatMinor, MAJOR_INPUT_PATTERN, parseMajorInput } from '../../shared/utils/money';
 import { ProcurementService } from '../procurement/procurement.service';
@@ -70,7 +71,7 @@ export class CopilotComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.copilot') }]);
 
-  protected readonly icons = { plus: Plus, trash: Trash2, sparkles: Sparkles };
+  protected readonly icons = { plus: Plus, trash: Trash2, chat: MessageSquareText };
   protected readonly formatMinor = formatMinor;
   protected readonly citationRoute = citationRoute;
   protected readonly modes = MODES;

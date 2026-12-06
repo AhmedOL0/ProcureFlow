@@ -31,13 +31,17 @@
             <mat-error>{{ lang.t('validation.typeFirst') }}</mat-error>
           }
         </mat-form-field>
-        <button mat-flat-button color="primary" (click)="ask()" [disabled]="busy()">{{ lang.t('ai.ask') }}</button>
+        <button mat-flat-button color="primary" (click)="ask()" [disabled]="busy()">
+          {{ lang.t('ai.ask') }}
+        </button>
       </div>
       @if (!answer() && !busy() && !failure()) {
         <div class="copilot-suggestions">
           <span class="pf-muted">{{ lang.t('ai.tryLabel') }}</span>
           @for (key of suggestionKeys; track key) {
-            <button mat-stroked-button (click)="useSuggestion(lang.t(key))">{{ lang.t(key) }}</button>
+            <button mat-stroked-button (click)="useSuggestion(lang.t(key))">
+              {{ lang.t(key) }}
+            </button>
           }
         </div>
       }
@@ -76,7 +80,8 @@
             }
             @if (result.model) {
               <p class="copilot-model pf-data-mono">
-                {{ result.model }}@if (latencyLabel(); as latency) {
+                {{ result.model }}
+                @if (latencyLabel(); as latency) {
                   <span> · {{ answeredLabel(latency) }}</span>
                 }
               </p>
@@ -84,7 +89,7 @@
           </article>
         } @else {
           <pf-empty-state
-            [icon]="icons.sparkles"
+            [icon]="icons.chat"
             [title]="lang.t('ai.askAnything')"
             [message]="lang.t('ai.askAnythingMsg')"
           />
@@ -140,7 +145,8 @@
             }
             @if (result.model) {
               <p class="copilot-model pf-data-mono">
-                {{ result.model }}@if (latencyLabel(); as latency) {
+                {{ result.model }}
+                @if (latencyLabel(); as latency) {
                   <span> · {{ answeredLabel(latency) }}</span>
                 }
               </p>
@@ -148,7 +154,7 @@
           </article>
         } @else {
           <pf-empty-state
-            [icon]="icons.sparkles"
+            [icon]="icons.chat"
             [title]="lang.t('ai.narrated')"
             [message]="lang.t('ai.narratedMsg')"
           />
@@ -199,7 +205,9 @@
         } @else if (draft(); as result) {
           <article class="copilot-draft">
             <h3>{{ result.title || lang.t('ai.untitledDraft') }}</h3>
-            <p class="copilot-muted">{{ lang.tx('ai.priorityLine', { p: result.priority || 'default' }) }}</p>
+            <p class="copilot-muted">
+              {{ lang.tx('ai.priorityLine', { p: result.priority || 'default' }) }}
+            </p>
             @if ((result.items ?? []).length > 0) {
               <ul class="copilot-items">
                 @for (item of result.items ?? []; track item.description) {
@@ -221,7 +229,7 @@
           </article>
         } @else {
           <pf-empty-state
-            [icon]="icons.sparkles"
+            [icon]="icons.chat"
             [title]="lang.t('ai.wordsIn')"
             [message]="lang.t('ai.wordsInMsg')"
           />
@@ -237,12 +245,13 @@
                 <div class="copilot-history__text">
                   <strong>{{ row.title || lang.t('ai.untitledDraft') }}</strong>
                   <span class="copilot-muted"
-                    >{{ linesLabel(row.items?.length ?? 0) }} ·
-                    {{ row.modelIdentifier }}</span
+                    >{{ linesLabel(row.items?.length ?? 0) }} · {{ row.modelIdentifier }}</span
                   >
                 </div>
                 @if (row.createdRequestId) {
-                  <a class="pf-row-link" [routerLink]="['/requests', row.createdRequestId]">{{ lang.t('ai.opened') }}</a>
+                  <a class="pf-row-link" [routerLink]="['/requests', row.createdRequestId]">{{
+                    lang.t('ai.opened')
+                  }}</a>
                 } @else if (canRequest) {
                   <button mat-stroked-button (click)="createFromHistory(row)" [disabled]="busy()">
                     {{ lang.t('ai.createReq') }}
@@ -332,7 +341,8 @@
             }
             @if (result.model) {
               <p class="copilot-model pf-data-mono">
-                {{ result.model }}@if (latencyLabel(); as latency) {
+                {{ result.model }}
+                @if (latencyLabel(); as latency) {
                   <span> · {{ answeredLabel(latency) }}</span>
                 }
               </p>
@@ -340,7 +350,7 @@
           </article>
         } @else {
           <pf-empty-state
-            [icon]="icons.sparkles"
+            [icon]="icons.chat"
             [title]="lang.t('ai.twoQuotes')"
             [message]="lang.t('ai.twoQuotesMsg')"
           />

@@ -18,24 +18,12 @@
 .shell__brand {
   display: flex;
   align-items: center;
-  gap: var(--pf-space-md);
   padding: var(--pf-space-lg) var(--pf-space-lg) var(--pf-space-md);
 }
 .shell__logo-img {
   height: 30px;
   width: auto;
   flex-shrink: 0;
-}
-.shell__brand-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.shell__brand-edition {
-  font: var(--pf-label-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--pf-rail-faint);
 }
 
 .shell__nav {
@@ -183,42 +171,6 @@
   flex-direction: column;
   gap: var(--pf-space-xs);
   opacity: 1 !important;
-}
-
-.shell__ai {
-  display: flex;
-  align-items: center;
-  gap: var(--pf-space-md);
-  margin: 0 var(--pf-space-md) var(--pf-space-sm);
-  padding: var(--pf-space-md);
-  border: 1px solid var(--pf-copper-border);
-  border-radius: var(--pf-radius-md);
-  background: var(--pf-copper-bg);
-  color: var(--pf-rail-text);
-  text-decoration: none;
-}
-.shell__ai:hover {
-  border-color: var(--pf-copper);
-}
-.shell__ai lucide-angular {
-  color: var(--pf-copper-text);
-  flex-shrink: 0;
-}
-.shell__ai-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.shell__ai-title {
-  font: var(--pf-label-lg);
-  color: var(--pf-copper-text);
-}
-.shell__ai-sub {
-  font: var(--pf-body-sm);
-  color: var(--pf-rail-dim);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .shell__main {

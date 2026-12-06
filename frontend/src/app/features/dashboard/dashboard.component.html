@@ -25,22 +25,12 @@
       (retry)="reload()"
     />
   } @else {
-    <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('dashboard.summary')">
-      @for (kpi of kpis(); track kpi.label) {
-        <div class="pf-kpi">
-          <div class="pf-kpi__head">
-            <span class="pf-kpi__label">{{ kpi.label }}</span>
-            <lucide-angular [img]="kpi.icon" [size]="16" aria-hidden="true" />
-          </div>
-          <div class="pf-kpi__value">{{ kpi.value }}</div>
-          <div class="pf-kpi__sub">{{ kpi.sub }}</div>
-        </div>
-      }
-    </div>
-
-    @if (showFinance()) {
-      <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('dashboard.finance')">
-        @for (kpi of financeKpis(); track kpi.label) {
+    <section class="dashboard-block" aria-labelledby="dashboard-summary-title">
+      <h2 id="dashboard-summary-title" class="dashboard-block__title">
+        {{ lang.t('dashboard.summary') }}
+      </h2>
+      <div class="pf-kpis">
+        @for (kpi of kpis(); track kpi.label) {
           <div class="pf-kpi">
             <div class="pf-kpi__head">
               <span class="pf-kpi__label">{{ kpi.label }}</span>
@@ -51,6 +41,26 @@
           </div>
         }
       </div>
+    </section>
+
+    @if (showFinance()) {
+      <section class="dashboard-block" aria-labelledby="dashboard-finance-title">
+        <h2 id="dashboard-finance-title" class="dashboard-block__title">
+          {{ lang.t('dashboard.finance') }}
+        </h2>
+        <div class="pf-kpis">
+          @for (kpi of financeKpis(); track kpi.label) {
+            <div class="pf-kpi">
+              <div class="pf-kpi__head">
+                <span class="pf-kpi__label">{{ kpi.label }}</span>
+                <lucide-angular [img]="kpi.icon" [size]="16" aria-hidden="true" />
+              </div>
+              <div class="pf-kpi__value">{{ kpi.value }}</div>
+              <div class="pf-kpi__sub">{{ kpi.sub }}</div>
+            </div>
+          }
+        </div>
+      </section>
     }
     @if (financeFailed()) {
       <p class="dashboard-note" role="status">
@@ -60,11 +70,14 @@
     @if (mixedSpend()) {
       <p class="pf-notice pf-notice--error" role="alert">
         {{ lang.tx('dashboard.mixedNotice', { codes: spendCodes().join(', ') }) }}
-        <a routerLink="/analytics">{{ lang.t('dashboard.analyticsLink') }}</a>{{ lang.t('dashboard.mixedTail') }}
+        <a routerLink="/analytics">{{ lang.t('dashboard.analyticsLink') }}</a>{{
+          lang.t('dashboard.mixedTail')
+        }}
       </p>
     }
 
-    @if (approvalKpis(); as flow) {      <div class="dashboard-flow" role="region" [attr.aria-label]="lang.t('dashboard.flow')">
+    @if (approvalKpis(); as flow) {
+      <div class="dashboard-flow" role="region" [attr.aria-label]="lang.t('dashboard.flow')">
         <div class="dashboard-flow__stat">
           <span class="dashboard-flow__value pf-data-mono">{{ flow.pending }}</span>
           <span class="dashboard-flow__label">{{ lang.t('dashboard.pending') }}</span>
@@ -100,10 +113,16 @@
               <a routerLink="/analytics">{{ lang.t('dashboard.fullTrajectory') }}</a>
             </div>
             <mat-chip-listbox [attr.aria-label]="lang.t('dashboard.trendView')">
-              <mat-chip-option [selected]="trendMode() === 'monthly'" (click)="trendMode.set('monthly')">
+              <mat-chip-option
+                [selected]="trendMode() === 'monthly'"
+                (click)="trendMode.set('monthly')"
+              >
                 {{ lang.t('dashboard.monthly') }}
               </mat-chip-option>
-              <mat-chip-option [selected]="trendMode() === 'category'" (click)="trendMode.set('category')">
+              <mat-chip-option
+                [selected]="trendMode() === 'category'"
+                (click)="trendMode.set('category')"
+              >
                 {{ lang.t('dashboard.category') }}
               </mat-chip-option>
             </mat-chip-listbox>
@@ -115,7 +134,11 @@
                 [message]="lang.t('dashboard.mixedMonthMsg')"
               />
             } @else {
-              <app-spend-chart [months]="trendPoints()" [currency]="spendCode()" (monthSelected)="openAnalytics($event)" />
+              <app-spend-chart
+                [months]="trendPoints()"
+                [currency]="spendCode()"
+                (monthSelected)="openAnalytics($event)"
+              />
             }
           } @else {
             @if (trendSlices().length === 0) {
@@ -164,12 +187,18 @@
                     {{ row.title || lang.t('dashboard.untitled') }}
                   </a>
                   <span class="pf-row__meta">
-                    <span class="pf-badge" [class]="priorityTone(row.priority)"> {{ row.priority ?? 'MEDIUM' }} </span>
+                    <span class="pf-badge" [class]="priorityTone(row.priority)">
+                      {{ row.priority ?? 'MEDIUM' }}
+                    </span>
                     ·
-                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor, row.currency) }}</span>
+                    <span class="pf-data-mono">{{
+                      formatMinor(row.totalMinor, row.currency)
+                    }}</span>
                   </span>
                 </div>
-                <a mat-stroked-button [routerLink]="['/requests', row.id]">{{ lang.t('dashboard.review') }}</a>
+                <a mat-stroked-button [routerLink]="['/requests', row.id]">{{
+                  lang.t('dashboard.review')
+                }}</a>
               </li>
             }
           </ul>
@@ -199,7 +228,9 @@
                   </a>
                   <span class="pf-row__meta">
                     <pf-status-badge [status]="row.status ?? ''" /> ·
-                    <span class="pf-data-mono">{{ formatMinor(row.totalMinor, row.currency) }}</span>
+                    <span class="pf-data-mono">{{
+                      formatMinor(row.totalMinor, row.currency)
+                    }}</span>
                     ·
                     {{ timeAgo(row.createdAt) }}
                   </span>

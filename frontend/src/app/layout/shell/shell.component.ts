@@ -35,12 +35,12 @@ import {
   ListChecks,
   LogOut,
   Menu,
+  MessageSquareText,
   Moon,
   Network,
   Receipt,
   Settings,
   ShieldCheck,
-  Sparkles,
   Stamp,
   Sun,
   Truck,
@@ -112,9 +112,7 @@ export class ShellComponent {
     user: User,
     chevrons: ChevronsUpDown,
     logout: LogOut,
-    sparkles: Sparkles,
   };
-  protected readonly canSeeCopilot = this.auth.hasAuthority('ai:use');
   protected readonly isDark = computed(() => this.themes.theme() === 'dark');
   protected readonly themeLabel = computed(() =>
     this.isDark() ? this.lang.t('nav.themeLight') : this.lang.t('nav.themeDark'),
@@ -174,7 +172,12 @@ export class ShellComponent {
           icon: ChartColumn,
           authorities: ['analytics:read'],
         },
-        { labelKey: 'nav.copilotFull', url: '/copilot', icon: Sparkles, authorities: ['ai:use'] },
+        {
+          labelKey: 'nav.copilotFull',
+          url: '/copilot',
+          icon: MessageSquareText,
+          authorities: ['ai:use'],
+        },
       ],
     },
     {
@@ -187,7 +190,12 @@ export class ShellComponent {
           exact: true,
           authorities: ['tenant:manage', 'department:manage', 'user:manage'],
         },
-        { labelKey: 'nav.usersRoles', url: '/admin/users', icon: Users, authorities: ['user:manage'] },
+        {
+          labelKey: 'nav.usersRoles',
+          url: '/admin/users',
+          icon: Users,
+          authorities: ['user:manage'],
+        },
         {
           labelKey: 'nav.departments',
           url: '/admin/departments',
