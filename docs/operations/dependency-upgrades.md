@@ -23,9 +23,25 @@ planned migration with its own PR.
   Dependabot ignores it entirely. It moves with the Boot upgrade.
 - **Runtime images.** Node, Temurin, Maven and nginx majors are ignored
   until the matching language/CLI versions are tested. Digest and minor
-  updates remain visible.
+  updates remain visible, except the backend Maven image: its tag also
+  selects a JDK (3.10 + Temurin 27 was proposed), so it is ignored and
+  updated manually with the Java toolchain.
 - **GitHub Actions majors.** Action majors may change inputs or Node
   runtime; they land with a workflow review.
+
+## Grouped updates
+
+Dependabot groups the Angular packages because their peer versions are
+exact, not ranges:
+
+- `@angular/core`, `common`, `compiler`, `compiler-cli`, `forms`,
+  `platform-browser`, `router` and `animations` move as one
+  `angular-framework` update. A single-package patch fails `npm ci` with
+  `ERESOLVE` because `forms` and `router` pin the matching
+  `platform-browser` and `core` versions.
+- `@angular/cdk` and `@angular/material` move as `angular-material`.
+- `@angular/build` and `@angular/cli` move as `angular-toolchain`, on
+  their own release line.
 
 ## How to take a major upgrade
 
