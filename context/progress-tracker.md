@@ -30,8 +30,12 @@ accepted as external presentation tasks, not delivery blockers.
   because `@angular/forms` and `@angular/router` pin exact peer versions.
 - Dependabot now groups `angular-framework`, `angular-material` and
   `angular-toolchain`, so future patch updates land as coherent sets.
+- Closed the split PRs (#90, #92, #93, #94) and the Maven 3.10 +
+  Temurin 27 toolchain jump (#89); merged Playwright 1.65.2 (#91) and
+  Prettier 3.10.2 (#96); removed the empty root Docker entry (#97).
 - Verified: `npm ci`, 80 Vitest tests and the production build pass;
-  production dependency audit reports 0 vulnerabilities.
+  production dependency audit reports 0 vulnerabilities. Main is green
+  with zero open PRs at `e56acc4`.
 
 ### Docker build reliability (2026-12-02)
 
