@@ -125,7 +125,7 @@ html {
   --pf-body-sm: 400 13px/18px var(--pf-font);
   --pf-label-lg: 500 14px/20px var(--pf-font);
   --pf-label-md: 500 12px/16px var(--pf-font);
-  --pf-label-sm: 600 11px/14px var(--pf-font);
+  --pf-label-sm: 600 12px/16px var(--pf-font);
 
   // --- Elevation (architectural flat layering, obsidian-tinted) ------
   --pf-shadow-1: 0 1px 2px 0 rgb(15 23 42 / 0.04);
@@ -138,6 +138,13 @@ html {
   --mat-sys-surface: var(--pf-canvas);
   --mat-sys-on-surface: #191c1e;
   --mat-sys-surface-container-lowest: #ffffff;
+  // Material's selected chips and active list indicators default to the
+  // azure secondary container (lavender). Bridge them to the same emerald
+  // selection tint the rest of the product uses.
+  --mat-sys-secondary-container: var(--pf-selected-row);
+  --mat-sys-on-secondary-container: var(--pf-heading);
+  --mat-chip-elevated-selected-container-color: var(--pf-selected-row);
+  --mat-chip-selected-label-text-color: var(--pf-heading);
   --mat-sys-error: var(--pf-danger-text);
 }
 
@@ -218,6 +225,10 @@ html[data-theme='dark'] {
   --mat-sys-on-primary: #052e22;
   --mat-sys-on-surface: #e8eef7;
   --mat-sys-surface-container-lowest: #0d1526;
+  --mat-sys-secondary-container: var(--pf-selected-row);
+  --mat-sys-on-secondary-container: var(--pf-heading);
+  --mat-chip-elevated-selected-container-color: var(--pf-selected-row);
+  --mat-chip-selected-label-text-color: var(--pf-heading);
   --mat-outlined-button-label-text-color: var(--pf-blue);
 }
 
@@ -259,15 +270,6 @@ a:visited {
   font-variant-numeric: tabular-nums;
 }
 
-// Dense operational tables: 40px headers, 48px rows, right-aligned figures.
-.pf-table-card {
-  background: var(--pf-card);
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
-  overflow: hidden;
-}
-
 // Visible keyboard focus everywhere (Material leaves gaps on custom parts).
 :focus-visible {
   outline: 2px solid var(--pf-focus-ring);
@@ -296,6 +298,7 @@ a:visited {
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
+  box-shadow: var(--pf-shadow-1);
   overflow: hidden;
 }
 table.pf-table {
@@ -339,7 +342,9 @@ table.pf-table th.pf-num {
   flex-direction: column;
   gap: var(--pf-space-lg);
   padding: var(--pf-gutter);
+  width: 100%;
   max-width: 1280px;
+  margin-inline: auto;
 }
 @media (min-width: 1280px) {
   .pf-page {

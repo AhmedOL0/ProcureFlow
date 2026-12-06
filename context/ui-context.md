@@ -42,6 +42,9 @@ Vibe-coded design is rejected in review. Every screen must pass these:
 8. **Responsive from the start.** Desktop-first for back-office tables,
    but nothing may break at 360px; horizontal scroll is a table's right,
    not a layout failure.
+9. **AI stays secondary.** No AI promo card in the primary rail, no
+   sparkle icon as the product identity. The copilot sits with the other
+   tools, cites its sources, and never outranks the procure-to-pay flow.
 
 ## Review gate
 

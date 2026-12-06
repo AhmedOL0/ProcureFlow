@@ -8,9 +8,6 @@
   >
     <div class="shell__brand">
       <img class="shell__logo-img" src="/brand/logo.png" alt="ProcureFlow" />
-      <span class="shell__brand-text">
-        <span class="shell__brand-edition">Enterprise OS</span>
-      </span>
     </div>
     @let shellUser = auth.currentUser();
     @if (shellUser) {
@@ -34,15 +31,6 @@
         <a mat-menu-item routerLink="/register">{{ lang.t('nav.joinAnother') }}</a>
         <button mat-menu-item (click)="signOut()">{{ lang.t('nav.signOut') }}</button>
       </mat-menu>
-    }
-    @if (canSeeCopilot) {
-      <a class="shell__ai" routerLink="/copilot">
-        <lucide-angular [img]="icons.sparkles" [size]="18" aria-hidden="true" />
-        <span class="shell__ai-text">
-          <span class="shell__ai-title">{{ lang.t('nav.copilotFull') }}</span>
-          <span class="shell__ai-sub">{{ lang.t('nav.copilotSub') }}</span>
-        </span>
-      </a>
     }
     <nav class="shell__nav" [attr.aria-label]="lang.t('nav.primary')">
       @for (section of visibleNav(); track section.labelKey) {
@@ -151,7 +139,9 @@
           <span role="status">{{ lang.t('nav.inboxEmpty') }}</span>
         </div>
       }
-      <a mat-menu-item routerLink="/notifications" class="shell__inbox-all">{{ lang.t('common.viewAll') }}</a>
+      <a mat-menu-item routerLink="/notifications" class="shell__inbox-all">{{
+        lang.t('common.viewAll')
+      }}</a>
     </mat-menu>
 
     <mat-menu #userMenu="matMenu">
