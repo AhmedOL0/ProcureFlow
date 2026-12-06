@@ -60,16 +60,6 @@ updates:
         update-types: [version-update:semver-major]
 
   - package-ecosystem: docker
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    labels: [dependencies, docker]
-    ignore:
-      - dependency-name: "*"
-        update-types: [version-update:semver-major]
-
-  - package-ecosystem: docker
     directory: /backend
     schedule:
       interval: weekly
