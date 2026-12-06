@@ -23,6 +23,16 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Angular patch alignment and Dependabot groups (2026-12-06)
+
+- Angular framework packages moved together to 21.2.27. Split
+  Dependabot PRs #90, #92, #93 and #94 failed `npm ci` with `ERESOLVE`
+  because `@angular/forms` and `@angular/router` pin exact peer versions.
+- Dependabot now groups `angular-framework`, `angular-material` and
+  `angular-toolchain`, so future patch updates land as coherent sets.
+- Verified: `npm ci`, 80 Vitest tests and the production build pass;
+  production dependency audit reports 0 vulnerabilities.
+
 ### Docker build reliability (2026-12-02)
 
 - Backend image now builds with the Maven 3.9.11 bundled in the pinned

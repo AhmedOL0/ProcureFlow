@@ -20,6 +20,30 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     labels: [dependencies, frontend]
+    groups:
+      # Angular framework packages carry exact peer versions. Bumping one
+      # package alone fails `npm ci` with ERESOLVE, so they move together.
+      angular-framework:
+        patterns:
+          - "@angular/animations"
+          - "@angular/common"
+          - "@angular/compiler"
+          - "@angular/compiler-cli"
+          - "@angular/core"
+          - "@angular/forms"
+          - "@angular/platform-browser"
+          - "@angular/router"
+      # Material and CDK share one release line.
+      angular-material:
+        patterns:
+          - "@angular/cdk"
+          - "@angular/material"
+      # CLI and build tooling share one release line and stay independent
+      # from the framework patch line.
+      angular-toolchain:
+        patterns:
+          - "@angular/build"
+          - "@angular/cli"
     ignore:
       # Toolchains move together (Angular + Node/CLI, test runners, ...).
       - dependency-name: "*"
@@ -54,6 +78,9 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: [version-update:semver-major]
+      # The Maven tag also selects the JDK (3.10 + Temurin 27 was proposed).
+      # Update it manually with the Java toolchain, never as a drive-by bump.
+      - dependency-name: "maven"
 
   - package-ecosystem: docker
     directory: /frontend
