@@ -3,12 +3,20 @@ import { describe, expect, it, vi } from 'vitest';
 import { accessExpiresInMs, isAccessFresh, SessionTokens } from './auth-tokens';
 
 function jwt(expSeconds: number): string {
-  const payload = btoa(JSON.stringify({ exp: expSeconds })).replace(/\+/g, '-').replace(/\//g, '_');
+  const payload = btoa(JSON.stringify({ exp: expSeconds }))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
   return `header.${payload}.signature`;
 }
 
 function session(accessToken: string, obtainedAgoMs = 0): SessionTokens {
-  return { accessToken, refreshToken: 'refresh', expiresInSeconds: 900, obtainedAtMs: Date.now() - obtainedAgoMs };
+  return {
+    accessToken,
+    refreshToken: 'refresh',
+    expiresInSeconds: 900,
+    obtainedAtMs: Date.now() - obtainedAgoMs,
+  };
 }
 
 describe('auth-tokens', () => {

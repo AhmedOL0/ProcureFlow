@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-import { getDefaultLanguage, type Language } from '../../core/i18n/language.service';export interface ApiFailure {
+import { getDefaultLanguage, type Language } from '../../core/i18n/language.service';
+
+export interface ApiFailure {
   status: number;
   code: string | null;
   message: string;
@@ -37,7 +39,9 @@ export function fallbackMessage(status: number, lang: Language): string {
     return networkMessage(lang);
   }
   if (status === 401) {
-    return lang === 'fr' ? 'Votre session a expiré. Reconnectez-vous.' : 'Your session expired. Sign in again.';
+    return lang === 'fr'
+      ? 'Votre session a expiré. Reconnectez-vous.'
+      : 'Your session expired. Sign in again.';
   }
   if (status === 403) {
     return lang === 'fr'
@@ -49,11 +53,13 @@ export function fallbackMessage(status: number, lang: Language): string {
       ? "Cet enregistrement n'existe pas dans votre espace."
       : 'This record does not exist in your workspace.';
   }
-  return lang === 'fr' ? "Un problème est survenu. Réessayez." : 'Something went wrong. Try again.';
+  return lang === 'fr' ? 'Un problème est survenu. Réessayez.' : 'Something went wrong. Try again.';
 }
 
 function networkMessage(lang: Language): string {
-  return lang === 'fr' ? 'Le serveur est injoignable. Vérifiez votre connexion.' : 'The server is unreachable. Check your connection.';
+  return lang === 'fr'
+    ? 'Le serveur est injoignable. Vérifiez votre connexion.'
+    : 'The server is unreachable. Check your connection.';
 }
 
 /** Friendly overrides for business-rule codes the UI handles explicitly. */
@@ -68,7 +74,8 @@ const CODE_MESSAGES: Record<Language, Record<string, string>> = {
     INVALID_CREDENTIALS: 'Invalid email or password.',
     CONTACT_NOT_FOUND: 'This contact no longer exists.',
     SUPPLIER_NOT_FOUND: 'This supplier no longer exists in your workspace.',
-    IMPORT_VALIDATION_FAILED: 'Some rows failed validation. Nothing was imported. Fix the rows below and re-upload.',
+    IMPORT_VALIDATION_FAILED:
+      'Some rows failed validation. Nothing was imported. Fix the rows below and re-upload.',
     MISSING_COLUMNS: "The file needs at least a 'name' column.",
     UNSUPPORTED_FILE: 'Only .xlsx and .csv files can be imported.',
     CORRUPT_FILE: 'The file could not be parsed. Check it opens in Excel first.',
@@ -82,12 +89,15 @@ const CODE_MESSAGES: Record<Language, Record<string, string>> = {
   },
   fr: {
     SUPPLIER_EXISTS: 'Un fournisseur portant ce nom existe déjà.',
-    SUPPLIER_REFERENCED: "Ce fournisseur est utilisé par des documents d'achat et ne peut pas être supprimé.",
-    CATEGORY_IN_USE: 'Cette catégorie est assignée à des fournisseurs et ne peut pas être supprimée.',
+    SUPPLIER_REFERENCED:
+      "Ce fournisseur est utilisé par des documents d'achat et ne peut pas être supprimé.",
+    CATEGORY_IN_USE:
+      'Cette catégorie est assignée à des fournisseurs et ne peut pas être supprimée.',
     EMAIL_IN_USE: 'Cet e-mail est déjà enregistré dans cet espace.',
     LOGIN_AMBIGUOUS: 'Cet e-mail existe dans plusieurs espaces. Saisissez votre identifiant.',
-    PASSWORD_TOO_LONG: 'Ce mot de passe est trop long pour le hachage sécurisé. 72 caractères maximum.',
-    INVALID_CREDENTIALS: "E-mail ou mot de passe invalide.",
+    PASSWORD_TOO_LONG:
+      'Ce mot de passe est trop long pour le hachage sécurisé. 72 caractères maximum.',
+    INVALID_CREDENTIALS: 'E-mail ou mot de passe invalide.',
     CONTACT_NOT_FOUND: "Ce contact n'existe plus.",
     SUPPLIER_NOT_FOUND: "Ce fournisseur n'existe plus dans votre espace.",
     IMPORT_VALIDATION_FAILED:
@@ -98,9 +108,9 @@ const CODE_MESSAGES: Record<Language, Record<string, string>> = {
     EMPTY_FILE: 'Le fichier téléversé est vide.',
     FILE_TOO_LARGE: "Le fichier dépasse la limite d'importation de 5 Mo.",
     TOO_MANY_ROWS: "L'importation est limitée à 500 lignes par fichier.",
-    NO_DATA_ROWS: "Le fichier ne contient aucune ligne de données.",
+    NO_DATA_ROWS: 'Le fichier ne contient aucune ligne de données.',
     EXPORT_TOO_LARGE: 'Trop de lignes pour une exportation. Réduisez les filtres et réessayez.',
-    MALFORMED_UPLOAD: "Le téléversement ne peut être lu. Réessayez.",
+    MALFORMED_UPLOAD: 'Le téléversement ne peut être lu. Réessayez.',
     TOO_MANY_REQUESTS: 'Trop de tentatives. Patientez un peu et réessayez.',
   },
 };

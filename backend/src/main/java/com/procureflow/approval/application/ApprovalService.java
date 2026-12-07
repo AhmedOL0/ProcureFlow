@@ -13,10 +13,10 @@ import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.budget.application.BudgetReservationPort;
 import com.procureflow.identity.application.PermissionCodes;
 import com.procureflow.identity.application.UserLookup;
-import io.micrometer.core.instrument.MeterRegistry;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.procurement.application.RequestDecisionPort;
 import com.procureflow.shared.web.ApiException;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -97,8 +97,7 @@ public class ApprovalService {
         // the one who approves or rejects it, regardless of permissions or
         // workflow assignment. This is a hard product rule, not a hint.
         if (deciderId.equals(locked.requesterId())) {
-            throw ApiException.forbidden(
-                    "SELF_APPROVAL_FORBIDDEN", "Requesters cannot decide their own requests");
+            throw ApiException.forbidden("SELF_APPROVAL_FORBIDDEN", "Requesters cannot decide their own requests");
         }
         if (decisions.existsByRequestId(requestId)) {
             throw ApiException.conflict("ALREADY_DECIDED", "This request already has a decision");
@@ -110,14 +109,11 @@ public class ApprovalService {
             // delegator must still hold the approver permission at decision
             // time; a revoked role invalidates the grant immediately.
             boolean delegated = !requiredApprover.equals(deciderId)
-                    && delegations.existsActiveForDelegator(
-                            tenantId, requiredApprover, deciderId, Instant.now())
-                    && users.hasPermission(
-                            requiredApprover, tenantSlug, PermissionCodes.PROCUREMENT_APPROVE);
+                    && delegations.existsActiveForDelegator(tenantId, requiredApprover, deciderId, Instant.now())
+                    && users.hasPermission(requiredApprover, tenantSlug, PermissionCodes.PROCUREMENT_APPROVE);
             if (!requiredApprover.equals(deciderId) && !delegated) {
                 throw ApiException.forbidden(
-                        "NOT_ASSIGNED",
-                        "Only the assigned approver or that approver's active delegate can decide");
+                        "NOT_ASSIGNED", "Only the assigned approver or that approver's active delegate can decide");
             }
         } else if (!approver && !isActiveApproverDelegate(tenantSlug, tenantId, deciderId)) {
             throw ApiException.forbidden(
@@ -144,9 +140,15 @@ public class ApprovalService {
                 after.put("comment", comment);
             }
             events.publishEvent(AuditTrailLogged.now(
-                    tenantSlug, deciderId, "REQUEST_DECIDED", "purchase_request", requestId,
-                    Map.of("status", "SUBMITTED"), after));
-            meters.counter("procureflow.decisions", "verdict", approved ? "approved" : "rejected").increment();
+                    tenantSlug,
+                    deciderId,
+                    "REQUEST_DECIDED",
+                    "purchase_request",
+                    requestId,
+                    Map.of("status", "SUBMITTED"),
+                    after));
+            meters.counter("procureflow.decisions", "verdict", approved ? "approved" : "rejected")
+                    .increment();
             return decision;
         } catch (DataIntegrityViolationException e) {
             throw ApiException.conflict("ALREADY_DECIDED", "This request already has a decision");
@@ -158,7 +160,8 @@ public class ApprovalService {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
         return decisions
                 .findByTenantIdAndRequestId(tenantId, requestId)
-                .orElseThrow(() -> ApiException.notFound("DECISION_NOT_FOUND", "No decision recorded for this request"));
+                .orElseThrow(
+                        () -> ApiException.notFound("DECISION_NOT_FOUND", "No decision recorded for this request"));
     }
 
     /** One query for a page of decisions; ids from another tenant stay out. */
@@ -183,14 +186,14 @@ public class ApprovalService {
     }
 
     /** Current step view for one request; empty when no workflow matched. */
-    @Transactional
+    @Transactional(readOnly = true)
     public Optional<AssignmentView> state(String tenantSlug, UUID requestId) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
-        // A read lock keeps the tenant check first (404 across tenants) without writing.
-        requests.lock(tenantSlug, requestId);
-        return assignments
-                .findByTenantIdAndRequestId(tenantId, requestId)
-                .flatMap(assignment -> currentStep(assignment).map(step -> new AssignmentView(
+        // A tenant-scoped read keeps the 404 boundary without taking a row
+        // lock on a path the UI polls while an approver is deciding.
+        requests.read(tenantSlug, requestId);
+        return assignments.findByTenantIdAndRequestId(tenantId, requestId).flatMap(assignment -> currentStep(assignment)
+                .map(step -> new AssignmentView(
                         assignment.getWorkflowId(),
                         step.getStepOrder(),
                         step.getApproverId(),
@@ -209,16 +212,6 @@ public class ApprovalService {
         return escalateBatchInternal(now, limit);
     }
 
-    /**
-     * Test/backstop entry point: processes the current overdue set in one
-     * transaction. The scheduled driver uses {@link #escalateBatch} so a large
-     * backlog is paged.
-     */
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public int escalateOverdue(Instant now) {
-        return escalateBatchInternal(now, 500);
-    }
-
     private int escalateBatchInternal(Instant now, int limit) {
         List<ApprovalAssignment> due = assignments.findEscalatable(now, PageRequest.of(0, limit));
         if (due.isEmpty()) {
@@ -230,7 +223,9 @@ public class ApprovalService {
                 .collect(Collectors.toMap(ApprovalWorkflow::getId, Function.identity()));
         Map<UUID, List<ApprovalStep>> stepsByWorkflow = new HashMap<>();
         for (ApprovalStep step : steps.findAllByWorkflowIdInOrderByWorkflowIdAscStepOrderAsc(workflowIds)) {
-            stepsByWorkflow.computeIfAbsent(step.getWorkflowId(), id -> new ArrayList<>()).add(step);
+            stepsByWorkflow
+                    .computeIfAbsent(step.getWorkflowId(), id -> new ArrayList<>())
+                    .add(step);
         }
         int advanced = 0;
         for (ApprovalAssignment assignment : due) {
@@ -240,26 +235,21 @@ public class ApprovalService {
             if (workflow == null || !workflow.getTenantId().equals(assignment.getTenantId())) {
                 continue;
             }
-            Optional<ApprovalStep> next = stepsByWorkflow
-                    .getOrDefault(workflow.getId(), List.of())
-                    .stream()
+            Optional<ApprovalStep> next = stepsByWorkflow.getOrDefault(workflow.getId(), List.of()).stream()
                     .filter(step -> step.getStepOrder() > assignment.getCurrentStepOrder())
                     .findFirst();
             if (next.isEmpty()) {
                 continue;
             }
-            assignment.escalateTo(
-                    next.get().getStepOrder(), now.plusSeconds(workflow.getEscalateAfterDays() * 86400L));
+            assignment.escalateTo(next.get().getStepOrder(), now.plusSeconds(workflow.getEscalateAfterDays() * 86400L));
             assignments.save(assignment);
             advanced++;
         }
         return advanced;
     }
 
-    private ApprovalAssignment attached(
-            UUID tenantId, String tenantSlug, RequestDecisionPort.LockedRequest locked) {
-        Optional<ApprovalAssignment> existing =
-                assignments.findByTenantIdAndRequestId(tenantId, locked.requestId());
+    private ApprovalAssignment attached(UUID tenantId, String tenantSlug, RequestDecisionPort.LockedRequest locked) {
+        Optional<ApprovalAssignment> existing = assignments.findByTenantIdAndRequestId(tenantId, locked.requestId());
         if (existing.isPresent()) {
             advanceIfOverdue(existing.get(), Instant.now());
             return existing.get();
@@ -272,7 +262,9 @@ public class ApprovalService {
         if (!lanes.isEmpty()) {
             for (ApprovalStep step : steps.findAllByWorkflowIdInOrderByWorkflowIdAscStepOrderAsc(
                     lanes.stream().map(ApprovalWorkflow::getId).toList())) {
-                stepsByWorkflow.computeIfAbsent(step.getWorkflowId(), id -> new ArrayList<>()).add(step);
+                stepsByWorkflow
+                        .computeIfAbsent(step.getWorkflowId(), id -> new ArrayList<>())
+                        .add(step);
             }
         }
         Optional<ApprovalWorkflow> match = lanes.stream()
@@ -295,7 +287,8 @@ public class ApprovalService {
         } catch (DataIntegrityViolationException e) {
             return assignments
                     .findByTenantIdAndRequestId(tenantId, locked.requestId())
-                    .orElseThrow(() -> ApiException.conflict("ALREADY_ASSIGNED", "This request is already in approval"));
+                    .orElseThrow(
+                            () -> ApiException.conflict("ALREADY_ASSIGNED", "This request is already in approval"));
         }
     }
 
@@ -306,16 +299,12 @@ public class ApprovalService {
         // Tenant-scoped lookup: the scheduler sweeps all tenants, so a bare
         // findById could escalate one tenant's assignment under another
         // tenant's lane. A foreign workflow answers empty and skips.
-        // Tenant-scoped lookup: the scheduler sweeps all tenants, so a bare
-        // findById could escalate one tenant's assignment under another
-        // tenant's lane. A foreign workflow answers empty and skips.
         Optional<ApprovalWorkflow> workflow =
                 workflows.findByIdAndTenantId(assignment.getWorkflowId(), assignment.getTenantId());
         if (workflow.isEmpty()) {
             return false;
         }
-        List<ApprovalStep> ordered =
-                steps.findAllByWorkflowIdOrderByStepOrderAsc(assignment.getWorkflowId());
+        List<ApprovalStep> ordered = steps.findAllByWorkflowIdOrderByStepOrderAsc(assignment.getWorkflowId());
         Optional<ApprovalStep> next = ordered.stream()
                 .filter(s -> s.getStepOrder() > assignment.getCurrentStepOrder())
                 .findFirst();
@@ -349,6 +338,5 @@ public class ApprovalService {
                         delegation.getDelegatorId(), tenantSlug, PermissionCodes.PROCUREMENT_APPROVE));
     }
 
-    public record AssignmentView(UUID workflowId, int stepOrder, UUID approverId, Instant dueAt, boolean escalated) {
-    }
+    public record AssignmentView(UUID workflowId, int stepOrder, UUID approverId, Instant dueAt, boolean escalated) {}
 }

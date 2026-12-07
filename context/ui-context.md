@@ -5,11 +5,12 @@
 - Angular 21, TypeScript strict, Signals for local state, RxJS for streams,
   Reactive Forms for all input. No `any` in shipped code.
 - Feature modules behind lazy routes (`app.routes.ts` + per-feature
-  `*.routes.ts`); `core/` (auth, http, guards, interceptors, config),
-  `shared/` (components, directives, pipes, utils), `features/*`, `layout/`.
-- API base from `src/environments/*` only; auth token attached by an
-  interceptor (Phase: `feature/frontend-auth`); generated API types from
-  OpenAPI once Phase 3 codegen lands — no hand-duplicated DTOs after that.
+  `*.routes.ts`); `core/` (auth, guards, interceptors, config, i18n,
+  notifications, theme), `shared/` (components, utils), `features/*`,
+  `layout/`.
+- API base from runtime config/environments only; the auth token is attached
+  by an interceptor; generated API types live in `src/lib/api-types.gen.ts`
+  and are regenerated from OpenAPI, never hand-duplicated.
 - Component library: Angular Material 21 (decided 2026-10-09, recorded in
   `progress-tracker.md`), bridged onto the Obsidian Emerald token system
   in `styles.scss`. No UI dependency for decoration alone.

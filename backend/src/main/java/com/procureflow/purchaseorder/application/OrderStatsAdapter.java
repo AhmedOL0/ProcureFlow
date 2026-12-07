@@ -22,18 +22,10 @@ public class OrderStatsAdapter implements OrderStatsPort {
     private final OrderItemRepository lines;
     private final TenantProvisioning tenants;
 
-    public OrderStatsAdapter(
-            PurchaseOrderRepository orders, OrderItemRepository lines, TenantProvisioning tenants) {
+    public OrderStatsAdapter(PurchaseOrderRepository orders, OrderItemRepository lines, TenantProvisioning tenants) {
         this.orders = orders;
         this.lines = lines;
         this.tenants = tenants;
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<OrderStat> orderStats(String tenantSlug) {
-        List<PurchaseOrder> found = orders.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
-        return statsOf(found);
     }
 
     @Override
@@ -74,8 +66,8 @@ public class OrderStatsAdapter implements OrderStatsPort {
                 found.stream().map(PurchaseOrder::getId).toList())) {
             linesByOrder
                     .computeIfAbsent(line.getOrder().getId(), id -> new ArrayList<>())
-                    .add(new LineStat(line.getQuantity(), line.getUnitPriceMinor(), line.getCurrency(),
-                            line.getReceivedQty()));
+                    .add(new LineStat(
+                            line.getQuantity(), line.getUnitPriceMinor(), line.getCurrency(), line.getReceivedQty()));
         }
         return found.stream()
                 .map(order -> new OrderStat(

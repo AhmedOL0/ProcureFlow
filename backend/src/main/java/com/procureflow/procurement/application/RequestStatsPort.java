@@ -10,8 +10,6 @@ import java.util.UUID;
  */
 public interface RequestStatsPort {
 
-    List<RequestStat> requestStats(String tenantSlug);
-
     /** Month-bounded variant: half-open [from, to), never null at the call site. */
     List<RequestStat> requestStats(String tenantSlug, Instant from, Instant to);
 
@@ -32,18 +30,13 @@ public interface RequestStatsPort {
             Instant createdAt,
             Instant submittedAt,
             Instant decidedAt,
-            List<ItemStat> items) {
-    }
+            List<ItemStat> items) {}
 
-    record ItemStat(String category, int quantity, long unitPriceMinor, String currency) {
-    }
+    record ItemStat(String category, int quantity, long unitPriceMinor, String currency) {}
 
-    record CategoryTotal(String category, String currency, long amountMinor) {
-    }
+    record CategoryTotal(String category, String currency, long amountMinor) {}
 
-    record RequestTotals(long requestedMinor, List<CategoryTotal> byCategory) {
-    }
+    record RequestTotals(long requestedMinor, List<CategoryTotal> byCategory) {}
 
-    record ApprovalSummary(long pending, long decided, Double leadMillisSum, Double leadMillisMax) {
-    }
+    record ApprovalSummary(long pending, long decided, Double leadMillisSum, Double leadMillisMax) {}
 }

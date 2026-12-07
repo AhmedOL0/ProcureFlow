@@ -23,14 +23,6 @@ public class RequestStatsAdapter implements RequestStatsPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<RequestStat> requestStats(String tenantSlug) {
-        return requests.findAllByTenantSlug(tenantSlug).stream()
-                .map(RequestStatsAdapter::stat)
-                .toList();
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<RequestStat> requestStats(String tenantSlug, Instant from, Instant to) {
         return requests.findAllByTenantSlugAndCreatedAtBetween(tenantSlug, from, to).stream()
                 .map(RequestStatsAdapter::stat)
@@ -69,8 +61,8 @@ public class RequestStatsAdapter implements RequestStatsPort {
         List<ItemStat> items = request.getItems() == null
                 ? List.of()
                 : request.getItems().stream()
-                        .map(i -> new ItemStat(
-                                i.getCategory(), i.getQuantity(), i.getUnitPriceMinor(), i.getCurrency()))
+                        .map(i ->
+                                new ItemStat(i.getCategory(), i.getQuantity(), i.getUnitPriceMinor(), i.getCurrency()))
                         .toList();
         String currency = items.isEmpty() ? "MAD" : items.get(0).currency();
         return new RequestStat(

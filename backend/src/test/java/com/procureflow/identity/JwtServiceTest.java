@@ -19,15 +19,14 @@ import org.junit.jupiter.api.Test;
 /** Pure unit tests for token issuance and validation. No Spring, no database. */
 class JwtServiceTest {
 
-    private static final String SECRET =
-            "test-only-0123456789-test-only-0123456789-test-only-0123456789-12";
+    private static final String SECRET = "test-only-0123456789-test-only-0123456789-test-only-0123456789-12";
 
     private final JwtService jwt = new JwtServiceImpl(SECRET, 900_000);
 
     @Test
     void roundtripCarriesAllClaims() {
-        AuthenticatedUser user = new AuthenticatedUser(
-                UUID.randomUUID(), "acme", "ada@acme.test", Set.of("procurement:request"));
+        AuthenticatedUser user =
+                new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of("procurement:request"));
 
         AuthenticatedUser parsed = jwt.parseAccessToken(jwt.generateAccessToken(user));
 
@@ -40,28 +39,26 @@ class JwtServiceTest {
         String token = expired.generateAccessToken(
                 new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of()));
 
-        ApiException failure =
-                assertThrows(ApiException.class, () -> jwt.parseAccessToken(token));
+        ApiException failure = assertThrows(ApiException.class, () -> jwt.parseAccessToken(token));
         assertEquals("INVALID_TOKEN", failure.getCode());
     }
 
     @Test
     void tamperedTokenIsRejected() {
-        String token = jwt.generateAccessToken(
-                new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of()));
+        String token =
+                jwt.generateAccessToken(new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of()));
         String tampered = token.substring(0, token.length() - 2) + "ab";
 
-        ApiException failure =
-                assertThrows(ApiException.class, () -> jwt.parseAccessToken(tampered));
+        ApiException failure = assertThrows(ApiException.class, () -> jwt.parseAccessToken(tampered));
         assertEquals("INVALID_TOKEN", failure.getCode());
     }
 
     @Test
     void tokenFromAnotherKeyIsRejected() {
-        JwtService other = new JwtServiceImpl(
-                "completely-different-test-secret-0123456789-completely-diff-0011", 900_000);
-        String token = other.generateAccessToken(
-                new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of()));
+        JwtService other =
+                new JwtServiceImpl("completely-different-test-secret-0123456789-completely-diff-0011", 900_000);
+        String token =
+                other.generateAccessToken(new AuthenticatedUser(UUID.randomUUID(), "acme", "ada@acme.test", Set.of()));
 
         assertThrows(ApiException.class, () -> jwt.parseAccessToken(token));
     }
@@ -75,8 +72,7 @@ class JwtServiceTest {
                 .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .compact();
 
-        ApiException failure =
-                assertThrows(ApiException.class, () -> jwt.parseAccessToken(bare));
+        ApiException failure = assertThrows(ApiException.class, () -> jwt.parseAccessToken(bare));
         assertEquals("INVALID_TOKEN", failure.getCode());
     }
 
@@ -88,14 +84,17 @@ class JwtServiceTest {
     }
 
     @Test
-    void documentedPlaceholderRefusesToStart() {
-        // The application.yml placeholder is 61 chars: a missing JWT_SECRET
-        // already fails loudly on the length gate, never boots insecure.
-        IllegalStateException failure = assertThrows(
-                IllegalStateException.class,
-                () -> new JwtServiceImpl(
-                        "change-me-min-64-chars-for-hs512-signing-key-please-rotate-me", 900_000));
-        assertTrue(failure.getMessage().contains("64"));
+    void documentedPlaceholdersRefuseToStart() {
+        // Both the 61-char application.yml fallback and the 73-char
+        // .env.example placeholder must fail: length alone is not enough.
+        for (String placeholder : new String[] {
+            "change-me-min-64-chars-for-hs512-signing-key-please-rotate-me",
+            "change-me-64-chars-minimum-for-hs512-signing-key-rotate-me-now-0123456789"
+        }) {
+            IllegalStateException failure =
+                    assertThrows(IllegalStateException.class, () -> new JwtServiceImpl(placeholder, 900_000));
+            assertTrue(failure.getMessage().contains("placeholder"));
+        }
     }
 
     @Test

@@ -9,7 +9,9 @@ export interface SessionTokens {
 }
 
 /** Milliseconds until the access token expires, or null when unreadable. */
-export function accessExpiresInMs(tokens: Pick<SessionTokens, 'accessToken'> | null): number | null {
+export function accessExpiresInMs(
+  tokens: Pick<SessionTokens, 'accessToken'> | null,
+): number | null {
   if (!tokens?.accessToken) {
     return null;
   }
@@ -40,7 +42,7 @@ export function isAccessFresh(
   const parts = tokens.accessToken.split('.');
   if (parts.length !== 3 || !parts[1]) {
     // Opaque token: fall back to the issued lifetime.
-    return nowMs - tokens.obtainedAtMs < (tokens.expiresInSeconds * 1000 - skewMs);
+    return nowMs - tokens.obtainedAtMs < tokens.expiresInSeconds * 1000 - skewMs;
   }
   try {
     const payload = JSON.parse(base64UrlDecode(parts[1]) ?? 'null') as { exp?: unknown };
@@ -55,7 +57,8 @@ export function isAccessFresh(
 
 function base64UrlDecode(segment: string): string | null {
   try {
-    const padded = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const normalized = segment.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
     return atob(padded);
   } catch {
     return null;

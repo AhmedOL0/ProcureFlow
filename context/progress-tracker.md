@@ -23,6 +23,32 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Full code review cleanup (2026-12-07)
+
+- Removed dead structure and copy: 20 stale `.gitkeep` files, four empty
+  feature folders, an empty `core/http` folder, empty shared directives and
+  pipes folders, the unused `.pf-ai-banner` CSS block, eight unused i18n
+  keys, the duplicate `humanizeRole` helper, the no-date stats overloads and
+  the test-only `ApprovalService.escalateOverdue`.
+- Fixed a real secret-validation gap: `.env.example` shipped a 73-character
+  JWT placeholder that passed the old length-only gate. Startup now rejects
+  both documented placeholders, with a regression test.
+- Fixed the auth-token base64url decoder to restore `=` padding, matching
+  the authority decoder in `AuthService`.
+- Fixed a tenant-boundary race in the header inbox: stale responses from the
+  previous session are discarded through a generation guard.
+- Changed approval state reads from a `FOR UPDATE` row lock to a tenant-scoped
+  read-only snapshot.
+- Removed the notification mail log body (approval comments) and aligned the
+  admin route guards with the backend authorities.
+- Hardened the production edge to overwrite `X-Forwarded-For` with the TCP
+  peer so the per-IP auth bucket cannot be rotated by a client header.
+- Corrected the analytics and auth comments to match the code.
+
+Residual findings are recorded under Known limitations: best-effort audit
+writes, the log-only notification mail transport, order/invoice header scans
+on the all-time analytics path, and the duplicated error-copy catalog.
+
 ### Visual coherence and AI restraint (2026-12-07)
 
 - Removed the duplicate ProcureAI promo card from the rail. The copilot is
@@ -679,6 +705,18 @@ accepted as external presentation tasks, not delivery blockers.
 ## Known limitations (carried, not hidden)
 
 - Email delivery unverified live; reset flow proven via mocks + log-mode.
+  In-app notifications are real; notification email is a log-only stub.
+- Audit writes are after-commit and best-effort; a database failure logs
+  but does not retry, so an outbox is the planned reliability fix.
+- All-time analytics keeps request totals DB-side but still reads order
+  and invoice header rows; projection queries are the next scale step.
+- Primary directories and inbox/audit are paged; secondary admin lists
+  (invites, delegations, approval lanes/steps) are still returned whole.
+- `isAccessFresh`/`accessExpiresInMs` have no production caller; the
+  interceptor refreshes on 401. Wire them into proactive refresh or remove.
+- Per-IP auth throttling relies on the trusted edge overwriting
+  X-Forwarded-For and the backend staying unpublished; keep that invariant
+  when changing topology. Per-account login limits remain independent.
 - AI runs live only with a Groq key; disabled mode answers 503 per use case.
 - Frontend initial bundle ~426 kB raw / ~114 kB transfer, with feature
   chunks lazy-loaded and the dashboard chart deferred.

@@ -17,6 +17,7 @@ public class LoggingMailTransport implements NotificationTransport {
 
     @Override
     public void send(UUID tenantId, UUID recipientId, String subject, String body) {
-        log.info("Mail skeleton to user {} in tenant {}: {} — {}", recipientId, tenantId, subject, body);
+        // The body can carry approval comments; log the envelope only.
+        log.info("Mail skeleton to user {} in tenant {}: {}", recipientId, tenantId, subject);
     }
 }

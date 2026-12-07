@@ -11,19 +11,23 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * HS512 JWT implementation. The secret must be at least 64 characters; the
- * bean refuses to start otherwise so a weak key can never reach production
- * silently. The documented placeholder is only 61 characters, so a missing
- * JWT_SECRET already fails loudly on this length gate (verified by test).
+ * HS512 JWT implementation. The secret must be at least 64 characters and
+ * must not be one of the documented placeholders; the bean refuses to start
+ * otherwise so a weak or copied key can never reach production silently.
  */
 @Component
 public class JwtServiceImpl implements JwtService {
+
+    private static final Set<String> PLACEHOLDER_SECRETS = Set.of(
+            "change-me-min-64-chars-for-hs512-signing-key-please-rotate-me",
+            "change-me-64-chars-minimum-for-hs512-signing-key-rotate-me-now-0123456789");
 
     private final SecretKey key;
     private final long expirationMs;
@@ -31,8 +35,9 @@ public class JwtServiceImpl implements JwtService {
     public JwtServiceImpl(
             @Value("${app.jwt.secret}") String secret, @Value("${app.jwt.expiration-ms}") long expirationMs) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length < 64) {
-            throw new IllegalStateException("app.jwt.secret must be at least 64 characters (HS512 needs 512 bits)");
+        if (bytes.length < 64 || PLACEHOLDER_SECRETS.contains(secret)) {
+            throw new IllegalStateException(
+                    "app.jwt.secret must be at least 64 characters and must not be a documented placeholder");
         }
         this.key = Keys.hmacShaKeyFor(bytes);
         this.expirationMs = expirationMs;
