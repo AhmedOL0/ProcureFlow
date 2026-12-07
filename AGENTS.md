@@ -160,6 +160,8 @@ ProcureFlow/
   container** — an inherited shared one is stopped between classes,
   pointing later classes at a dead port (gotcha 7).
 - Fixtures use random slugs; no inter-test ordering dependence.
+- `DemoSeederIT` activates `test` + `dev`, runs the real demo seed and
+  pins the counts; update it whenever the seed changes, or CI stays red.
 - `application-test.yml` carries NO datasource URL (container provides
   it) and a fixed 64+ char test JWT secret.
 
@@ -267,6 +269,10 @@ ProcureFlow/
     outbox row written from a document/export path would vanish on commit.
     `AuditService` writes those rows in a short `REQUIRES_NEW` side
     transaction; keep that branch when adding read-only producers.
+28. Material's `.mat-drawer-inner-container` and the page action slot
+    wrapper are outside the consuming component's style scope. Pin the
+    rail and the 16px action rhythm in `styles.scss`; `::ng-deep` is not the
+    answer and the projected buttons otherwise sit edge to edge.
 
 ---
 

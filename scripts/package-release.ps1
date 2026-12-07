@@ -17,6 +17,7 @@ Copy-Item docs/operations/release-runbook.md $target
 Copy-Item docs/operations/release-checklist.md $target
 Copy-Item docs/operations/demo-rehearsal.md $target
 Copy-Item docs/demo.md $target
+if (Test-Path "CHANGELOG.md") { Copy-Item CHANGELOG.md $target }
 Copy-Item VERSION $target
 if (Test-Path "demo-video.mp4") { Copy-Item demo-video.mp4 $target }
 

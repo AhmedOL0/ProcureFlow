@@ -8,10 +8,12 @@ orders and invoices, with an AI copilot that explains spend and drafts
 requests. One backend serves many tenants; tenant data never crosses tenant
 boundaries.
 
-> Status: **v0.1.0 released (29 November 2026).** The Angular frontend
+> Status: **v0.1.0 release candidate (29 November 2026).** The tag is
+> annotated as a release candidate; main carries the post-tag hardening
+> recorded in `CHANGELOG.md`. The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 245 integration tests plus 90 unit/ArchUnit tests,
+> the backend carries 247 integration tests plus 90 unit/ArchUnit tests,
 > and the frontend carries 85 Vitest tests plus 116 Playwright runs
 > (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
 > CI. Screenshots below capture the delivered UI; e2e runs use
@@ -156,14 +158,14 @@ admins; there is no `/api/v2`; the error envelope carries `timestamp`.
 Full picture in `docs/testing/strategy.md`. Local gates (must pass before
 every push):
 
-- Backend: `cd backend && ./mvnw verify`: 245 integration tests
+- Backend: `cd backend && ./mvnw verify`: 247 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
   history) plus 90 unit/ArchUnit tests: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
   races), budgets (incl. reservation race), orders, invoices,
   notifications, audit, analytics (incl. aggregation bounds), copilot + extraction history, documents (PDF/xlsx export),
   account (incl. token races),
-  roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
+  roles, metrics, demo seed. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
 - Frontend unit: `cd frontend && npm test` (Vitest, 85 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
@@ -271,6 +273,7 @@ portfolio and CV entry.
 
 - `docs/operations/release-runbook.md`: versioning, deploy, rollback.
 - `docs/operations/release-checklist.md`: the release gate.
+- `CHANGELOG.md`: unreleased changes and the `v0.1.0` release-candidate scope.
 - `docs/operations/demo-archive.md`: v0.1.0 tag, archive and SHA-256.
 - `docs/operations/dependency-upgrades.md`: pinned versions and the
   major-upgrade policy.

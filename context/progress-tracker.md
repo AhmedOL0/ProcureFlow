@@ -13,7 +13,7 @@ GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
 evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
 scan; release runbook, checklist, audit report, FR captures, portfolio
 brief and demo archive. Gates: 85 Vitest, 116 Playwright runs, build 0;
-backend 245 IT + 90 unit/ArchUnit; compose prod/dev, Terraform validate,
+backend 247 IT + 90 unit/ArchUnit; compose prod/dev, Terraform validate,
 promtool 13 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
 
@@ -22,6 +22,19 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Demo seed contract and changelog (2026-12-08)
+
+- Added `DemoSeederIT`: it boots the dev profile against a fresh
+  Testcontainers PostgreSQL, runs the real seed, and asserts 6 users, 5
+  suppliers, 7 budgets, 13 requests, 5 orders in every state, 3 invoices
+  in every state, 2 lanes/3 steps, 2 invites, 1 delegation, at least 20
+  notifications and at least 40 audit rows. A seed regression now fails CI
+  instead of surfacing only in a manual demo.
+- Added `CHANGELOG.md` with an Unreleased section for the December fixes
+  and the `v0.1.0` release-candidate scope, linked from the README.
+- Gates: backend 247 IT + 90 unit/ArchUnit, frontend 85 Vitest + 116
+  Playwright, production build.
 
 ### Dashboard responsiveness, icon language and fresh demo seed (2026-12-07)
 
