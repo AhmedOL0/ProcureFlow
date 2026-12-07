@@ -10,7 +10,7 @@ x 3 files per container.
 Contents:
 
 - `prometheus/prometheus.yml` - scrape topology + Alertmanager target
-- `prometheus/alerts.yml` - money, AI, backup, WAL and disk rules
+- `prometheus/alerts.yml` - money, AI, audit, backup, WAL and disk rules
 - `alertmanager/alertmanager.yml` - critical/warning routes; blackhole by default
 - `loki/loki.yml` - single-node filesystem Loki, 30-day retention
 - `promtail/promtail.yml` - docker discovery + level/trace parsing
@@ -65,6 +65,15 @@ outage. The app stays up without AI.
 Warning. AI call volume above 500/hour. Check the per-tenant usage
 endpoint and the monthly token cap; a runaway feature should be disabled
 before the cap is exhausted.
+
+### audit-outbox
+Critical. The audit outbox has failed deliveries or a row older than 15
+minutes. The trail is durable, but it is not current. Check backend logs
+for `Audit outbox delivery failed` and the `audit_outbox` table:
+`last_error` and `attempts` name the cause (usually a database fault or a
+deleted tenant). Fix the dependency; the relay retries with backoff up to
+once an hour and drains automatically. Do not delete outbox rows to clear
+the alert unless the tenant no longer exists.
 
 ### backup-missed
 Critical. No successful `pg_dump` in 25 hours. Inspect

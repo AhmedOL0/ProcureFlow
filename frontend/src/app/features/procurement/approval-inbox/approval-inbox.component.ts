@@ -13,7 +13,7 @@ import { ErrorStateComponent } from '../../../shared/components/error-state/erro
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { Inbox } from '../../../shared/icons';
-import { ApiFailure, parseApiFailure } from '../../../shared/utils/api-errors';
+import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { formatMinor } from '../../../shared/utils/money';
 import { timeAgo } from '../../../shared/utils/time';
 import { Decision, ProcurementService, PurchaseRequest } from '../procurement.service';
@@ -36,8 +36,15 @@ interface DecidedRow {
   selector: 'app-approval-inbox',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, MatButtonModule, MatTableModule, MatProgressSpinnerModule, LucideAngularModule,
-    PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,
+    RouterLink,
+    MatButtonModule,
+    MatTableModule,
+    MatProgressSpinnerModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './approval-inbox.component.html',
   styleUrl: './approval-inbox.component.scss',
@@ -52,11 +59,15 @@ export class ApprovalInboxComponent {
   protected readonly icons = { inbox: Inbox };
   protected readonly formatMinor = formatMinor;
   protected readonly timeAgo = timeAgo;
-  protected readonly canSee = this.auth.hasAuthority('procurement:approve')
-    || this.auth.hasAuthority('procurement:request');
+  protected readonly canSee =
+    this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('procurement:request');
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly pending = signal<PurchaseRequest[]>([]);
   protected readonly pendingTotal = signal(0);
   protected readonly decided = signal<DecidedRow[]>([]);
@@ -97,9 +108,7 @@ export class ApprovalInboxComponent {
           this.loading.set(false);
           return;
         }
-        const ids = rows
-          .map((request) => request.id)
-          .filter((id): id is string => !!id);
+        const ids = rows.map((request) => request.id).filter((id): id is string => !!id);
         if (ids.length === 0) {
           this.decided.set(rows.map((request) => ({ request, decision: null })));
           this.loading.set(false);
@@ -126,7 +135,8 @@ export class ApprovalInboxComponent {
     });
   }
 
-  protected decidedAt(row: DecidedRow): string {    const at = row.decision?.createdAt;
+  protected decidedAt(row: DecidedRow): string {
+    const at = row.decision?.createdAt;
     if (!at) {
       return 'N/A';
     }
@@ -166,7 +176,8 @@ export class ApprovalInboxComponent {
     }
   }
 
-  protected readonly whenExpanded = (_index: number, row: PurchaseRequest): boolean => this.isExpanded(row);
+  protected readonly whenExpanded = (_index: number, row: PurchaseRequest): boolean =>
+    this.isExpanded(row);
 
   protected isExpanded(row: PurchaseRequest): boolean {
     return !!row.id && this.expanded() === row.id;

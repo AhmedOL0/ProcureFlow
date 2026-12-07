@@ -68,11 +68,12 @@ ProcureFlow/
 - **Draft visibility** — a DRAFT request is readable only by its requester
   and tenant admins; a foreign draft answers 404 across list, get, PDF and
   xlsx.
-- **Flyway append-only**: V1 to V22 cover the core schema,
+- **Flyway append-only**: V1 to V23 cover the core schema,
   refresh+permissions, suppliers, requests, approvals, budgets,
   notifications, orders, invoices, audit, AI usage, reset/auth throttles,
   invites, email verification, index guards, the atomic AI quota
-  ledger and the correctness P2 guards; `ddl-auto=validate`
+  ledger, the correctness P2 guards and the transactional audit outbox;
+  `ddl-auto=validate`
   everywhere. A DB with a newer migration refuses older code, so never
   restart a backend image older than the applied migration head.
 - **AI behind a port** — `AiProvider` + live `GroqAiProvider`
@@ -124,6 +125,15 @@ ProcureFlow/
   (`TenantProvisioning`, `UserLookup`, `SupplierLookup`); entity
   association across modules by id (`getReference`), never by loading
   foreign aggregates.
+- **Audit is an outbox**: `AuditService.onAudit` writes `audit_outbox` in
+  the producer's transaction; `AuditOutboxRelay` copies rows into
+  `audit_events` in their own transactions, delivers immediately after
+  commit, and retries failures with backoff. Never write `audit_events`
+  directly from a business service. Alert on
+  `procureflow_audit_outbox_failed_total` / oldest-age gauge.
+- **Notification mail follows `app.mail.provider`**: `log` (default)
+  records the envelope, `smtp` sends through Brevo. The transport resolves
+  the recipient through tenant-scoped `UserLookup`; bodies never enter logs.
 
 ### Dependencies (pinned in `backend/pom.xml`)
 - Spring Boot 3.5.16 · jjwt 0.12.6 · springdoc 2.8.17 · ArchUnit 1.5.1 ·
@@ -253,6 +263,10 @@ ProcureFlow/
     downloads its distribution from Maven Central and has failed on HTTP
     429. Keep `backend/.mvn/wrapper/maven-wrapper.properties` aligned with
     the builder image version, but do not run `./mvnw` inside the Dockerfile.
+27. Hibernate skips the flush in a `readOnly=true` transaction: an audit
+    outbox row written from a document/export path would vanish on commit.
+    `AuditService` writes those rows in a short `REQUIRES_NEW` side
+    transaction; keep that branch when adding read-only producers.
 
 ---
 
@@ -264,7 +278,7 @@ ProcureFlow/
 | Tenant scoping | `backend/.../organization/infrastructure/web/TenantFilter.java`, `shared/multitenancy/TenantContext.java` |
 | Auth logic | `backend/.../identity/application/AuthService.java`, `JwtService.java`, `RoleProvisioningService.java` |
 | Problem envelope | `backend/.../shared/web/ApiException.java`, `RestExceptionHandler.java` |
-| Migrations | `backend/src/main/resources/db/migration/` (V1 to V22) |
+| Migrations | `backend/src/main/resources/db/migration/` (V1 to V23) |
 | AI port | `backend/.../ai/application/AiProvider.java` (+ records) |
 | Arch tests | `backend/src/test/java/com/procureflow/ArchitectureRulesTest.java` |
 | IT base | `backend/src/test/java/com/procureflow/AbstractIntegrationTest.java` |

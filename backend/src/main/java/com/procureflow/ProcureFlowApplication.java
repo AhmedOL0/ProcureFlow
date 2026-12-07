@@ -7,8 +7,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 /**
  * ProcureFlow backend entry point: an AI-powered multi-tenant B2B
  * procurement and supplier management API, built as a modular monolith.
- * Scheduling drives background backstops only (approval escalation);
- * every read and write path also escalates lazily.
+ * Scheduling drives background backstops only (approval escalation and the
+ * audit outbox retry sweep); every read and write path also handles its own
+ * case lazily.
  */
 @SpringBootApplication
 @EnableScheduling

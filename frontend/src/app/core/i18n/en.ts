@@ -963,6 +963,38 @@ export const en = {
   'inbox.noVerdicts': 'No verdicts recorded yet.',
   'inbox.colVerdict': 'Verdict',
   'inbox.colDecided': 'Decided',
+  'error.network': 'The server is unreachable. Check your connection.',
+  'error.sessionExpired': 'Your session expired. Sign in again.',
+  'error.forbidden': 'You do not have permission for this action.',
+  'error.notFound': 'This record does not exist in your workspace.',
+  'error.generic': 'Something went wrong. Try again.',
+  'error.SUPPLIER_EXISTS': 'A supplier with this name already exists.',
+  'error.SUPPLIER_REFERENCED': 'This supplier is used by purchase documents and cannot be deleted.',
+  'error.CATEGORY_IN_USE': 'This category is assigned to suppliers and cannot be deleted.',
+  'error.EMAIL_IN_USE': 'This email is already registered in this workspace.',
+  'error.LOGIN_AMBIGUOUS': 'This email lives in several workspaces. Enter your workspace slug.',
+  'error.PASSWORD_TOO_LONG':
+    'That password is too long for secure hashing. Use at most 72 characters.',
+  'error.INVALID_CREDENTIALS': 'Invalid email or password.',
+  'error.CONTACT_NOT_FOUND': 'This contact no longer exists.',
+  'error.SUPPLIER_NOT_FOUND': 'This supplier no longer exists in your workspace.',
+  'error.IMPORT_VALIDATION_FAILED':
+    'Some rows failed validation. Nothing was imported. Fix the rows below and re-upload.',
+  'error.MISSING_COLUMNS': "The file needs at least a 'name' column.",
+  'error.UNSUPPORTED_FILE': 'Only .xlsx and .csv files can be imported.',
+  'error.CORRUPT_FILE': 'The file could not be parsed. Check it opens in Excel first.',
+  'error.EMPTY_FILE': 'The uploaded file is empty.',
+  'error.FILE_TOO_LARGE': 'The file exceeds the 5 MB import limit.',
+  'error.TOO_MANY_ROWS': 'Import is limited to 500 rows per file.',
+  'error.NO_DATA_ROWS': 'The file has no data rows.',
+  'error.EXPORT_TOO_LARGE': 'Too many rows for one export. Narrow the filters and try again.',
+  'error.MALFORMED_UPLOAD': 'The upload could not be read. Try again.',
+  'error.TOO_MANY_REQUESTS': 'Too many attempts. Wait a little and try again.',
+  'error.INVITE_LIMIT_REACHED': 'This workspace already has 100 open invites. Revoke one first.',
+  'error.DELEGATION_LIMIT_REACHED':
+    'This workspace already has 100 active delegations. Revoke one first.',
+  'error.WORKFLOW_LIMIT_REACHED': 'This workspace already has 50 approval lanes.',
+  'error.STEP_LIMIT_REACHED': 'This lane already has 20 approval steps.',
 } as const;
 
 export type I18nKey = keyof typeof en;

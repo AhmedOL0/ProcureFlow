@@ -103,10 +103,23 @@ export class RequestListComponent {
 
   readonly searchBox = new FormControl('', { nonNullable: true });
   readonly statusFilter = new FormControl<string | null>(null);
-  readonly columns = ['title', 'requester', 'department', 'submitted', 'status', 'priority', 'total', 'actions'];
+  readonly columns = [
+    'title',
+    'requester',
+    'department',
+    'submitted',
+    'status',
+    'priority',
+    'total',
+    'actions',
+  ];
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   private readonly rows = signal<PurchaseRequest[]>([]);
@@ -118,7 +131,9 @@ export class RequestListComponent {
 
   protected readonly statuses = STATUSES;
 
-  protected readonly pageRows = computed(() => [...this.rows()].sort(this.compareRows(this.sort())));
+  protected readonly pageRows = computed(() =>
+    [...this.rows()].sort(this.compareRows(this.sort())),
+  );
 
   constructor() {
     this.reload();
@@ -187,7 +202,9 @@ export class RequestListComponent {
     forkJoin({
       users: this.org.users(null, 0, 100).pipe(catchError(() => of({ rows: [], total: 0 }))),
       memberships: this.org.memberships(0, 100).pipe(catchError(() => of({ rows: [], total: 0 }))),
-      departments: this.org.departments(null, 0, 100).pipe(catchError(() => of({ rows: [], total: 0 }))),
+      departments: this.org
+        .departments(null, 0, 100)
+        .pipe(catchError(() => of({ rows: [], total: 0 }))),
     }).subscribe((result) => {
       this.users.set(result.users.rows);
       this.memberships.set(result.memberships.rows);
@@ -225,13 +242,23 @@ export class RequestListComponent {
         return ((a.totalMinor ?? 0) - (b.totalMinor ?? 0)) * direction;
       }
       if (sort.active === 'submitted') {
-        return (a.submittedAt ?? a.createdAt ?? '').localeCompare(b.submittedAt ?? b.createdAt ?? '') * direction;
+        return (
+          (a.submittedAt ?? a.createdAt ?? '').localeCompare(b.submittedAt ?? b.createdAt ?? '') *
+          direction
+        );
       }
       if (sort.active === 'requester') {
-        return this.requesterName(a).toLowerCase().localeCompare(this.requesterName(b).toLowerCase()) * direction;
+        return (
+          this.requesterName(a).toLowerCase().localeCompare(this.requesterName(b).toLowerCase()) *
+          direction
+        );
       }
       if (sort.active === 'department') {
-        return this.requesterDepartments(a).toLowerCase().localeCompare(this.requesterDepartments(b).toLowerCase()) * direction;
+        return (
+          this.requesterDepartments(a)
+            .toLowerCase()
+            .localeCompare(this.requesterDepartments(b).toLowerCase()) * direction
+        );
       }
       const left = ((a[sort.active as keyof PurchaseRequest] ?? '') as string)
         .toString()

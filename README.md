@@ -11,9 +11,11 @@ boundaries.
 > Status: **v0.1.0 released (29 November 2026).** The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 236 integration tests plus 87 unit/ArchUnit tests
-> (JaCoCo line 0.70 / branch 0.40 floors enforced in CI). Screenshots below
-> capture the delivered UI; e2e runs use deterministic API doubles. See
+> the backend carries 245 integration tests plus 90 unit/ArchUnit tests,
+> and the frontend carries 85 Vitest tests plus 116 Playwright runs
+> (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
+> CI. Screenshots below capture the delivered UI; e2e runs use
+> deterministic API doubles. See
 > `docs/demo.md` to click through it yourself,
 > `docs/audit/remediation-report.md` for the audit-to-fix record, and
 > `docs/operations/demo-archive.md` for the tag, archive and checksum.
@@ -83,9 +85,9 @@ port with validated, KPI-cited outputs instead of a chat widget stapled on.
 |---|---|
 | Frontend | Angular 21, TypeScript, Signals, RxJS, Reactive Forms, Vitest, Playwright |
 | Backend | Java 21, Spring Boot 3.5, Security, Data JPA, Flyway, ArchUnit |
-| Data | PostgreSQL 16 (Flyway V1-V22, no `ddl-auto=create` in prod), MongoDB 8 (AI extraction history only, derived + TTL) |
+| Data | PostgreSQL 16 (Flyway V1-V23, no `ddl-auto=create` in prod), MongoDB 8 (AI extraction history only, derived + TTL) |
 | AI | Groq (`openai/gpt-oss-120b`) behind an `AiProvider` port (backend only; needs `GROQ_API_KEY` + `AI_ENABLED=true`) |
-| Mail | Brevo SMTP behind a `MailPort` (log-mode sink by default; needs `MAIL_*` + `MAIL_PROVIDER=smtp`) |
+| Mail | Brevo SMTP behind `MailPort` and `NotificationTransport` (log sink by default; needs `MAIL_*` + `MAIL_PROVIDER=smtp`) |
 | Infra | Docker Compose, GitHub Actions, Prometheus + Grafana, Terraform skeleton |
 
 ## Local development
@@ -134,14 +136,16 @@ Angular types are generated from the live contract: boot the backend on
 | Orders | `/purchase-orders` | From approved requests only, snapshot lines, receipt |
 | Invoices | `/invoices` | 3-way match, UNPAID → PARTIAL → PAID |
 | Notifications | `/notifications` | Event-driven personal inbox |
-| Audit | `/audit-events` | Append-only trail with secret redaction, admin read |
+| Audit | `/audit-events` | Transactional outbox relay, append-only trail with secret redaction, admin read |
 | Analytics | `/analytics/...` | Spend, supplier and approval KPIs (read-only) |
 | AI copilot | `/ai/...` | KPI-cited chat, spend explanations, request extraction, extraction history, quotation comparison (metered, `ai:use`) |
 | Frontend | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/dashboard`, `/workspace`, `/suppliers`, `/requests`, `/requests/mine`, `/approvals`, `/orders`, `/invoices`, `/budgets`, `/analytics`, `/copilot`, `/notifications`, `/settings`, `/admin`, `/admin/users`, `/admin/departments`, `/admin/workflows`, `/admin/audit` | Session shell + every workflow screen, all API-backed |
 
 Current contract truths: directory listings return `Paged` envelopes
 (`page/size` with `{ content, page, size, totalElements, totalPages }`,
-size 1-100); `Idempotency-Key` is enforced on creation endpoints, scoped
+size 1-100); secondary admin lists are bounded by write caps (100 open
+invites, 100 active delegations, 50 approval lanes, 20 steps per lane);
+`Idempotency-Key` is enforced on creation endpoints, scoped
 to tenant + requester; invoice payments and goods receipts carry a
 per-tenant `clientReference` and replay instead of double-booking; a
 foreign `DRAFT` request answers 404 to anyone but its requester and tenant
@@ -152,16 +156,16 @@ admins; there is no `/api/v2`; the error envelope carries `timestamp`.
 Full picture in `docs/testing/strategy.md`. Local gates (must pass before
 every push):
 
-- Backend: `cd backend && ./mvnw verify`: 236 integration tests
+- Backend: `cd backend && ./mvnw verify`: 245 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
-  history) plus unit/ArchUnit: auth,
+  history) plus 90 unit/ArchUnit tests: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
   races), budgets (incl. reservation race), orders, invoices,
   notifications, audit, analytics (incl. aggregation bounds), copilot + extraction history, documents (PDF/xlsx export),
   account (incl. token races),
   roles, metrics. JaCoCo floors (line 0.70 / branch 0.40) fail the build
   on regression.
-- Frontend unit: `cd frontend && npm test` (Vitest, 80 tests)
+- Frontend unit: `cd frontend && npm test` (Vitest, 85 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
   (116 runs: 43 functional tests × chromium + firefox, 22 axe page sweeps on
   chromium, 8 mobile 390x844 overflow checks; the functional suite covers
@@ -245,17 +249,16 @@ portfolio and CV entry.
 
 - Email delivery blocked live at Brevo auth (credentials wired, `525
   Unauthorized IP`: source IP allowlisting pending); reset flow is
-  proven with mocks + log-mode, not an inbox receipt.
-- In-app notifications are real; the outbound notification email
-  transport is still a log-only stub.
-- Audit writes run after commit and are best-effort: a database failure
-  is logged but not retried, so a missing audit row is possible under a
-  database fault. An outbox is the planned fix.
-- All-time analytics keeps request totals DB-side but still reads order
-  and invoice header rows; projection queries are needed before claiming
-  large-tenant scale.
-- Directory listings are paged server-side; no `/api/v2`. Login, register,
-  refresh, reset and AI usage are rate-limited/capped (see above).
+  proven with mocks + log-mode, not an inbox receipt. The notification
+  transport now shares the same switch: `MAIL_PROVIDER=smtp` sends both
+  account mail and notification mail; `log` (the default) skips delivery.
+- All-time analytics aggregates order lines and invoice payments DB-side
+  and reads header-only projections; no full order or invoice entity set
+  is loaded on the aggregate path.
+- Directory listings are paged server-side; secondary admin lists are
+  capped at the write boundary (see the contract truths above). No
+  `/api/v2`. Login, register, refresh, reset and AI usage are
+  rate-limited/capped (see above).
 - Frontend bundle ~426 kB initial raw / ~114 kB transfer across lazy
   chunks (largest feature chunk 530 kB: ECharts, deferred on the
   dashboard). The k6 script exists; no throughput number is published

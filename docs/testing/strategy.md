@@ -19,10 +19,10 @@
 
 ## Gates
 
-- `backend-ci`: `mvn verify` (unit + 236 integration + ArchUnit +
+- `backend-ci`: `mvn verify` (90 unit/ArchUnit + 245 integration +
   Checkstyle + Spotless + JaCoCo). Coverage is gatekept at line 0.70 /
   branch 0.40; per-module floors remain future work.
-- `frontend-ci`: `npm run build`, `npm test` (80), `playwright test`
+- `frontend-ci`: `npm run build`, `npm test` (85), `playwright test`
   (116 runs), plus Prettier on changed files.
 - `contract-ci`: generated `api-types.gen.ts` matches the live contract on
   backend and frontend changes.
@@ -36,5 +36,5 @@
 
 `application-test.yml` lives in `src/test/resources` so test-only secrets
 never enter the production jar. Testcontainers boots the real PostgreSQL
-16 migration chain (V1-V22) for every IT class; MongoDB is optional and
+16 migration chain (V1-V23) for every IT class; MongoDB is optional and
 its absence is exercised by the default boot.

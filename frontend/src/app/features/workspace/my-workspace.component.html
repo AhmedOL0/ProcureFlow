@@ -22,7 +22,7 @@
   } @else if (failure(); as problem) {
     <pf-error-state
       [title]="lang.t('workspace.failed')"
-      [message]="problem.message"
+      [message]="problemText()"
       [retryLabel]="lang.t('common.retry')"
       (retry)="reload()"
     />
@@ -99,7 +99,9 @@
                   <span class="pf-row__meta">{{ formatInstant(item.createdAt) }}</span>
                 </div>
                 @if (item.id) {
-                  <button mat-button (click)="inbox.markRead(item.id)">{{ lang.t('workspace.markRead') }}</button>
+                  <button mat-button (click)="inbox.markRead(item.id)">
+                    {{ lang.t('workspace.markRead') }}
+                  </button>
                 }
               </li>
             }

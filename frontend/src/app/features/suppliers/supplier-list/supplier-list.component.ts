@@ -56,8 +56,7 @@ interface Kpi {
 }
 
 type PageResult =
-  | { kind: 'rows'; rows: SupplierRow[]; total: number }
-  | { kind: 'error'; error: ApiFailure };
+  { kind: 'rows'; rows: SupplierRow[]; total: number } | { kind: 'error'; error: ApiFailure };
 
 /**
  * Supplier directory after the Stitch reference: KPI summary row, filter
@@ -109,6 +108,10 @@ export class SupplierListComponent {
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   readonly catalog = signal<SupplierCategory[]>([]);
@@ -191,16 +194,16 @@ export class SupplierListComponent {
             .pipe(
               switchMap((result) =>
                 enrichSuppliers(this.suppliers, result.rows).pipe(
-                  map(
-                    (rows): PageResult => ({
-                      kind: 'rows',
-                      rows,
-                      total: result.total,
-                    }),
-                  ),
+                  map((rows): PageResult => ({
+                    kind: 'rows',
+                    rows,
+                    total: result.total,
+                  })),
                 ),
               ),
-              catchError((error: unknown) => of<PageResult>({ kind: 'error', error: parseApiFailure(error) })),
+              catchError((error: unknown) =>
+                of<PageResult>({ kind: 'error', error: parseApiFailure(error) }),
+              ),
             ),
         ),
         takeUntilDestroyed(),

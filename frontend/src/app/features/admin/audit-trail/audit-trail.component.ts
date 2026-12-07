@@ -54,9 +54,18 @@ const AUDIT_TYPES = ['budget', 'invoice', 'purchase_order', 'purchase_request', 
   selector: 'app-audit-trail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatInputModule, MatPaginatorModule,
-    MatProgressSpinnerModule, MatTableModule, LucideAngularModule,
-    PageHeaderComponent, EmptyStateComponent, ErrorStateComponent,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatPaginatorModule,
+    MatProgressSpinnerModule,
+    MatTableModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './audit-trail.component.html',
   styleUrl: './audit-trail.component.scss',
@@ -75,6 +84,10 @@ export class AuditTrailComponent {
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   protected readonly rows = signal<AuditEvent[]>([]);
@@ -139,7 +152,8 @@ export class AuditTrailComponent {
     this.expanded.update((current) => (current === row.id ? null : (row.id ?? null)));
   }
 
-  protected readonly whenExpanded = (_index: number, row: AuditEvent): boolean => this.isExpanded(row);
+  protected readonly whenExpanded = (_index: number, row: AuditEvent): boolean =>
+    this.isExpanded(row);
 
   protected isExpanded(row: AuditEvent): boolean {
     return !!row.id && this.expanded() === row.id;

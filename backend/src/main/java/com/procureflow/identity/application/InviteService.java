@@ -33,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class InviteService {
 
     private static final Duration TTL = Duration.ofDays(7);
+    private static final int MAX_OPEN_INVITES = 100;
 
     private static final Logger log = LoggerFactory.getLogger(InviteService.class);
 
@@ -78,32 +79,48 @@ public class InviteService {
         roleProvisioning.resolveRoles(tenantSlug, roleNames);
         User actor = users.findById(actorId)
                 .orElseThrow(() -> ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid email or password"));
+        Instant now = Instant.now();
+        invites.deleteExpired(tenantId, now);
+        if (invites.countByTenantIdAndExpiresAtAfterAndUsedAtIsNull(tenantId, now) >= MAX_OPEN_INVITES) {
+            throw ApiException.conflict(
+                    "INVITE_LIMIT_REACHED",
+                    "This workspace already has " + MAX_OPEN_INVITES
+                            + " open invites. Revoke one before issuing another.");
+        }
         String rawToken = AuthService.randomToken();
         Invite invite = invites.save(new Invite(
-                tenantId, normalized, String.join(",", roleNames.stream().sorted().toList()),
-                AuthService.hash(rawToken), Instant.now().plus(TTL), actor));
+                tenantId,
+                normalized,
+                String.join(",", roleNames.stream().sorted().toList()),
+                AuthService.hash(rawToken),
+                Instant.now().plus(TTL),
+                actor));
         // The invite row must exist before the link is mailed; SMTP stays out
         // of the database transaction.
         AfterCommit.run(() -> mailInvite(normalized, rawToken));
         events.publishEvent(AuditTrailLogged.now(
-                tenantSlug, actorId, "INVITE_ISSUED", "invite", invite.getId(), null,
+                tenantSlug,
+                actorId,
+                "INVITE_ISSUED",
+                "invite",
+                invite.getId(),
+                null,
                 Map.of("roles", String.join(",", roleNames.stream().sorted().toList()))));
         return invite;
     }
 
     @Transactional(readOnly = true)
     public List<Invite> list(String tenantSlug) {
-        return invites.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
+        return invites.findTop200ByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
     }
 
     public void revoke(String tenantSlug, UUID actorId, UUID inviteId) {
-        Invite invite = invites
-                .findById(inviteId)
+        Invite invite = invites.findById(inviteId)
                 .filter(row -> row.getTenantId().equals(tenants.requireTenantId(tenantSlug)))
                 .orElseThrow(() -> ApiException.notFound("INVITE_NOT_FOUND", "Invite not found"));
         invites.delete(invite);
-        events.publishEvent(AuditTrailLogged.now(
-                tenantSlug, actorId, "INVITE_REVOKED", "invite", inviteId, null, Map.of()));
+        events.publishEvent(
+                AuditTrailLogged.now(tenantSlug, actorId, "INVITE_REVOKED", "invite", inviteId, null, Map.of()));
     }
 
     /**
@@ -116,7 +133,8 @@ public class InviteService {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
         String normalized = email == null ? "" : email.trim().toLowerCase();
         Invite live = invites.findLiveByTokenHash(hash, Instant.now()).stream()
-                .filter(row -> row.getTenantId().equals(tenantId) && row.getEmail().equals(normalized))
+                .filter(row ->
+                        row.getTenantId().equals(tenantId) && row.getEmail().equals(normalized))
                 .findFirst()
                 .orElseThrow(() -> ApiException.forbidden("INVITE_REQUIRED", "A valid invite is required to join"));
         if (invites.consumeIfLive(live.getId(), Instant.now()) != 1) {

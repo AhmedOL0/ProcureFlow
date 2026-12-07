@@ -30,7 +30,9 @@ Dependency policy (ArchUnit-enforced in CI):
    association across modules by id (`getReference`), never by loading
    foreign aggregates. `Membership → User` is the reference example.
 5. `shared` never depends on a business module. `analytics` is read-only.
-   `notification`/`audit` consume domain events; nothing calls them synchronously.
+   `notification`/`audit` consume domain events; nothing calls them
+   synchronously for business work. Audit writes an outbox row inside the
+   producer's transaction; a relay owns delivery to the trail.
 
 ## Storage and messaging
 
@@ -45,6 +47,10 @@ Dependency policy (ArchUnit-enforced in CI):
   TTL); PG stays authoritative for tenants, money, approvals and audit.
 - Money-moving code locks rows (`SELECT ... FOR UPDATE`) inside one
   transaction and carries a concurrency test. No distributed transactions.
+- The audit outbox is the one deliberate exception to in-process event
+  fan-out: the row is written with the business change, then relayed in
+  its own transaction with immediate after-commit delivery, exponential
+  backoff, and Prometheus alerts on failures or backlog age.
 
 ## Security invariants
 

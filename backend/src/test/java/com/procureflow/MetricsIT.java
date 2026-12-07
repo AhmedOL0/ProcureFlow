@@ -2,6 +2,7 @@ package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.procureflow.identity.api.AuthResponse;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -42,9 +43,19 @@ class MetricsIT extends AbstractIntegrationTest {
         post("/api/v1/ai/chat", admin.token(), Map.of("question", "How much?"), Map.class);
 
         assertEquals(
-                1.0, registry.get("procureflow.decisions").tag("verdict", "approved").counter().count());
+                1.0,
+                registry.get("procureflow.decisions")
+                        .tag("verdict", "approved")
+                        .counter()
+                        .count());
         assertEquals(
-                1.0, registry.get("procureflow.ai.calls").tag("feature", "copilot").counter().count());
+                1.0,
+                registry.get("procureflow.ai.calls")
+                        .tag("feature", "copilot")
+                        .counter()
+                        .count());
+        assertTrue(registry.get("procureflow.audit.outbox.relayed").counter().count() >= 1.0);
+        assertNotNull(registry.find("procureflow.audit.outbox.oldest.age").gauge());
     }
 
     @Test
@@ -54,17 +65,22 @@ class MetricsIT extends AbstractIntegrationTest {
         UUID request = submitted(admin.token());
 
         assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request).getStatusCode());
-        assertEquals(1.0, registry.get("procureflow.budget.overspends").counter().count());
+        assertEquals(
+                1.0, registry.get("procureflow.budget.overspends").counter().count());
     }
 
     private Fixture provision(String slug) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -80,8 +96,10 @@ class MetricsIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(Map.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -92,7 +110,8 @@ class MetricsIT extends AbstractIntegrationTest {
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class)
+                        .getStatusCode());
         return id;
     }
 
@@ -110,10 +129,15 @@ class MetricsIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "name", "Ops",
-                                "period", java.time.YearMonth.now(java.time.ZoneOffset.UTC).toString(),
-                                "amountMinor", amount,
-                                "currency", "MAD"),
+                                "name",
+                                "Ops",
+                                "period",
+                                java.time.YearMonth.now(java.time.ZoneOffset.UTC)
+                                        .toString(),
+                                "amountMinor",
+                                amount,
+                                "currency",
+                                "MAD"),
                         bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -129,6 +153,5 @@ class MetricsIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

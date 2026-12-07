@@ -2,7 +2,9 @@ package com.procureflow.audit.application;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.audit.domain.AuditEvent;
+import com.procureflow.audit.domain.AuditOutboxEvent;
 import com.procureflow.audit.infrastructure.AuditEventRepository;
+import com.procureflow.audit.infrastructure.AuditOutboxRepository;
 import com.procureflow.organization.application.TenantProvisioning;
 import com.procureflow.shared.document.Spreadsheet;
 import com.procureflow.shared.web.ApiException;
@@ -12,20 +14,25 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Append-only audit trail. Events persist AFTER_COMMIT in a fresh
- * transaction wrapped in a catch-and-log, so an audit failure can never
- * turn settled business work into a 500. Reads are admin-only at the API
+ * Append-only audit trail. Producers publish {@link AuditTrailLogged} inside
+ * their business transaction; this service serializes it into the outbox in
+ * that same transaction, so a committed change always leaves a durable audit
+ * obligation. The relay moves outbox rows into {@code audit_events} with
+ * retry, which is what makes the trail gap-free under database faults without
+ * turning settled business work into a 500. Reads are admin-only at the API
  * boundary; rows are tenant-scoped (cross-tenant reads answer 404/empty).
  */
 @Service
@@ -33,30 +40,51 @@ public class AuditService {
 
     private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 
+    private final AuditOutboxRepository outbox;
     private final AuditEventRepository events;
     private final TenantProvisioning tenants;
     private final ObjectMapper json;
+    private final TransactionTemplate readOnlySideTx;
 
-    public AuditService(AuditEventRepository events, TenantProvisioning tenants, ObjectMapper json) {
+    public AuditService(
+            AuditOutboxRepository outbox,
+            AuditEventRepository events,
+            TenantProvisioning tenants,
+            ObjectMapper json,
+            PlatformTransactionManager transactionManager) {
+        this.outbox = outbox;
         this.events = events;
         this.tenants = tenants;
         this.json = json;
+        this.readOnlySideTx = new TransactionTemplate(transactionManager);
+        this.readOnlySideTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    /**
+     * Synchronous listener on purpose: it joins the caller's transaction.
+     * If that transaction rolls back, the outbox row rolls back with it, so
+     * failed business work never leaves an audit obligation behind. Reads
+     * that publish an audit event (documents, exports) run in a read-only
+     * transaction where Hibernate skips the flush, so those write the row in
+     * a short side transaction instead of losing it.
+     */
+    @EventListener
     public void onAudit(AuditTrailLogged event) {
-        try {
-            events.save(new AuditEvent(
-                    tenants.requireTenantId(event.tenantSlug()),
-                    event.actorId(),
-                    event.action(),
-                    event.entityType(),
-                    event.entityId(),
-                    toJson(event.before()),
-                    toJson(event.after())));
-        } catch (RuntimeException e) {
-            log.error("Audit write failed for action {} (business work already committed)", event.action(), e);
+        AuditOutboxEvent pending = new AuditOutboxEvent(
+                event.eventId(),
+                event.tenantSlug(),
+                event.actorId(),
+                event.action(),
+                event.entityType(),
+                event.entityId(),
+                toJson(event.before()),
+                toJson(event.after()),
+                event.occurredAt());
+        if (TransactionSynchronizationManager.isActualTransactionActive()
+                && TransactionSynchronizationManager.isCurrentTransactionReadOnly()) {
+            readOnlySideTx.executeWithoutResult(status -> outbox.save(pending));
+        } else {
+            outbox.save(pending);
         }
     }
 
@@ -68,8 +96,7 @@ public class AuditService {
      * every page instead of the loaded one.
      */
     @Transactional(readOnly = true)
-    public Paged<AuditEvent> page(
-            String tenantSlug, String entityType, UUID entityId, String q, int page, int size) {
+    public Paged<AuditEvent> page(String tenantSlug, String entityType, UUID entityId, String q, int page, int size) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
         PageRequest pageable = PageRequest.of(page, size);
         String query = q == null || q.isBlank() ? "" : q;
@@ -86,8 +113,7 @@ public class AuditService {
                         tenantId, entityType, entityId, pageable);
             }
         } else if (entityType != null && entityId == null) {
-            found = events.searchByTenantIdAndEntityTypeOrderByCreatedAtDesc(
-                    tenantId, entityType, query, pageable);
+            found = events.searchByTenantIdAndEntityTypeOrderByCreatedAtDesc(tenantId, entityType, query, pageable);
         } else if (entityType == null && entityId != null) {
             found = events.searchByTenantIdAndEntityIdOrderByCreatedAtDesc(tenantId, entityId, query, pageable);
         } else if (entityType != null) {
@@ -108,14 +134,12 @@ public class AuditService {
      * endpoint already requires audit:read.
      */
     @Transactional(readOnly = true)
-    public List<AuditEvent> exportRows(
-            String tenantSlug, String entityType, UUID entityId, String q) {
+    public List<AuditEvent> exportRows(String tenantSlug, String entityType, UUID entityId, String q) {
         long total = page(tenantSlug, entityType, entityId, q, 0, 1).totalElements();
         if (total > Spreadsheet.MAX_EXPORT_ROWS) {
             throw ApiException.badRequest(
                     "EXPORT_TOO_LARGE",
-                    "Export is limited to " + Spreadsheet.MAX_EXPORT_ROWS
-                            + " rows; narrow the filters",
+                    "Export is limited to " + Spreadsheet.MAX_EXPORT_ROWS + " rows; narrow the filters",
                     Map.of("matching", String.valueOf(total)));
         }
         if (total == 0) {
@@ -124,6 +148,11 @@ public class AuditService {
         return page(tenantSlug, entityType, entityId, q, 0, (int) total).content();
     }
 
+    /**
+     * Audit must never fail business work: an unserializable snapshot loses
+     * the payload, not the who/what/when row. The error log is the signal
+     * that a producer sent a value the mapper cannot represent.
+     */
     private String toJson(Map<String, Object> payload) {
         if (payload == null) {
             return null;
@@ -131,7 +160,8 @@ public class AuditService {
         try {
             return json.writeValueAsString(redacted(payload));
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
-            throw ApiException.badRequest("AUDIT_PAYLOAD", "Audit payload is not serializable");
+            log.error("Audit payload is not serializable; storing the event without snapshots", e);
+            return null;
         }
     }
 

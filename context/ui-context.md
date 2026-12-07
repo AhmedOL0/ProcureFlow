@@ -11,6 +11,10 @@
 - API base from runtime config/environments only; the auth token is attached
   by an interceptor; generated API types live in `src/lib/api-types.gen.ts`
   and are regenerated from OpenAPI, never hand-duplicated.
+- API errors go through `parseApiFailure` + `userMessageFor`; pages bind a
+  `problemText()` computed, never raw `problem.message`. Business codes live
+  in the shared `en`/`fr` catalogs under `error.*`, so one formatter owns the
+  copy. Unknown codes keep the server's specific message.
 - Component library: Angular Material 21 (decided 2026-10-09, recorded in
   `progress-tracker.md`), bridged onto the Obsidian Emerald token system
   in `styles.scss`. No UI dependency for decoration alone.

@@ -55,7 +55,7 @@
       } @else {
         <pf-error-state
           [title]="lang.t('ord.failed')"
-          [message]="problem.message"
+          [message]="problemText()"
           [retryLabel]="lang.t('common.retry')"
           (retry)="reload()"
         />
@@ -83,7 +83,9 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="supplier">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="supplier">{{ lang.t('sup.colSupplier') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="supplier">
+              {{ lang.t('sup.colSupplier') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               @if (row.supplierId) {
                 <a class="pf-row-link" [routerLink]="['/suppliers', row.supplierId]">{{
@@ -113,17 +115,23 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">{{ lang.t('req.statusLabel') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">
+              {{ lang.t('req.statusLabel') }}
+            </th>
             <td mat-cell *matCellDef="let row"><pf-status-badge [status]="row.status" /></td>
           </ng-container>
           <ng-container matColumnDef="total">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="total" class="pf-num">{{ lang.t('req.colTotal') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="total" class="pf-num">
+              {{ lang.t('req.colTotal') }}
+            </th>
             <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
               {{ formatMinor(row.totalMinor, row.currency) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef><span class="pf-sr-only">{{ lang.t('req.colActions') }}</span></th>
+            <th mat-header-cell *matHeaderCellDef>
+              <span class="pf-sr-only">{{ lang.t('req.colActions') }}</span>
+            </th>
             <td mat-cell *matCellDef="let row">
               <a mat-button [routerLink]="[row.id]">{{ lang.t('req.open') }}</a>
             </td>

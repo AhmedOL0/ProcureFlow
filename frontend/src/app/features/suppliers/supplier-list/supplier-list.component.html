@@ -92,7 +92,9 @@
         </mat-chip-option>
       </mat-chip-listbox>
       <div class="pf-count">
-        <span>{{ lang.tx('sup.showing', { shown: pageRows().length, total: page().length }) }}</span>
+        <span>{{
+          lang.tx('sup.showing', { shown: pageRows().length, total: page().length })
+        }}</span>
         <button mat-button (click)="resetFilters()">{{ lang.t('sup.resetFilters') }}</button>
       </div>
     </div>
@@ -110,7 +112,7 @@
       } @else {
         <pf-error-state
           [title]="lang.t('sup.failed')"
-          [message]="problem.message"
+          [message]="problemText()"
           [retryLabel]="lang.t('common.retry')"
           (retry)="reload()"
         />
@@ -132,23 +134,27 @@
           [attr.aria-label]="lang.t('nav.suppliers')"
         >
           <ng-container matColumnDef="supplier">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="supplier">{{ lang.t('sup.colSupplier') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="supplier">
+              {{ lang.t('sup.colSupplier') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               <span class="supplier-cell">
                 <span class="supplier-avatar" aria-hidden="true">{{
                   icons.initials(row.supplier.name)
                 }}</span>
                 <span class="supplier-id">
-                <a class="pf-row-link" [routerLink]="[row.supplier.id]">{{
-                  row.supplier.name
-                }}</a>
-                <span class="pf-muted">{{ row.supplier.taxId || lang.t('sup.noTaxId') }}</span>
+                  <a class="pf-row-link" [routerLink]="[row.supplier.id]">{{
+                    row.supplier.name
+                  }}</a>
+                  <span class="pf-muted">{{ row.supplier.taxId || lang.t('sup.noTaxId') }}</span>
                 </span>
               </span>
             </td>
           </ng-container>
           <ng-container matColumnDef="categories">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="categories">{{ lang.t('sup.colCategories') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="categories">
+              {{ lang.t('sup.colCategories') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               @if (row.categories.length === 0) {
                 <span class="pf-muted">N/A</span>
@@ -163,12 +169,16 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="contact">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="contact">{{ lang.t('sup.colContact') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="contact">
+              {{ lang.t('sup.colContact') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               @if (row.primaryContact) {
                 <span class="supplier-contact">
                   {{ row.primaryContact.name }}
-                  <span class="pf-muted">{{ row.primaryContact.email || lang.t('sup.noEmail') }}</span>
+                  <span class="pf-muted">{{
+                    row.primaryContact.email || lang.t('sup.noEmail')
+                  }}</span>
                 </span>
               } @else {
                 <span class="pf-muted">N/A</span>
@@ -193,17 +203,23 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">{{ lang.t('req.statusLabel') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">
+              {{ lang.t('req.statusLabel') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               <pf-status-badge [status]="row.supplier.status" />
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef><span class="pf-sr-only">{{ lang.t('req.colActions') }}</span></th>
+            <th mat-header-cell *matHeaderCellDef>
+              <span class="pf-sr-only">{{ lang.t('req.colActions') }}</span>
+            </th>
             <td mat-cell *matCellDef="let row">
               <a mat-button [routerLink]="[row.supplier.id]">{{ lang.t('req.open') }}</a>
               @if (canOrder) {
-                <button mat-button (click)="openOrder(row.supplier.id)">{{ lang.t('sup.order') }}</button>
+                <button mat-button (click)="openOrder(row.supplier.id)">
+                  {{ lang.t('sup.order') }}
+                </button>
               }
             </td>
           </ng-container>

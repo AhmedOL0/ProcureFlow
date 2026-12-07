@@ -24,7 +24,10 @@ describe('api-errors', () => {
         details: { 'row.2.email': 'Not a valid email address', errorCount: '1' },
       }),
     );
-    expect(failure.details).toEqual({ 'row.2.email': 'Not a valid email address', errorCount: '1' });
+    expect(failure.details).toEqual({
+      'row.2.email': 'Not a valid email address',
+      errorCount: '1',
+    });
     expect(userMessageFor(failure)).toContain('Nothing was imported');
   });
 
@@ -52,9 +55,7 @@ describe('api-errors', () => {
     });
     vi.stubGlobal('navigator', { language: 'fr-FR' });
     new LanguageService();
-    const failure = parseApiFailure(
-      httpFailure(409, { code: 'SUPPLIER_EXISTS', message: 'dup' }),
-    );
+    const failure = parseApiFailure(httpFailure(409, { code: 'SUPPLIER_EXISTS', message: 'dup' }));
     expect(userMessageFor(failure, 'fr')).toBe('Un fournisseur portant ce nom existe déjà.');
     expect(userMessageFor(failure, 'en')).toBe('A supplier with this name already exists.');
     expect(userMessageFor(parseApiFailure(httpFailure(403, null)))).toContain('permission');
@@ -62,7 +63,20 @@ describe('api-errors', () => {
   });
 
   it('keeps unknown server text over generic fallbacks', () => {
-    const failure = parseApiFailure(httpFailure(400, { code: 'SOME_FUTURE_CODE', message: 'Specific detail' }));
+    const failure = parseApiFailure(
+      httpFailure(400, { code: 'SOME_FUTURE_CODE', message: 'Specific detail' }),
+    );
     expect(userMessageFor(failure, 'fr')).toBe('Specific detail');
+  });
+
+  it('maps the workspace cap codes through the shared catalogs', () => {
+    const failure = {
+      status: 409,
+      code: 'WORKFLOW_LIMIT_REACHED',
+      message: '',
+      details: {},
+    };
+    expect(userMessageFor(failure, 'en')).toContain('50 approval lanes');
+    expect(userMessageFor(failure, 'fr')).toContain('50 circuits');
   });
 });

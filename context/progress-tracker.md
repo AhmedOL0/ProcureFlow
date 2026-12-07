@@ -12,9 +12,9 @@ runbooks; 30-day Loki retention and bounded container logs; authenticated
 GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
 evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
 scan; release runbook, checklist, audit report, FR captures, portfolio
-brief and demo archive. Gates: 80 Vitest, 116 Playwright runs, build 0;
-backend 236 IT + 87 unit/ArchUnit; compose prod/dev, Terraform validate,
-promtool 11 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
+brief and demo archive. Gates: 85 Vitest, 116 Playwright runs, build 0;
+backend 245 IT + 90 unit/ArchUnit; compose prod/dev, Terraform validate,
+promtool 13 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
 
 All Jira epics and tickets are closed as of 2026-11-29; no open issue
@@ -22,6 +22,45 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Residual review findings closed (2026-12-07)
+
+- **Audit outbox:** sensitive actions write `audit_outbox` in the same
+  transaction as the business change (ADR-014). `AuditOutboxRelay` delivers
+  in its own transaction, tries immediately after commit, retries failures
+  with exponential backoff (max one hour), and exposes relayed/failed
+  counters plus an oldest-row age gauge. Two Prometheus rules and a runbook
+  entry alert on failures or a backlog older than 15 minutes. Rollback and
+  retry behavior are covered by `AuditOutboxIT`; `AuditIT` still passes
+  unchanged.
+- **Notification SMTP:** `NotificationTransport` now has a real Brevo
+  adapter selected by `app.mail.provider=smtp`; the log sink remains the
+  default via `matchIfMissing`. Addresses resolve through tenant-scoped
+  `UserLookup`, so a member of another workspace cannot be mailed. Covered
+  by `SmtpNotificationTransportTest` and the production-shape
+  `ConditionalBeansIT`.
+- **Analytics projections:** all-time order and invoice aggregates now use
+  header-only projections plus tenant-scoped grouped sums. No order or
+  invoice entity set loads on the totals path.
+- **Unified error copy:** the API error catalog moved into the shared
+  `en`/`fr` i18n files under `error.*`, and every page that rendered
+  `problem.message` now routes through `userMessageFor`. Unknown codes
+  still keep the server's specific text.
+- **Secondary list caps:** open invites and active delegations are capped
+  at 100 per workspace, approval lanes at 50, and steps at 20 per lane;
+  expired rows are purged at creation and reads are bounded. Covered by
+  `WorkspaceCapsIT`.
+- **Proactive token refresh:** `isAccessFresh` and `accessExpiresInMs` now
+  drive `accessNeedsRefresh`, which the interceptor uses to rotate a token
+  inside a 60-second skew. A failed proactive refresh falls through to the
+  original token and the existing 401 path, so a network blip does not sign
+  the user out. Covered by Vitest.
+- **Mark-read recovery:** a failed mark-read reloads the current page and
+  keeps the active read filter instead of leaving a false local state.
+
+Gates for this pass: backend 245 IT + 90 unit/ArchUnit, frontend 85
+Vitest + 116 Playwright, production build, Spotless, Checkstyle, Prometheus
+rule checks, compose, Terraform, Trivy, SBOM and contract CI.
 
 ### Full code review cleanup (2026-12-07)
 
@@ -45,9 +84,10 @@ accepted as external presentation tasks, not delivery blockers.
   peer so the per-IP auth bucket cannot be rotated by a client header.
 - Corrected the analytics and auth comments to match the code.
 
-Residual findings are recorded under Known limitations: best-effort audit
-writes, the log-only notification mail transport, order/invoice header scans
-on the all-time analytics path, and the duplicated error-copy catalog.
+Residual findings from this pass (best-effort audit writes, the log-only
+notification mail transport, order/invoice header scans on the all-time
+analytics path, and the duplicated error-copy catalog) were closed in the
+next pass recorded above.
 
 ### Visual coherence and AI restraint (2026-12-07)
 
@@ -691,7 +731,7 @@ on the all-time analytics path, and the duplicated error-copy catalog.
    live demo; the repository package and Jira are complete.
 2. Live Groq and Brevo proof need real keys and a validated sender; the
    app behaves correctly while both are disabled (503 per AI use case,
-   log-mode mail).
+   log-mode mail). Both mail paths share `MAIL_PROVIDER`.
 3. Run the full-stack restore/rollback drill on target hardware; the local
    tag-switch and GPG drills are already green.
 4. Zoneless Angular remains the target after the measured OnPush step;
@@ -704,16 +744,15 @@ on the all-time analytics path, and the duplicated error-copy catalog.
 
 ## Known limitations (carried, not hidden)
 
-- Email delivery unverified live; reset flow proven via mocks + log-mode.
-  In-app notifications are real; notification email is a log-only stub.
-- Audit writes are after-commit and best-effort; a database failure logs
-  but does not retry, so an outbox is the planned reliability fix.
-- All-time analytics keeps request totals DB-side but still reads order
-  and invoice header rows; projection queries are the next scale step.
-- Primary directories and inbox/audit are paged; secondary admin lists
-  (invites, delegations, approval lanes/steps) are still returned whole.
-- `isAccessFresh`/`accessExpiresInMs` have no production caller; the
-  interceptor refreshes on 401. Wire them into proactive refresh or remove.
+- Email delivery is unverified live; the reset flow is proven via mocks +
+  log-mode. Account and notification mail now share the SMTP adapter when
+  `MAIL_PROVIDER=smtp`; the default `log` sink skips delivery.
+- The audit trail is now a transactional outbox with retry and alerting;
+  an undelivered row remains visible to operators rather than dropping.
+- All-time analytics uses header-only projections and DB-side grouped
+  sums; no order or invoice entity set loads on the aggregate path.
+- Primary directories and inbox/audit are paged; secondary admin lists are
+  capped at write time (100 invites/delegations, 50 lanes, 20 steps).
 - Per-IP auth throttling relies on the trusted edge overwriting
   X-Forwarded-For and the backend staying unpublished; keep that invariant
   when changing topology. Per-account login limits remain independent.
@@ -742,9 +781,10 @@ on the all-time analytics path, and the duplicated error-copy catalog.
 - `@ServiceConnection` over `jdbc:tc` URLs; failsafe runs `*IT`.
 - Cross-module entity association by id (`getReference`), ports exchange
   primitives (rule recorded in `modular-monolith.md`).
-- Domain events: publishers use `ApplicationEventPublisher`; observers use
-  `@TransactionalEventListener(AFTER_COMMIT)` + `REQUIRES_NEW` so observer
-  failure never rolls back business work (notifications first, audit next).
+- Domain events: publishers use `ApplicationEventPublisher`; notifications
+  consume `@TransactionalEventListener(AFTER_COMMIT)` + `REQUIRES_NEW` so a
+  mail/inbox failure never rolls back business work. Audit enqueues in the
+  producer transaction and relays through the outbox (ADR-014).
 - Budget governance is opt-in per period: a month with no pot holds nothing,
   so pre-budget approval tests keep passing unchanged.
 

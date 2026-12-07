@@ -11,8 +11,12 @@
       </mat-form-field>
       <button mat-button (click)="clearPeriod()">{{ lang.t('ana.allTime') }}</button>
       <button mat-stroked-button (click)="exportCsv()">{{ lang.t('ana.exportCsv') }}</button>
-      <button mat-stroked-button (click)="reportPdf()" [disabled]="busyExport()">{{ lang.t('ana.reportPdf') }}</button>
-      <button mat-stroked-button (click)="reportXlsx()" [disabled]="busyExport()">{{ lang.t('ana.reportXlsx') }}</button>
+      <button mat-stroked-button (click)="reportPdf()" [disabled]="busyExport()">
+        {{ lang.t('ana.reportPdf') }}
+      </button>
+      <button mat-stroked-button (click)="reportXlsx()" [disabled]="busyExport()">
+        {{ lang.t('ana.reportXlsx') }}
+      </button>
     </div>
   </pf-page-header>
 
@@ -29,7 +33,7 @@
   </div>
 
   @if (loading()) {
-      <div class="pf-loading" role="status" [attr.aria-label]="lang.t('ana.loading')">
+    <div class="pf-loading" role="status" [attr.aria-label]="lang.t('ana.loading')">
       <mat-spinner diameter="32" />
     </div>
   } @else if (failure(); as problem) {
@@ -41,7 +45,7 @@
     } @else {
       <pf-error-state
         [title]="lang.t('ana.failed')"
-        [message]="problem.message"
+        [message]="problemText()"
         [retryLabel]="lang.t('common.retry')"
         (retry)="reload()"
       />
@@ -56,22 +60,30 @@
       <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('ana.spendRegion')">
         @for (group of kpiGroups(); track group.code) {
           <div class="pf-kpi">
-            <span class="pf-kpi__label">{{ lang.t('ana.requested') }}{{ mixed() ? ' · ' + group.code : '' }}</span>
+            <span class="pf-kpi__label"
+              >{{ lang.t('ana.requested') }}{{ mixed() ? ' · ' + group.code : '' }}</span
+            >
             <div class="pf-kpi__value">{{ formatMinor(group.requested, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('ana.requestedSub') }}</div>
           </div>
           <div class="pf-kpi">
-            <span class="pf-kpi__label">{{ lang.t('ana.ordered') }}{{ mixed() ? ' · ' + group.code : '' }}</span>
+            <span class="pf-kpi__label"
+              >{{ lang.t('ana.ordered') }}{{ mixed() ? ' · ' + group.code : '' }}</span
+            >
             <div class="pf-kpi__value">{{ formatMinor(group.ordered, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('dashboard.committedSub') }}</div>
           </div>
           <div class="pf-kpi">
-            <span class="pf-kpi__label">{{ lang.t('ana.invoiced') }}{{ mixed() ? ' · ' + group.code : '' }}</span>
+            <span class="pf-kpi__label"
+              >{{ lang.t('ana.invoiced') }}{{ mixed() ? ' · ' + group.code : '' }}</span
+            >
             <div class="pf-kpi__value">{{ formatMinor(group.invoiced, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('ana.invoicedSub') }}</div>
           </div>
           <div class="pf-kpi">
-            <span class="pf-kpi__label">{{ lang.t('ana.paid') }}{{ mixed() ? ' · ' + group.code : '' }}</span>
+            <span class="pf-kpi__label"
+              >{{ lang.t('ana.paid') }}{{ mixed() ? ' · ' + group.code : '' }}</span
+            >
             <div class="pf-kpi__value">{{ formatMinor(group.paid, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('dashboard.settledSub') }}</div>
           </div>
@@ -82,7 +94,9 @@
     <div class="pf-columns">
       <section class="pf-table-card" [attr.aria-label]="lang.t('ana.trajectoryAria')">
         <div class="pf-card-head">
-          <div class="pf-section-head"><h2>{{ lang.t('ana.trajectory') }}</h2></div>
+          <div class="pf-section-head">
+            <h2>{{ lang.t('ana.trajectory') }}</h2>
+          </div>
         </div>
         @if (months().length === 0) {
           <pf-empty-state
@@ -92,7 +106,12 @@
           />
         } @else if (mixed()) {
           <div class="pf-table-scroll">
-            <table mat-table [dataSource]="months()" class="pf-table" [attr.aria-label]="lang.t('ana.mixedTable')">
+            <table
+              mat-table
+              [dataSource]="months()"
+              class="pf-table"
+              [attr.aria-label]="lang.t('ana.mixedTable')"
+            >
               <ng-container matColumnDef="period">
                 <th mat-header-cell *matHeaderCellDef>{{ lang.t('sup.colPeriod') }}</th>
                 <td mat-cell *matCellDef="let row">
@@ -104,13 +123,17 @@
                 <td mat-cell *matCellDef="let row">{{ row.currency }}</td>
               </ng-container>
               <ng-container matColumnDef="ordered">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('ana.ordered') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('ana.ordered') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   {{ formatMinor(row.orderedMinor, row.currency ?? 'MAD') }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="invoiced">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('ana.invoiced') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('ana.invoiced') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   {{ formatMinor(row.invoicedMinor, row.currency ?? 'MAD') }}
                 </td>
@@ -126,13 +149,19 @@
             </table>
           </div>
         } @else {
-          <app-spend-chart [months]="spendPoints()" [currency]="chartCurrency()" (monthSelected)="drillToMonth($event)" />
+          <app-spend-chart
+            [months]="spendPoints()"
+            [currency]="chartCurrency()"
+            (monthSelected)="drillToMonth($event)"
+          />
         }
       </section>
 
       <section class="pf-table-card" [attr.aria-label]="lang.t('ana.categoryAria')">
         <div class="pf-card-head">
-          <div class="pf-section-head"><h2>{{ lang.t('ana.allocation') }}</h2></div>
+          <div class="pf-section-head">
+            <h2>{{ lang.t('ana.allocation') }}</h2>
+          </div>
           <div class="analytics-card-filter">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ lang.t('ana.filterCats') }}</mat-label>
@@ -148,11 +177,18 @@
           />
         } @else if (mixed()) {
           <div class="pf-table-scroll">
-            <table mat-table [dataSource]="categories()" class="pf-table" [attr.aria-label]="lang.t('ana.mixedCatTable')">
+            <table
+              mat-table
+              [dataSource]="categories()"
+              class="pf-table"
+              [attr.aria-label]="lang.t('ana.mixedCatTable')"
+            >
               <ng-container matColumnDef="category">
                 <th mat-header-cell *matHeaderCellDef>{{ lang.t('dashboard.category') }}</th>
                 <td mat-cell *matCellDef="let row">
-                  <button mat-button (click)="drillToCategory(row.category)">{{ row.category }}</button>
+                  <button mat-button (click)="drillToCategory(row.category)">
+                    {{ row.category }}
+                  </button>
                 </td>
               </ng-container>
               <ng-container matColumnDef="currency">
@@ -160,7 +196,9 @@
                 <td mat-cell *matCellDef="let row">{{ row.currency }}</td>
               </ng-container>
               <ng-container matColumnDef="amount">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('bud.colAmount') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('bud.colAmount') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   {{ formatMinor(row.amountMinor, row.currency) }}
                 </td>
@@ -170,7 +208,11 @@
             </table>
           </div>
         } @else {
-          <app-donut-chart [slices]="donutSlices()" [currency]="chartCurrency()" (categorySelected)="drillToCategory($event)" />
+          <app-donut-chart
+            [slices]="donutSlices()"
+            [currency]="chartCurrency()"
+            (categorySelected)="drillToCategory($event)"
+          />
         }
       </section>
     </div>
@@ -178,7 +220,9 @@
     <div class="pf-columns">
       <section class="pf-table-card" [attr.aria-label]="lang.t('ana.supplierAria')">
         <div class="pf-card-head">
-          <div class="pf-section-head"><h2>{{ lang.t('ana.supplierPerf') }}</h2></div>
+          <div class="pf-section-head">
+            <h2>{{ lang.t('ana.supplierPerf') }}</h2>
+          </div>
           <div class="analytics-card-filter">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ lang.t('ana.filterSups') }}</mat-label>
@@ -194,7 +238,12 @@
           />
         } @else {
           <div class="pf-table-scroll">
-            <table mat-table [dataSource]="suppliers()" class="pf-table" [attr.aria-label]="lang.t('ana.supTable')">
+            <table
+              mat-table
+              [dataSource]="suppliers()"
+              class="pf-table"
+              [attr.aria-label]="lang.t('ana.supTable')"
+            >
               <ng-container matColumnDef="supplier">
                 <th mat-header-cell *matHeaderCellDef>{{ lang.t('sup.colSupplier') }}</th>
                 <td mat-cell *matCellDef="let row">
@@ -202,13 +251,17 @@
                 </td>
               </ng-container>
               <ng-container matColumnDef="periods">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('ana.colPeriods') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('ana.colPeriods') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   {{ row.periods }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="onTime">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('sup.colOnTimePct') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('sup.colOnTimePct') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   <span class="pf-meter-row">
                     {{ row.avgOnTime ?? 'N/A' }}
@@ -222,7 +275,9 @@
                 </td>
               </ng-container>
               <ng-container matColumnDef="quality">
-                <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('sup.colQuality') }}</th>
+                <th mat-header-cell *matHeaderCellDef class="pf-num">
+                  {{ lang.t('sup.colQuality') }}
+                </th>
                 <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
                   {{ row.avgQuality ?? 'N/A' }}
                 </td>
@@ -237,7 +292,9 @@
       <div class="analytics-stack">
         <section class="pf-table-card" [attr.aria-label]="lang.t('ana.flowAria')">
           <div class="pf-card-head">
-            <div class="pf-section-head"><h2>{{ lang.t('dashboard.flow') }}</h2></div>
+            <div class="pf-section-head">
+              <h2>{{ lang.t('dashboard.flow') }}</h2>
+            </div>
           </div>
           @if (approvalKpis(); as kpis) {
             <dl class="analytics-facts">
@@ -269,7 +326,9 @@
 
         <section class="pf-table-card" [attr.aria-label]="lang.t('ana.aiAria')">
           <div class="pf-card-head">
-            <div class="pf-section-head"><h2>{{ lang.t('ana.copilotUsage') }}</h2></div>
+            <div class="pf-section-head">
+              <h2>{{ lang.t('ana.copilotUsage') }}</h2>
+            </div>
           </div>
           @if (!canSeeAiUsage) {
             <pf-empty-state
@@ -298,7 +357,9 @@
                   <li class="analytics-bar-row">
                     <div class="analytics-bar-meta">
                       <span>{{ feature.feature }}</span>
-                      <span class="pf-data-mono">{{ lang.tx('ana.callsSub', { n: feature.calls ?? 0 }) }}</span>
+                      <span class="pf-data-mono">{{
+                        lang.tx('ana.callsSub', { n: feature.calls ?? 0 })
+                      }}</span>
                     </div>
                   </li>
                 }

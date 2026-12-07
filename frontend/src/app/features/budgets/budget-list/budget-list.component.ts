@@ -75,6 +75,10 @@ export class BudgetListComponent {
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   private readonly rows = signal<Budget[]>([]);
@@ -89,7 +93,7 @@ export class BudgetListComponent {
     return {
       pots: page.length,
       committed: page.filter((row) => (row.remainingMinor ?? 0) <= 0).length,
-      singleCurrency: currencies.size <= 1 ? [...currencies][0] ?? 'MAD' : null,
+      singleCurrency: currencies.size <= 1 ? ([...currencies][0] ?? 'MAD') : null,
       allocated: sum((row) => row.amountMinor ?? 0),
       reserved: sum((row) => row.reservedMinor ?? 0),
     };
@@ -115,17 +119,19 @@ export class BudgetListComponent {
     this.loading.set(true);
     this.failure.set(null);
     const { pageIndex, pageSize } = this.page();
-    this.budgets.list(this.periodFilter.value, this.searchBox.value, pageIndex, pageSize).subscribe({
-      next: (result) => {
-        this.rows.set(result.rows);
-        this.page.update((p) => ({ ...p, length: result.total }));
-        this.loading.set(false);
-      },
-      error: (error: unknown) => {
-        this.failure.set(parseApiFailure(error));
-        this.loading.set(false);
-      },
-    });
+    this.budgets
+      .list(this.periodFilter.value, this.searchBox.value, pageIndex, pageSize)
+      .subscribe({
+        next: (result) => {
+          this.rows.set(result.rows);
+          this.page.update((p) => ({ ...p, length: result.total }));
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.failure.set(parseApiFailure(error));
+          this.loading.set(false);
+        },
+      });
   }
 
   resetFilters(): void {

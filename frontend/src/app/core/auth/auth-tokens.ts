@@ -11,6 +11,7 @@ export interface SessionTokens {
 /** Milliseconds until the access token expires, or null when unreadable. */
 export function accessExpiresInMs(
   tokens: Pick<SessionTokens, 'accessToken'> | null,
+  nowMs: number = Date.now(),
 ): number | null {
   if (!tokens?.accessToken) {
     return null;
@@ -24,7 +25,7 @@ export function accessExpiresInMs(
     if (typeof payload?.exp !== 'number') {
       return null;
     }
-    return payload.exp * 1000 - Date.now();
+    return payload.exp * 1000 - nowMs;
   } catch {
     return null;
   }
@@ -47,12 +48,36 @@ export function isAccessFresh(
   try {
     const payload = JSON.parse(base64UrlDecode(parts[1]) ?? 'null') as { exp?: unknown };
     if (typeof payload?.exp !== 'number') {
-      return false;
+      // A JWT without an exp claim cannot be judged by clock time; use the
+      // issued lifetime instead of treating it as expired (which would
+      // refresh on every request).
+      return nowMs - tokens.obtainedAtMs < tokens.expiresInSeconds * 1000 - skewMs;
     }
     return payload.exp * 1000 - nowMs > skewMs;
   } catch {
     return false;
   }
+}
+
+/**
+ * True when the access token is close enough to expiry that the next call
+ * should rotate it first. Exact remaining time is used when the JWT carries
+ * an exp claim; opaque tokens fall back to the issued lifetime. A missing or
+ * empty session never triggers a refresh.
+ */
+export function accessNeedsRefresh(
+  tokens: SessionTokens | null,
+  skewMs = 60_000,
+  nowMs: number = Date.now(),
+): boolean {
+  if (!tokens?.accessToken) {
+    return false;
+  }
+  const remaining = accessExpiresInMs(tokens, nowMs);
+  if (remaining === null) {
+    return !isAccessFresh(tokens, skewMs, nowMs);
+  }
+  return remaining <= skewMs;
 }
 
 function base64UrlDecode(segment: string): string | null {

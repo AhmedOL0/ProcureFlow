@@ -11,8 +11,14 @@ import { LanguageService } from '../../core/i18n/language.service';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { SpendChartComponent, SpendPoint } from '../../shared/components/spend-chart/spend-chart.component';
-import { DonutChartComponent, DonutSlice } from '../../shared/components/donut-chart/donut-chart.component';
+import {
+  SpendChartComponent,
+  SpendPoint,
+} from '../../shared/components/spend-chart/spend-chart.component';
+import {
+  DonutChartComponent,
+  DonutSlice,
+} from '../../shared/components/donut-chart/donut-chart.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
   Building2,
@@ -28,7 +34,7 @@ import {
   Truck,
   Wallet,
 } from '../../shared/icons';
-import { ApiFailure, parseApiFailure } from '../../shared/utils/api-errors';
+import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatDecimal } from '../../shared/utils/format';
 import { formatMinor } from '../../shared/utils/money';
 import { initialsFor } from '../../shared/utils/names';
@@ -109,6 +115,10 @@ export class DashboardComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   private readonly openTotal = signal(0);
   private readonly submittedTotal = signal(0);
   protected readonly awaiting = signal<PurchaseRequest[]>([]);
@@ -164,14 +174,26 @@ export class DashboardComponent {
     return [
       {
         label: lang.t('dashboard.orderedSpend'),
-        value: this.mixedSpend() ? this.spendCountLabel() : flow ? formatMinor(flow.orderedMinor, this.spendCode()) : 'N/A',
-        sub: this.mixedSpend() ? lang.t('dashboard.splitAnalytics') : (orderedDelta ?? lang.t('dashboard.committedSub')),
+        value: this.mixedSpend()
+          ? this.spendCountLabel()
+          : flow
+            ? formatMinor(flow.orderedMinor, this.spendCode())
+            : 'N/A',
+        sub: this.mixedSpend()
+          ? lang.t('dashboard.splitAnalytics')
+          : (orderedDelta ?? lang.t('dashboard.committedSub')),
         icon: ChartColumn,
       },
       {
         label: lang.t('dashboard.paidOut'),
-        value: this.mixedSpend() ? this.spendCountLabel() : flow ? formatMinor(flow.paidMinor, this.spendCode()) : 'N/A',
-        sub: this.mixedSpend() ? lang.t('dashboard.splitAnalytics') : (paidDelta ?? lang.t('dashboard.settledSub')),
+        value: this.mixedSpend()
+          ? this.spendCountLabel()
+          : flow
+            ? formatMinor(flow.paidMinor, this.spendCode())
+            : 'N/A',
+        sub: this.mixedSpend()
+          ? lang.t('dashboard.splitAnalytics')
+          : (paidDelta ?? lang.t('dashboard.settledSub')),
         icon: CircleCheck,
       },
       {
@@ -203,7 +225,9 @@ export class DashboardComponent {
 
   protected spendCountLabel(): string {
     const n = this.spendCodes().length;
-    return n <= 1 ? this.lang.t('dashboard.oneCurrency') : this.lang.tx('dashboard.currencyCount', { n });
+    return n <= 1
+      ? this.lang.t('dashboard.oneCurrency')
+      : this.lang.tx('dashboard.currencyCount', { n });
   }
 
   /**
@@ -245,13 +269,22 @@ export class DashboardComponent {
       return { value: 'N/A', sub: this.lang.t('dashboard.figuresUnavailable') };
     }
     if (this.mixedSpend()) {
-      return { value: this.lang.t('dashboard.mixedSpend'), sub: this.lang.t('dashboard.splitAnalytics') };
+      return {
+        value: this.lang.t('dashboard.mixedSpend'),
+        sub: this.lang.t('dashboard.splitAnalytics'),
+      };
     }
     const due = (flow.invoicedMinor ?? 0) - (flow.paidMinor ?? 0);
     if (due <= 0) {
-      return { value: formatMinor(0, this.spendCode()), sub: this.lang.t('dashboard.nothingOutstanding') };
+      return {
+        value: formatMinor(0, this.spendCode()),
+        sub: this.lang.t('dashboard.nothingOutstanding'),
+      };
     }
-    return { value: formatMinor(due, this.spendCode()), sub: this.lang.t('dashboard.awaitingPayment') };
+    return {
+      value: formatMinor(due, this.spendCode()),
+      sub: this.lang.t('dashboard.awaitingPayment'),
+    };
   }
 
   private budgetLabel(): { value: string; sub: string } {
@@ -262,7 +295,9 @@ export class DashboardComponent {
     if (pots.length === 0) {
       return {
         value: this.lang.t('dashboard.noPot'),
-        sub: this.monthPotMissing() ? this.lang.t('dashboard.noPotMonth') : this.lang.t('dashboard.loadingData'),
+        sub: this.monthPotMissing()
+          ? this.lang.t('dashboard.noPotMonth')
+          : this.lang.t('dashboard.loadingData'),
       };
     }
     const currencies = new Set(pots.map((pot) => pot.currency ?? 'MAD'));
@@ -275,7 +310,10 @@ export class DashboardComponent {
     const currency = [...currencies][0];
     const remaining = pots.reduce((acc, pot) => acc + (pot.remainingMinor ?? 0), 0);
     const allocated = pots.reduce((acc, pot) => acc + (pot.amountMinor ?? 0), 0);
-    const count = pots.length === 1 ? this.lang.t('dashboard.onePot') : this.lang.tx('dashboard.potsSub', { n: pots.length });
+    const count =
+      pots.length === 1
+        ? this.lang.t('dashboard.onePot')
+        : this.lang.tx('dashboard.potsSub', { n: pots.length });
     return {
       value: formatMinor(remaining, currency),
       sub: this.lang.tx('dashboard.capSub', { n: count, amount: formatMinor(allocated, currency) }),
@@ -311,7 +349,9 @@ export class DashboardComponent {
     if (total <= 0) {
       return null;
     }
-    return this.lang.tx('dashboard.decisionRatePct', { pct: Math.round(((flow.decided ?? 0) / total) * 100) });
+    return this.lang.tx('dashboard.decisionRatePct', {
+      pct: Math.round(((flow.decided ?? 0) / total) * 100),
+    });
   });
 
   constructor() {

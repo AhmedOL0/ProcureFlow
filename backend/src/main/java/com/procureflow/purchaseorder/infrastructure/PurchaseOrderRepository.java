@@ -17,7 +17,24 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, UU
 
     Optional<PurchaseOrder> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    List<PurchaseOrder> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+    /**
+     * Header-only projection for all-time analytics: no entity loads, so a
+     * tenant with years of orders never materializes the full aggregate.
+     */
+    @Query("select o.id as id, o.status as status, o.currency as currency, o.createdAt as createdAt"
+            + " from PurchaseOrder o where o.tenantId = :tenantId order by o.createdAt desc")
+    List<OrderHeader> findHeadersByTenantId(@Param("tenantId") UUID tenantId);
+
+    interface OrderHeader {
+
+        UUID getId();
+
+        PurchaseOrder.Status getStatus();
+
+        String getCurrency();
+
+        Instant getCreatedAt();
+    }
 
     // Half-open month range (inclusive start, exclusive end): adjacent
     // months never share a row, and nulls are impossible by construction.

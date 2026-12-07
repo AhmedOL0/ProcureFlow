@@ -63,6 +63,10 @@ export class BudgetDetailComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly pot = signal<Budget | null>(null);
   protected readonly holds = signal<Reservation[]>([]);
   protected readonly deleting = signal(false);
@@ -129,7 +133,9 @@ export class BudgetDetailComponent {
       next: () => void this.router.navigate(['/budgets']),
       error: (error: unknown) => {
         this.deleting.set(false);
-        this.snack.open(userMessageFor(parseApiFailure(error)), this.lang.t('common.dismiss'), { duration: 6000 });
+        this.snack.open(userMessageFor(parseApiFailure(error)), this.lang.t('common.dismiss'), {
+          duration: 6000,
+        });
       },
     });
   }

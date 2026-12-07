@@ -13,7 +13,7 @@ import { ErrorStateComponent } from '../../shared/components/error-state/error-s
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import { Bell, FileText, Plus } from '../../shared/icons';
-import { ApiFailure, parseApiFailure } from '../../shared/utils/api-errors';
+import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatInstant } from '../../shared/utils/time';
 import { ProcurementService, PurchaseRequest } from '../procurement/procurement.service';
 
@@ -52,6 +52,10 @@ export class MyWorkspaceComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   private readonly mineRows = signal<PurchaseRequest[]>([]);
   protected readonly mineTotal = signal(0);
   protected readonly openTotal = signal(0);

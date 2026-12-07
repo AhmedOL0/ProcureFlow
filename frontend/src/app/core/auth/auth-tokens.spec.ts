@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { accessExpiresInMs, isAccessFresh, SessionTokens } from './auth-tokens';
+import { accessExpiresInMs, accessNeedsRefresh, isAccessFresh, SessionTokens } from './auth-tokens';
 
 function jwt(expSeconds: number): string {
   const payload = btoa(JSON.stringify({ exp: expSeconds }))
@@ -48,5 +48,29 @@ describe('auth-tokens', () => {
   it('falls back to issued lifetime for opaque tokens', () => {
     expect(isAccessFresh(session('opaque-token', 0))).toBe(true);
     expect(isAccessFresh(session('opaque-token', 880_000))).toBe(false);
+  });
+
+  it('requests a proactive refresh inside the skew window', () => {
+    const now = Date.now();
+    expect(accessNeedsRefresh(session(jwt(Math.floor(now / 1000) + 30)), 60_000, now)).toBe(true);
+    expect(accessNeedsRefresh(session(jwt(Math.floor(now / 1000) + 600)), 60_000, now)).toBe(false);
+  });
+
+  it('uses the issued lifetime for opaque tokens when deciding a refresh', () => {
+    expect(accessNeedsRefresh(session('opaque-token', 0))).toBe(false);
+    expect(accessNeedsRefresh(session('opaque-token', 880_000))).toBe(true);
+  });
+
+  it('never refreshes without a session', () => {
+    expect(accessNeedsRefresh(null)).toBe(false);
+  });
+
+  it('uses the issued lifetime for JWTs without an exp claim', () => {
+    const payload = btoa(JSON.stringify({ authorities: ['procurement:request'] }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '');
+    const noExp = `header.${payload}.signature`;
+    expect(accessNeedsRefresh(session(noExp), 60_000, Date.now())).toBe(false);
   });
 });
