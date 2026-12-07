@@ -21,18 +21,17 @@ import {
 } from '../../shared/components/donut-chart/donut-chart.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
 import {
-  Building2,
-  ChartColumn,
+  BadgeCheck,
+  ChartNoAxesCombined,
   CircleCheck,
-  FileClock,
   FileText,
-  Inbox,
+  Handshake,
+  PackageCheck,
   Plus,
-  Receipt,
+  ReceiptText,
   ShieldCheck,
-  Stamp,
-  Truck,
-  Wallet,
+  WalletCards,
+  type LucideIconData,
 } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatDecimal } from '../../shared/utils/format';
@@ -55,7 +54,7 @@ interface Kpi {
   label: string;
   value: string;
   sub: string;
-  icon: typeof Truck;
+  icon: LucideIconData;
 }
 
 export type TrendMode = 'monthly' | 'category';
@@ -101,7 +100,7 @@ export class DashboardComponent {
   protected readonly icons = {
     plus: Plus,
     open: FileText,
-    approvals: Inbox,
+    approvals: BadgeCheck,
     shield: ShieldCheck,
     initials: initialsFor,
   };
@@ -139,25 +138,25 @@ export class DashboardComponent {
         label: lang.t('dashboard.openRequests'),
         value: `${open}`,
         sub: lang.tx('dashboard.awaitingSub', { n: this.submittedTotal() }),
-        icon: FileClock,
+        icon: FileText,
       },
       {
         label: lang.t('dashboard.pendingApprovals'),
         value: `${this.submittedTotal()}`,
         sub: open === 0 ? lang.t('dashboard.queueClear') : lang.t('dashboard.inQueue'),
-        icon: Stamp,
+        icon: BadgeCheck,
       },
       {
         label: lang.t('dashboard.activeSuppliers'),
         value: this.activeSuppliers() === null ? 'N/A' : `${this.activeSuppliers()}`,
         sub: lang.t('dashboard.vendorsSub'),
-        icon: Building2,
+        icon: Handshake,
       },
       {
         label: lang.t('dashboard.openOrders'),
         value: this.openOrders() === null ? 'N/A' : `${this.openOrders()}`,
         sub: lang.t('dashboard.sentSub'),
-        icon: Truck,
+        icon: PackageCheck,
       },
     ];
   });
@@ -182,7 +181,7 @@ export class DashboardComponent {
         sub: this.mixedSpend()
           ? lang.t('dashboard.splitAnalytics')
           : (orderedDelta ?? lang.t('dashboard.committedSub')),
-        icon: ChartColumn,
+        icon: ChartNoAxesCombined,
       },
       {
         label: lang.t('dashboard.paidOut'),
@@ -200,13 +199,13 @@ export class DashboardComponent {
         label: lang.t('dashboard.outstanding'),
         value: this.outstandingLabel().value,
         sub: this.outstandingLabel().sub,
-        icon: Receipt,
+        icon: ReceiptText,
       },
       {
         label: lang.t('dashboard.budgetLeft'),
         value: this.budgetLabel().value,
         sub: this.budgetLabel().sub,
-        icon: Wallet,
+        icon: WalletCards,
       },
     ];
   });

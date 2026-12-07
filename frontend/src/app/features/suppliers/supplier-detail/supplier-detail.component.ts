@@ -15,13 +15,35 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
-import { Pencil, Plus, Star, Tags, Trash2, Truck } from '../../../shared/icons';
-import { ApiFailure, fallbackMessage, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import { Pencil, Plus, Star, Tags, Trash2 } from '../../../shared/icons';
+import {
+  ApiFailure,
+  fallbackMessage,
+  parseApiFailure,
+  userMessageFor,
+} from '../../../shared/utils/api-errors';
 import { formatDecimal } from '../../../shared/utils/format';
-import { Supplier, SupplierCategory, SupplierContact, SupplierPerformance, SuppliersService } from '../suppliers.service';
-import { SupplierFormDialogComponent, SupplierFormData, SupplierFormResult } from '../dialogs/supplier-form.dialog';
-import { ContactDialogComponent, ContactDialogData, ContactDialogResult } from '../dialogs/contact.dialog';
+import {
+  Supplier,
+  SupplierCategory,
+  SupplierContact,
+  SupplierPerformance,
+  SuppliersService,
+} from '../suppliers.service';
+import {
+  SupplierFormDialogComponent,
+  SupplierFormData,
+  SupplierFormResult,
+} from '../dialogs/supplier-form.dialog';
+import {
+  ContactDialogComponent,
+  ContactDialogData,
+  ContactDialogResult,
+} from '../dialogs/contact.dialog';
 import { CategoriesDialogComponent, CategoriesDialogData } from '../dialogs/categories.dialog';
 import { PerformanceDialogComponent, PerformanceDialogData } from '../dialogs/performance.dialog';
 
@@ -34,9 +56,16 @@ import { PerformanceDialogComponent, PerformanceDialogData } from '../dialogs/pe
   selector: 'app-supplier-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatButtonModule, MatChipsModule, MatDialogModule, MatDividerModule,
-    MatProgressSpinnerModule, LucideAngularModule, PageHeaderComponent, StatusBadgeComponent,
-    EmptyStateComponent, ErrorStateComponent,
+    MatButtonModule,
+    MatChipsModule,
+    MatDialogModule,
+    MatDividerModule,
+    MatProgressSpinnerModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './supplier-detail.component.html',
   styleUrl: './supplier-detail.component.scss',
@@ -49,7 +78,7 @@ export class SupplierDetailComponent {
   private readonly router = inject(Router);
   protected readonly lang = inject(LanguageService);
 
-  protected readonly icons = { pencil: Pencil, plus: Plus, star: Star, tags: Tags, trash: Trash2, truck: Truck };
+  protected readonly icons = { pencil: Pencil, plus: Plus, star: Star, tags: Tags, trash: Trash2 };
   protected readonly canWrite = this.auth.hasAuthority('supplier:write');
 
   protected readonly loading = signal(true);
@@ -86,9 +115,7 @@ export class SupplierDetailComponent {
   }
 
   protected headerDesc(taxId: string | null | undefined): string {
-    return taxId
-      ? this.lang.tx('sup.taxLine', { tax: taxId })
-      : this.lang.t('sup.noTaxFile');
+    return taxId ? this.lang.tx('sup.taxLine', { tax: taxId }) : this.lang.t('sup.noTaxFile');
   }
 
   protected scoreLabel(avg: number, periods: number): string {
@@ -108,7 +135,12 @@ export class SupplierDetailComponent {
   reload(): void {
     const id = this.supplierId();
     if (!id) {
-      this.failure.set({ status: 404, code: null, message: fallbackMessage(404, getDefaultLanguage()), details: {} });
+      this.failure.set({
+        status: 404,
+        code: null,
+        message: fallbackMessage(404, getDefaultLanguage()),
+        details: {},
+      });
       this.loading.set(false);
       return;
     }
@@ -150,10 +182,11 @@ export class SupplierDetailComponent {
     if (!current) {
       return;
     }
-    const dialog = this.dialogs.open<SupplierFormDialogComponent, SupplierFormData, SupplierFormResult>(
+    const dialog = this.dialogs.open<
       SupplierFormDialogComponent,
-      { width: '480px', data: { mode: 'edit', supplier: current } },
-    );
+      SupplierFormData,
+      SupplierFormResult
+    >(SupplierFormDialogComponent, { width: '480px', data: { mode: 'edit', supplier: current } });
     dialog.afterClosed().subscribe((saved) => {
       if (saved) {
         this.reload();
@@ -171,7 +204,9 @@ export class SupplierDetailComponent {
       {
         width: '400px',
         data: {
-          title: this.lang.tx('sup.deleteTitle', { name: current.name ?? this.lang.t('sup.fallbackTitle') }),
+          title: this.lang.tx('sup.deleteTitle', {
+            name: current.name ?? this.lang.t('sup.fallbackTitle'),
+          }),
           message: this.lang.t('sup.deleteMsg'),
           confirmLabel: this.lang.t('sup.deleteConfirm'),
         },
@@ -188,13 +223,14 @@ export class SupplierDetailComponent {
   }
 
   openContact(contact?: SupplierContact): void {
-    const dialog = this.dialogs.open<ContactDialogComponent, ContactDialogData, ContactDialogResult>(
+    const dialog = this.dialogs.open<
       ContactDialogComponent,
-      {
-        width: '480px',
-        data: { supplierId: this.supplierId(), contact },
-      },
-    );
+      ContactDialogData,
+      ContactDialogResult
+    >(ContactDialogComponent, {
+      width: '480px',
+      data: { supplierId: this.supplierId(), contact },
+    });
     dialog.afterClosed().subscribe((saved) => {
       if (saved) {
         this.reload();
@@ -217,14 +253,17 @@ export class SupplierDetailComponent {
     if (!contact.id) {
       return;
     }
-    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
-      width: '400px',
-      data: {
-        title: this.lang.tx('sup.removeContactTitle', { name: contact.name ?? 'contact' }),
-        message: this.lang.t('sup.removeContactMsg'),
-        confirmLabel: this.lang.t('sup.removeContactConfirm'),
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '400px',
+        data: {
+          title: this.lang.tx('sup.removeContactTitle', { name: contact.name ?? 'contact' }),
+          message: this.lang.t('sup.removeContactMsg'),
+          confirmLabel: this.lang.t('sup.removeContactConfirm'),
+        },
       },
-    });
+    );
     dialog.afterClosed().subscribe((confirmed) => {
       if (confirmed === true && contact.id) {
         this.actionFailure.set(null);

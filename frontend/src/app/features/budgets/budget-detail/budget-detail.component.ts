@@ -15,7 +15,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { Trash2, Wallet } from '../../../shared/icons';
+import { Trash2, WalletCards } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { formatMinor } from '../../../shared/utils/money';
 import { formatInstant } from '../../../shared/utils/time';
@@ -56,7 +56,7 @@ export class BudgetDetailComponent {
     { label: this.pot()?.name ?? this.lang.t('bud.fallbackCrumb') },
   ]);
 
-  protected readonly icons = { trash: Trash2, wallet: Wallet };
+  protected readonly icons = { trash: Trash2, wallet: WalletCards };
   protected readonly formatMinor = formatMinor;
   protected readonly formatInstant = formatInstant;
   protected readonly canManage = this.auth.hasAuthority('budget:manage');

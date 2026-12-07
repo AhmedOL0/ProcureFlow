@@ -4,6 +4,7 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTableModule } from '@angular/material/table';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -20,7 +21,7 @@ import {
   SpendChartComponent,
   SpendPoint,
 } from '../../shared/components/spend-chart/spend-chart.component';
-import { Inbox, Truck, Wallet } from '../../shared/icons';
+import { Download, Inbox, PackageCheck, WalletCards } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { csvCell, runDownload, saveBlob } from '../../shared/utils/download';
 import { formatDecimal } from '../../shared/utils/format';
@@ -51,6 +52,7 @@ import {
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatMenuModule,
     MatTableModule,
     MatProgressSpinnerModule,
     LucideAngularModule,
@@ -71,7 +73,12 @@ export class AnalyticsComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.analytics') }]);
 
-  protected readonly icons = { wallet: Wallet, truck: Truck, inbox: Inbox };
+  protected readonly icons = {
+    wallet: WalletCards,
+    package: PackageCheck,
+    inbox: Inbox,
+    download: Download,
+  };
   protected readonly formatMinor = formatMinor;
   protected readonly canSeeAiUsage = this.auth.hasAuthority('ai:use');
 

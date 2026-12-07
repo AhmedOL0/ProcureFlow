@@ -2,10 +2,12 @@
 
 The `demo` workspace is seeded by `DemoSeeder` (dev profile only — never
 active in tests or production) with six months of history: 6 users, 3
-departments, 5 suppliers with scorecards, 7 budget pots, 12 requests in
-every state, 4 orders, 2 invoices, a full audit trail and populated
-inboxes. Everything here is fictional. **Password for all six accounts:
-`ProcureFlow-2026!`** (demo-only; never reuse in production).
+departments, 5 suppliers with scorecards, 7 budget pots, 2 approval lanes,
+13 requests in every state, 5 orders (draft/sent/received), 3 invoices
+(paid/partial/unpaid), 2 invites, an active delegation, 2 AI extraction
+drafts, a full audit trail and populated inboxes. Everything here is
+fictional. **Password for all six accounts: `ProcureFlow-2026!`**
+(demo-only; never reuse in production).
 
 > Rotation policy: the demo password is a shared secret the moment it
 > appears in a screenshot, recording, or shared environment. Before any
@@ -35,9 +37,11 @@ real trajectory while the current month stays live for the walkthrough:
 | 5 | `auditor@demo.test` | Audit Logs → expand a row (before/after payloads); try any write (honest 403) |
 
 Extras: `member@demo.test` sees 9 rail entries and a 403 behind `/budgets`;
-`admin@demo.test` → ProcureAI Copilot (needs `GROQ_API_KEY` +
-`AI_ENABLED=true` in `.env`, otherwise an honest disabled message);
-Users & Roles creates accounts with any of the six roles.
+`approver@demo.test` owns the executive lane and has delegated decide power
+to `officer@demo.test`; `admin@demo.test` → ProcureAI Copilot shows two
+recent extraction drafts (needs `GROQ_API_KEY` + `AI_ENABLED=true` for live
+answers, otherwise an honest disabled message); Users & Roles shows two open
+invites and creates accounts with any of the six roles.
 
 ## What you'll see (live captures from the seed above)
 
@@ -70,7 +74,10 @@ docker compose exec postgres psql -U procureflow -d procureflow \
   -c "DELETE FROM invoices WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
   -c "DELETE FROM purchase_orders WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
   -c "DELETE FROM approval_assignments WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
+  -c "DELETE FROM approval_delegations WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
+  -c "DELETE FROM notifications WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
   -c "DELETE FROM audit_events WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
+  -c "DELETE FROM audit_outbox WHERE tenant_slug = 'demo';" \
   -c "DELETE FROM approval_steps WHERE workflow_id IN (SELECT id FROM approval_workflows WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo'));" \
   -c "DELETE FROM invites WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
   -c "DELETE FROM approval_decisions WHERE tenant_id = (SELECT id FROM tenants WHERE slug = 'demo');" \
@@ -83,7 +90,9 @@ docker compose exec postgres psql -U procureflow -d procureflow \
   -c "DELETE FROM tenants WHERE slug = 'demo';"
 ```
 
-then re-run the seed command above. Never point a reset at a non-demo
-tenant. (Unrelated `zz-*`/`probe-*` tenants in the dev volume are
-accumulated live-test debris, not seed data; leave them or drop them the
-same way.)
+then re-run the seed command above. AI extraction history is derived (Mongo):
+clear it separately when resetting the demo:
+`docker compose exec mongo mongosh procureflow --eval "db.ai_extractions.deleteMany({tenantSlug:'demo'})"`.
+Never point a reset at a non-demo tenant. (Unrelated `zz-*`/`probe-*`
+tenants in the dev volume are accumulated live-test debris, not seed data;
+leave them or drop them the same way.)

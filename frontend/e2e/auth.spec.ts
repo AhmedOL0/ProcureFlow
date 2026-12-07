@@ -50,6 +50,9 @@ test('empty login shows validation, not a request', async ({ page }) => {
 });
 
 test('unreachable backend surfaces an error state', async ({ page }) => {
+  // The suite may run beside a live dev backend; abort the call explicitly
+  // so this case always exercises the network-failure branch.
+  await page.route('**/api/v1/auth/login', (route) => route.abort('connectionrefused'));
   await page.goto('/login');
   await page.getByLabel('Work email').fill('boss@acme.test');
   await page.getByLabel('Password', { exact: true }).fill('correct-horse-123');

@@ -137,8 +137,16 @@ function baseStubs(
     { method: 'GET', match: '/suppliers/summaries', body: [] },
     // The list match carries its query delimiter so sub-resource reads
     // never collide with the directory envelope under substring matching.
-    { method: 'GET', match: '/suppliers?', handle: () => ({ status: 200, body: asPage(state.suppliers) }) },
-    { method: 'GET', match: '/purchase-orders', handle: () => ({ status: 200, body: asPage(state.orders) }) },
+    {
+      method: 'GET',
+      match: '/suppliers?',
+      handle: () => ({ status: 200, body: asPage(state.suppliers) }),
+    },
+    {
+      method: 'GET',
+      match: '/purchase-orders',
+      handle: () => ({ status: 200, body: asPage(state.orders) }),
+    },
     { method: 'GET', match: '/invites', body: [] },
     { method: 'GET', match: '/supplier-categories', body: [] },
     {
@@ -160,11 +168,19 @@ function baseStubs(
         const q = (params.get('q') ?? '').trim().toLowerCase();
         let rows = status ? state.requests.filter((r) => r['status'] === status) : state.requests;
         if (q) {
-          rows = rows.filter((r) => String(r['title'] ?? '').toLowerCase().includes(q));
+          rows = rows.filter((r) =>
+            String(r['title'] ?? '')
+              .toLowerCase()
+              .includes(q),
+          );
         }
         return {
           status: 200,
-          body: asPageSlice(rows, Number(params.get('page') ?? 0), Number(params.get('size') ?? 20)),
+          body: asPageSlice(
+            rows,
+            Number(params.get('page') ?? 0),
+            Number(params.get('size') ?? 20),
+          ),
         };
       },
     },
@@ -192,8 +208,14 @@ test.describe('critical journeys', () => {
   test('request draft warns on unsaved loss', async ({ page }) => {
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
     ]);
     await page.goto('/login');
@@ -298,6 +320,12 @@ test.describe('critical journeys', () => {
     const awaiting = page.getByRole('region', { name: 'Awaiting approval' });
     await expect(awaiting.getByRole('link', { name: 'Review' })).toBeVisible();
     await expect(page.getByText('2 hours ago')).toBeVisible();
+    // The trend card is deferred until it enters the scroll container; the
+    // two-column KPI layout at 1280 keeps it below the first viewport.
+    await page.evaluate(() => {
+      document.querySelector('.dashboard-chart-placeholder')?.scrollIntoView({ block: 'center' });
+    });
+    await expect(page.getByRole('option', { name: 'Category' })).toBeVisible();
     await page.getByRole('option', { name: 'Category' }).click();
     await expect(page.getByText('Hardware', { exact: true })).toBeVisible();
   });
@@ -305,8 +333,14 @@ test.describe('critical journeys', () => {
   test('dashboard refuses to merge mixed currencies', async ({ page }) => {
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
       { method: 'GET', match: '/budgets', handle: () => ({ status: 200, body: asPage([]) }) },
       {
@@ -319,8 +353,20 @@ test.describe('critical journeys', () => {
           paidMinor: 0,
           currencies: ['EUR', 'MAD'],
           byCurrency: [
-            { currency: 'EUR', requestedMinor: 200000, orderedMinor: 0, invoicedMinor: 0, paidMinor: 0 },
-            { currency: 'MAD', requestedMinor: 80000, orderedMinor: 0, invoicedMinor: 0, paidMinor: 0 },
+            {
+              currency: 'EUR',
+              requestedMinor: 200000,
+              orderedMinor: 0,
+              invoicedMinor: 0,
+              paidMinor: 0,
+            },
+            {
+              currency: 'MAD',
+              requestedMinor: 80000,
+              orderedMinor: 0,
+              invoicedMinor: 0,
+              paidMinor: 0,
+            },
           ],
           byCategory: [{ category: 'Cloud', currency: 'EUR', amountMinor: 200000 }],
           byPeriod: [],
@@ -354,7 +400,11 @@ test.describe('critical journeys', () => {
         users: [],
         notifications: [],
       }),
-      { method: 'GET', match: '/suppliers?', handle: () => ({ status: 200, body: asPage(suppliers) }) },
+      {
+        method: 'GET',
+        match: '/suppliers?',
+        handle: () => ({ status: 200, body: asPage(suppliers) }),
+      },
       { method: 'GET', match: '/contacts', body: [] },
       { method: 'GET', match: '/categories', body: [] },
       { method: 'GET', match: '/performances', body: [] },
@@ -385,8 +435,14 @@ test.describe('critical journeys', () => {
   test('supplier export downloads the server file', async ({ page }) => {
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
     ]);
     // Binary route after the catch-all: this pattern must win over
@@ -422,8 +478,14 @@ test.describe('critical journeys', () => {
     let uploads = 0;
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
       { method: 'GET', match: '/budgets', handle: () => ({ status: 200, body: asPage([]) }) },
       {
@@ -476,8 +538,14 @@ test.describe('critical journeys', () => {
     let uploads = 0;
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
       {
         method: 'POST',
@@ -805,7 +873,11 @@ test.describe('critical journeys', () => {
         users,
         notifications: [],
       }),
-      { method: 'GET', match: '/departments', handle: () => ({ status: 200, body: asPage(departments) }) },
+      {
+        method: 'GET',
+        match: '/departments',
+        handle: () => ({ status: 200, body: asPage(departments) }),
+      },
       {
         method: 'GET',
         match: '/memberships',
@@ -914,8 +986,14 @@ test.describe('critical journeys', () => {
   test('analytics splits mixed currencies instead of merging', async ({ page }) => {
     await stubApi(page, [
       ...baseStubs({
-        suppliers: [], requests: [], budgets: [], orders: [], invoices: [],
-        departments: [], users: [], notifications: [],
+        suppliers: [],
+        requests: [],
+        budgets: [],
+        orders: [],
+        invoices: [],
+        departments: [],
+        users: [],
+        notifications: [],
       }),
       {
         method: 'GET',
@@ -927,8 +1005,20 @@ test.describe('critical journeys', () => {
           paidMinor: 0,
           currencies: ['EUR', 'MAD'],
           byCurrency: [
-            { currency: 'EUR', requestedMinor: 200000, orderedMinor: 0, invoicedMinor: 0, paidMinor: 0 },
-            { currency: 'MAD', requestedMinor: 80000, orderedMinor: 80000, invoicedMinor: 0, paidMinor: 0 },
+            {
+              currency: 'EUR',
+              requestedMinor: 200000,
+              orderedMinor: 0,
+              invoicedMinor: 0,
+              paidMinor: 0,
+            },
+            {
+              currency: 'MAD',
+              requestedMinor: 80000,
+              orderedMinor: 80000,
+              invoicedMinor: 0,
+              paidMinor: 0,
+            },
           ],
           byCategory: [
             { category: 'Cloud', currency: 'EUR', amountMinor: 200000 },
@@ -936,7 +1026,13 @@ test.describe('critical journeys', () => {
           ],
           byPeriod: [
             { period: '2026-10', currency: 'EUR', orderedMinor: 0, invoicedMinor: 0, paidMinor: 0 },
-            { period: '2026-10', currency: 'MAD', orderedMinor: 80000, invoicedMinor: 0, paidMinor: 0 },
+            {
+              period: '2026-10',
+              currency: 'MAD',
+              orderedMinor: 80000,
+              invoicedMinor: 0,
+              paidMinor: 0,
+            },
           ],
         },
       },
@@ -1078,12 +1174,8 @@ test.describe('critical journeys', () => {
     const totalBox = await total.boundingBox();
     const stageBox = await donutCanvas.boundingBox();
     if (totalBox && stageBox) {
-      const dx = Math.abs(
-        totalBox.x + totalBox.width / 2 - (stageBox.x + stageBox.width / 2),
-      );
-      const dy = Math.abs(
-        totalBox.y + totalBox.height / 2 - (stageBox.y + stageBox.height / 2),
-      );
+      const dx = Math.abs(totalBox.x + totalBox.width / 2 - (stageBox.x + stageBox.width / 2));
+      const dy = Math.abs(totalBox.y + totalBox.height / 2 - (stageBox.y + stageBox.height / 2));
       expect(dx).toBeLessThan(stageBox.width * 0.05);
       expect(dy).toBeLessThan(stageBox.height * 0.05);
     }
@@ -1278,9 +1370,10 @@ test.describe('critical journeys', () => {
         method: 'GET',
         match: '/notifications',
         handle: (url) => {
-          const rows = new URL(url).searchParams.get('unreadOnly') === 'true'
-            ? notifications.filter((n) => !n['read'])
-            : notifications;
+          const rows =
+            new URL(url).searchParams.get('unreadOnly') === 'true'
+              ? notifications.filter((n) => !n['read'])
+              : notifications;
           return {
             status: 200,
             body: { content: rows, page: 0, size: 20, totalElements: rows.length, totalPages: 1 },

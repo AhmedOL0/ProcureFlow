@@ -41,14 +41,23 @@
 .shell__nav > .shell__section:first-child {
   margin-top: 0;
 }
+.shell__nav > .shell__section:not(:first-child) {
+  margin-top: var(--pf-space-lg);
+  padding-top: var(--pf-space-lg);
+  border-top: 1px solid var(--pf-rail-border);
+}
 
 .shell__rail .mat-mdc-list {
-  padding: 0 var(--pf-space-sm);
+  padding: 0 10px;
 }
 .shell__rail .mat-mdc-list-item {
   color: var(--pf-rail-dim);
-  min-height: 40px;
+  min-height: 42px;
   border-radius: var(--pf-radius-md);
+  margin: 1px 0;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 .shell__rail .mat-mdc-list-item .mdc-list-item__primary-text {
   font: var(--pf-label-lg);
@@ -59,6 +68,7 @@
 // renders lucide SVGs, never Material icons.)
 .shell__rail .mat-mdc-list-item lucide-angular {
   color: var(--pf-rail-dim);
+  opacity: 0.88;
 }
 .shell__rail .mat-mdc-list-item:hover {
   background: var(--pf-rail-hover);
@@ -66,14 +76,17 @@
 .shell__rail .mat-mdc-list-item:hover .mdc-list-item__primary-text,
 .shell__rail .mat-mdc-list-item:hover lucide-angular {
   color: var(--pf-rail-text);
+  opacity: 1;
 }
 .shell__link--active {
   background: var(--pf-rail-active-bg) !important;
   color: var(--pf-rail-active-text) !important;
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--pf-rail-active-text) 55%, transparent);
 }
 .shell__link--active .mdc-list-item__primary-text,
 .shell__link--active lucide-angular {
   color: var(--pf-rail-active-text) !important;
+  opacity: 1;
 }
 
 .shell__me {

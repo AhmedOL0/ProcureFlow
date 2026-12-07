@@ -15,6 +15,17 @@
   `problemText()` computed, never raw `problem.message`. Business codes live
   in the shared `en`/`fr` catalogs under `error.*`, so one formatter owns the
   copy. Unknown codes keep the server's specific message.
+- Layout: `.pf-page` is `box-sizing: border-box` with a 1280px max width;
+  page padding never widens the content pane. KPI grids stay at 4 columns
+  only from 1600px up, 2 columns at 1280-1599px, and 1 column below 768px.
+  Test the dashboard at 1280 and 1440 before calling a desktop layout done.
+- Controls: product buttons use the 6px control radius (Material's full
+  pill is overridden globally); status badges and filter chips stay pills.
+  Icons come from `shared/icons.ts` at one optical weight (1.75 stroke);
+  sidebar icons are 20px, action icons 16px, and icon-only buttons keep an
+  `aria-label`. Prefer product metaphors (Gauge, BadgeCheck, Handshake,
+  PackageCheck, ReceiptText, WalletCards, Workflow) over generic dashboard
+  and settings glyphs.
 - Component library: Angular Material 21 (decided 2026-10-09, recorded in
   `progress-tracker.md`), bridged onto the Obsidian Emerald token system
   in `styles.scss`. No UI dependency for decoration alone.

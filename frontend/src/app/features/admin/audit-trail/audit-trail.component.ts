@@ -14,7 +14,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { ScrollText } from '../../../shared/icons';
+import { Download, ScrollText } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { AuditEvent, AuditService } from '../organization.service';
@@ -76,7 +76,7 @@ export class AuditTrailComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('admin.trailCrumb') }]);
 
-  protected readonly icons = { scroll: ScrollText };
+  protected readonly icons = { scroll: ScrollText, download: Download };
   readonly entityFilter = new FormControl('', { nonNullable: true });
   readonly columns = ['time', 'actor', 'action', 'target'];
   protected readonly auditActions = AUDIT_ACTIONS;

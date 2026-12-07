@@ -13,8 +13,13 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { FileText } from '../../../shared/icons';
-import { ApiFailure, fallbackMessage, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import { ReceiptText } from '../../../shared/icons';
+import {
+  ApiFailure,
+  fallbackMessage,
+  parseApiFailure,
+  userMessageFor,
+} from '../../../shared/utils/api-errors';
 import { newClientReference } from '../../../shared/utils/client-reference';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
@@ -30,8 +35,15 @@ import { PayDialogComponent, PayDialogResult } from '../dialogs/pay.dialog';
   selector: 'app-invoice-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, MatButtonModule, MatProgressSpinnerModule, MatSnackBarModule, LucideAngularModule,
-    PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,
+    RouterLink,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './invoice-detail.component.html',
   styleUrl: './invoice-detail.component.scss',
@@ -57,7 +69,7 @@ export class InvoiceDetailComponent {
     return this.lang.tx('inv.paidLine', { x: total });
   }
 
-  protected readonly icons = { file: FileText };
+  protected readonly icons = { file: ReceiptText };
   protected readonly formatMinor = formatMinor;
   protected readonly canWrite = this.auth.hasAuthority('invoice:write');
 
@@ -88,7 +100,12 @@ export class InvoiceDetailComponent {
   reload(): void {
     const id = this.invoiceId();
     if (!id) {
-      this.failure.set({ status: 404, code: null, message: fallbackMessage(404, getDefaultLanguage()), details: {} });
+      this.failure.set({
+        status: 404,
+        code: null,
+        message: fallbackMessage(404, getDefaultLanguage()),
+        details: {},
+      });
       this.loading.set(false);
       return;
     }
@@ -136,17 +153,19 @@ export class InvoiceDetailComponent {
     );
   }
 
-  openPay(): void {    const current = this.invoice();
+  openPay(): void {
+    const current = this.invoice();
     if (!current?.id || this.acting()) {
       return;
     }
-    const dialog = this.dialogs.open<PayDialogComponent, { remaining: number; currency: string }, PayDialogResult>(
+    const dialog = this.dialogs.open<
       PayDialogComponent,
-      {
-        width: '440px',
-        data: { remaining: this.remaining(), currency: current.currency ?? 'MAD' },
-      },
-    );
+      { remaining: number; currency: string },
+      PayDialogResult
+    >(PayDialogComponent, {
+      width: '440px',
+      data: { remaining: this.remaining(), currency: current.currency ?? 'MAD' },
+    });
     dialog.afterClosed().subscribe((result) => {
       if (!result || !current.id) {
         return;
@@ -158,7 +177,9 @@ export class InvoiceDetailComponent {
         next: () => {
           this.pendingPaymentReference = null;
           this.acting.set(false);
-          this.snacks.open(this.lang.t('inv.paidSnack'), this.lang.t('common.dismiss'), { duration: 4000 });
+          this.snacks.open(this.lang.t('inv.paidSnack'), this.lang.t('common.dismiss'), {
+            duration: 4000,
+          });
           this.reload();
         },
         error: (error: unknown) => {

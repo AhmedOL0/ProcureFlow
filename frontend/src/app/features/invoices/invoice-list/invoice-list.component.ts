@@ -22,7 +22,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { FileText, Plus, Search } from '../../../shared/icons';
+import { Download, Plus, ReceiptText, Search } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
@@ -72,7 +72,7 @@ export class InvoiceListComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.invoices') }]);
 
-  protected readonly icons = { file: FileText, plus: Plus, search: Search };
+  protected readonly icons = { file: ReceiptText, plus: Plus, search: Search, download: Download };
   protected readonly formatMinor = formatMinor;
   protected readonly canWrite = this.auth.hasAuthority('invoice:write');
 

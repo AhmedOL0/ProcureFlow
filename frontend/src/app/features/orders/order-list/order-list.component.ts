@@ -23,7 +23,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { Plus, Search, Truck } from '../../../shared/icons';
+import { Download, PackageCheck, Plus, Search } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
@@ -81,7 +81,12 @@ export class OrderListComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.orders') }]);
 
-  protected readonly icons = { plus: Plus, search: Search, truck: Truck };
+  protected readonly icons = {
+    plus: Plus,
+    search: Search,
+    package: PackageCheck,
+    download: Download,
+  };
   protected readonly formatMinor = formatMinor;
   protected readonly canWrite = this.auth.hasAuthority('order:write');
 

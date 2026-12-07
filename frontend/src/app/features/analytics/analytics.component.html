@@ -10,13 +10,24 @@
         <input matInput type="month" [formControl]="periodBox" (change)="reload()" />
       </mat-form-field>
       <button mat-button (click)="clearPeriod()">{{ lang.t('ana.allTime') }}</button>
-      <button mat-stroked-button (click)="exportCsv()">{{ lang.t('ana.exportCsv') }}</button>
-      <button mat-stroked-button (click)="reportPdf()" [disabled]="busyExport()">
-        {{ lang.t('ana.reportPdf') }}
+      <button mat-stroked-button [matMenuTriggerFor]="exportMenu">
+        <lucide-angular
+          [img]="icons.download"
+          [size]="16"
+          [strokeWidth]="1.75"
+          aria-hidden="true"
+        />
+        {{ lang.t('ana.export') }}
       </button>
-      <button mat-stroked-button (click)="reportXlsx()" [disabled]="busyExport()">
-        {{ lang.t('ana.reportXlsx') }}
-      </button>
+      <mat-menu #exportMenu="matMenu">
+        <button mat-menu-item (click)="exportCsv()">{{ lang.t('ana.exportCsv') }}</button>
+        <button mat-menu-item (click)="reportPdf()" [disabled]="busyExport()">
+          {{ lang.t('ana.reportPdf') }}
+        </button>
+        <button mat-menu-item (click)="reportXlsx()" [disabled]="busyExport()">
+          {{ lang.t('ana.reportXlsx') }}
+        </button>
+      </mat-menu>
     </div>
   </pf-page-header>
 
@@ -232,7 +243,7 @@
         </div>
         @if (suppliers().length === 0) {
           <pf-empty-state
-            [icon]="icons.truck"
+            [icon]="icons.package"
             [title]="lang.t('ana.noScores')"
             [message]="lang.t('ana.noScoresMsg')"
           />
