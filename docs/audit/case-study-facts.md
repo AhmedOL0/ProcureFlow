@@ -7,14 +7,14 @@ This file is the source for the portfolio case study. Each claim must be backed 
 | Claim | Evidence |
 | --- | --- |
 | Solo project, 52 days, 306 human commits. | `git log --since=2026-10-08 --until=2026-11-29 --no-merges --format='%an' \| sort \| uniq -c`; `git shortlog -sn`. Total 315 commits, 9 from Dependabot. |
-| 12 backend modules, 20 controllers, 118 HTTP mappings, 53 entities, 22 Flyway migrations. | `backend/src/main/java/com/procureflow/` module directories; `@RestController` / `@*Mapping` / `@Entity` counts; `backend/src/main/resources/db/migration/`. |
-| 236 integration tests + 87 unit/ArchUnit tests. | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46279954635); `backend/src/test/java/com/procureflow/`. |
-| 80 Vitest tests + 116 Playwright tests. | [Frontend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047407); `frontend/src/**/*.spec.ts`; `frontend/e2e/`. |
-| Last JaCoCo run: 86.3% line, 69.2% branch. Floors 0.70 line / 0.40 branch. | Backend CI run artifact; `backend/pom.xml` JaCoCo configuration. |
+| 12 backend modules, 20 controllers, 118 HTTP mappings, 54 entities, 23 Flyway migrations. | `backend/src/main/java/com/procureflow/` module directories; `@RestController` / `@*Mapping` / `@Entity` counts; `backend/src/main/resources/db/migration/`. |
+| 245 integration tests + 90 unit/ArchUnit tests. | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47892709984); `backend/src/test/java/com/procureflow/`. |
+| 85 Vitest tests + 116 Playwright tests. | [Frontend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47892710403); `frontend/src/**/*.spec.ts`; `frontend/e2e/`. |
+| Last JaCoCo run: 86.5% line, 69.2% branch. Floors 0.70 line / 0.40 branch. | [Backend CI run artifact](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47892709984); `backend/pom.xml` JaCoCo configuration. |
 | Cross-tenant access returns 404, never 403. | [TenantIsolationIT.java](https://github.com/AhmedOL0/ProcureFlow/blob/main/backend/src/test/java/com/procureflow/TenantIsolationIT.java); [security and tenant isolation](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/enterprise-readiness/02-security-and-tenant-isolation.md). |
 | Money invariants: order vs cancel lock, idempotency, atomic budget reservation, 409 on overspend. | `OrderIT.java`, `BudgetIT.java`, `ApprovalIT.java`; [architecture and data integrity](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/enterprise-readiness/03-architecture-and-data-integrity.md). |
 | v0.1.0 release candidate; `VERSION=0.1.0`; no v0.2. | [Release tag](https://github.com/AhmedOL0/ProcureFlow/releases/tag/v0.1.0); `VERSION`; annotated tag says release candidate. |
-| CI workflows: backend, frontend, contract, infrastructure, security. | [Backend](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46279954635), [frontend](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047407), [contract](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047431), [infrastructure](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047509), [security](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46483770786). |
+| CI workflows: backend, frontend, contract, infrastructure, security. | [Backend](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47892709984), [frontend](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47892710403), [contract](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047431), [infrastructure](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46280047509), [security](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46483770786). |
 | Trivy: 0 high/critical vulnerabilities; `npm audit --omit=dev`: 0 production vulnerabilities. | [Security CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/46483770786). |
 | One local k6 run: 5 VUs, 2 min, p50 6.9 ms, p95 20.5 ms, 0/2322 failures. | [Load probe README](https://github.com/AhmedOL0/ProcureFlow/blob/main/infrastructure/load/README.md). |
 | AI copilot behind a provider port: Groq `openai/gpt-oss-120b`, quotas, `AI_ENABLED=false` by default. | `backend/src/main/resources/application.yml`; `GroqAiProvider`; `AiQuotaService`; [ADR-005](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/decisions/ADR-005-groq-provider-abstraction.md). |
@@ -32,7 +32,7 @@ This file is the source for the portfolio case study. Each claim must be backed 
 | Pagination is implemented. | Main directories, inbox, audit, notifications, users, departments, memberships and AI history are paged. Workflows/steps, delegations, budget reservations and invites remain unpaged `List`s. |
 | Load test exists. | One local run, small seed, 5 VUs, no p99, no throughput, run predates the resilience phase. Not a scale claim. |
 | Release checklist exists. | It is a template/runbook. Demo gate has partial checks; test-env and first-tenant gates remain open. No signed release record. |
-| README says v0.1.0 released. | The tag is annotated as a release candidate; `CHANGELOG.md` is missing; screenshots mostly predate the final UI. Use “release candidate”, not “production release”. |
+| README says v0.1.0 released. | The tag is annotated as a release candidate; `CHANGELOG.md` is missing and the release checklist is unsigned. The screenshots now capture the December 2026 UI. Use "release candidate", not "production release". |
 | AI copilot is implemented. | No live Groq proof, no golden set, no quality/latency/cost benchmark. It is a credible feature behind a port, not a headline differentiator. |
 
 ## Not provable from the repository
@@ -60,7 +60,7 @@ If AI was used as an assistant, the honest wording is: “I used AI as a coding 
 ## The five claims to keep
 
 1. Solo, 52 days, 306 human commits.
-2. 12 modules, 118 endpoints, 53 entities, 22 migrations.
-3. 236 integration + 87 unit/ArchUnit tests, 86.3% line / 69.2% branch, 80 Vitest, 116 Playwright.
+2. 12 modules, 118 endpoints, 54 entities, 23 migrations.
+3. 245 integration + 90 unit/ArchUnit tests, 86.5% line / 69.2% branch, 85 Vitest, 116 Playwright.
 4. Tenant isolation 404, money locks, idempotency, race tests.
 5. v0.1.0 release candidate, checksummed archive, green CI.
