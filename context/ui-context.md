@@ -26,6 +26,12 @@
   `aria-label`. Prefer product metaphors (Gauge, BadgeCheck, Handshake,
   PackageCheck, ReceiptText, WalletCards, Workflow) over generic dashboard
   and settings glyphs.
+- Scroll surfaces: the browser default scrollbar is never the product
+  scrollbar. Use the emerald `--pf-scroll-thumb` tokens: a 4px inset thumb
+  for the content and table wrappers, and a 4px rail thumb for the sidebar
+  nav. The rail pins brand, tenant switcher and account footer; only the
+  nav list scrolls, so the content pane owns the only page-height bar.
+  Section labels carry a short emerald rule as the rail's identity marker.
 - Component library: Angular Material 21 (decided 2026-10-09, recorded in
   `progress-tracker.md`), bridged onto the Obsidian Emerald token system
   in `styles.scss`. No UI dependency for decoration alone.

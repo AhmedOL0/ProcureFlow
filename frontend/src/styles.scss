@@ -141,6 +141,11 @@ html {
   --pf-shadow-2: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -1px rgb(15 23 42 / 0.04);
   --pf-shadow-4: 0 16px 32px -4px rgb(15 23 42 / 0.12), 0 4px 8px -2px rgb(15 23 42 / 0.04);
 
+  // --- Scrollbars: a thin brand rail, never the OS default -------------
+  --pf-scroll-track: transparent;
+  --pf-scroll-thumb: #059669; // emerald-600: visible on white, not loud
+  --pf-scroll-thumb-hover: #047857;
+
   // --- Material bridge: keep Material components on-palette ----------
   --mat-sys-primary: var(--pf-blue);
   --mat-sys-on-primary: #ffffff;
@@ -176,6 +181,45 @@ lucide-angular svg {
   gap: 6px;
 }
 
+// Branded scrollbars: a 4px emerald thumb inset in a 10px transparent
+// track. One system for content, tables, dialogs and menus; the rail hides
+// its own bar because it is a secondary scroll surface.
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pf-scroll-thumb) var(--pf-scroll-track);
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: var(--pf-scroll-track);
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--pf-scroll-thumb);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: var(--pf-radius-pill);
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--pf-scroll-thumb-hover);
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+// Material wraps rail content in an internal scroll container that Angular's
+// component scoping cannot reach. Pin the brand, tenant switcher and account
+// footer; only the nav list scrolls, so the content pane owns the single
+// visible vertical scrollbar.
+.shell__rail .mat-drawer-inner-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
 // --- Dark theme -------------------------------------------------------
 // Every color token above gets a dark twin beside it: components consume
 // tokens, never raw hex (verified: no hex outside this file), so the flip
@@ -209,6 +253,9 @@ html[data-theme='dark'] {
   --pf-text: #e8eef7; // 13:1 on the dark card
   --pf-slate: #9db0c7; // secondary text, 7:1 on the dark card
   --pf-muted-text: #9db0c7;
+  --pf-scroll-track: transparent;
+  --pf-scroll-thumb: #34d399; // emerald-400 on the dark canvas
+  --pf-scroll-thumb-hover: #6ee7b7;
   // Spruce anchors (avatars, pills) stay brand-navy in both themes.
   --pf-heading: #e8eef7; // headings follow the surface: 13:1 on the dark card
   --pf-rail-bg: #0d1526;

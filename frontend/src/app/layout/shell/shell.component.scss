@@ -3,6 +3,7 @@
 // own .pf-page rhythm inside router-outlet.
 .shell {
   height: 100vh;
+  height: 100dvh;
 }
 
 .shell__rail {
@@ -27,16 +28,55 @@
 }
 
 .shell__nav {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  // Rail scrollbar: the same emerald thumb as the content, but 4px wide so
+  // it reads as part of the rail rather than a second page scrollbar.
+  scrollbar-width: thin;
+  scrollbar-color: var(--pf-scroll-thumb) transparent;
+}
+.shell__nav::-webkit-scrollbar {
+  width: 6px;
+}
+.shell__nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+.shell__nav::-webkit-scrollbar-thumb {
+  background: var(--pf-scroll-thumb);
+  background-clip: content-box;
+  border: 1px solid transparent;
+  border-radius: var(--pf-radius-pill);
+}
+.shell__nav::-webkit-scrollbar-thumb:hover {
+  background: var(--pf-scroll-thumb-hover);
+  background-clip: content-box;
 }
 
 .shell__section {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-sm);
   font: var(--pf-label-sm);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--pf-rail-faint);
   padding: var(--pf-space-sm) var(--pf-space-lg) var(--pf-space-xs);
   margin-top: var(--pf-space-sm);
+}
+// A short emerald rule gives each section an owned, branded marker without
+// adding another icon or badge to the rail.
+.shell__section::before {
+  content: '';
+  width: 14px;
+  height: 2px;
+  border-radius: var(--pf-radius-pill);
+  background: var(--pf-blue);
+  opacity: 0.6;
+  flex-shrink: 0;
 }
 .shell__nav > .shell__section:first-child {
   margin-top: 0;
@@ -189,6 +229,7 @@
 .shell__main {
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--pf-canvas);
 }
 
@@ -275,8 +316,10 @@
 }
 
 .shell__content {
-  flex: 1;
-  overflow: auto;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   outline: none;
 }
 .shell__content:focus-visible {
