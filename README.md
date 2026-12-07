@@ -246,6 +246,14 @@ portfolio and CV entry.
 - Email delivery blocked live at Brevo auth (credentials wired, `525
   Unauthorized IP`: source IP allowlisting pending); reset flow is
   proven with mocks + log-mode, not an inbox receipt.
+- In-app notifications are real; the outbound notification email
+  transport is still a log-only stub.
+- Audit writes run after commit and are best-effort: a database failure
+  is logged but not retried, so a missing audit row is possible under a
+  database fault. An outbox is the planned fix.
+- All-time analytics keeps request totals DB-side but still reads order
+  and invoice header rows; projection queries are needed before claiming
+  large-tenant scale.
 - Directory listings are paged server-side; no `/api/v2`. Login, register,
   refresh, reset and AI usage are rate-limited/capped (see above).
 - Frontend bundle ~426 kB initial raw / ~114 kB transfer across lazy

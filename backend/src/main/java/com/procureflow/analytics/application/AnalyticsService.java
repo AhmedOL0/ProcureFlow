@@ -38,10 +38,7 @@ public class AnalyticsService {
     private final SupplierStatsPort suppliers;
 
     public AnalyticsService(
-            RequestStatsPort requests,
-            OrderStatsPort orders,
-            InvoiceStatsPort invoices,
-            SupplierStatsPort suppliers) {
+            RequestStatsPort requests, OrderStatsPort orders, InvoiceStatsPort invoices, SupplierStatsPort suppliers) {
         this.requests = requests;
         this.orders = orders;
         this.invoices = invoices;
@@ -58,13 +55,14 @@ public class AnalyticsService {
     }
 
     /**
-     * Bounded all-time path: DB-side sums and stamp projections, no request
-     * items or order lines load no matter how large tenant history grows.
-     * Query-count gated in AnalyticsIT.
+     * All-time path without line collections: request totals are DB-side,
+     * order and invoice header rows load with summed lines, never item or
+     * line entities. Query-count gated in AnalyticsIT.
      */
     private SpendView spendAllTime(String tenantSlug) {
         Accumulator acc = new Accumulator();
-        for (RequestStatsPort.CategoryTotal slice : requests.requestTotals(tenantSlug).byCategory()) {
+        for (RequestStatsPort.CategoryTotal slice :
+                requests.requestTotals(tenantSlug).byCategory()) {
             acc.requested(slice.currency(), slice.amountMinor());
             acc.category(slice.category(), slice.currency(), slice.amountMinor());
         }
@@ -88,17 +86,15 @@ public class AnalyticsService {
         Instant from = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant to = month.plusMonths(1).atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         Accumulator acc = new Accumulator();
-        for (RequestStatsPort.RequestStat request :
-                requests.requestStats(tenantSlug, from, to)) {
+        for (RequestStatsPort.RequestStat request : requests.requestStats(tenantSlug, from, to)) {
             if ("CANCELLED".equals(request.status()) || !inPeriod(request.createdAt(), period)) {
                 continue;
             }
             for (RequestStatsPort.ItemStat item : request.items()) {
                 long line = (long) item.quantity() * item.unitPriceMinor();
                 acc.requested(item.currency(), line);
-                String category = item.category() == null || item.category().isBlank()
-                        ? "Uncategorized"
-                        : item.category();
+                String category =
+                        item.category() == null || item.category().isBlank() ? "Uncategorized" : item.category();
                 acc.category(category, item.currency(), line);
             }
         }
@@ -151,9 +147,7 @@ public class AnalyticsService {
         }
 
         void category(String category, String currency, long amount) {
-            categories
-                    .computeIfAbsent(category, c -> new LinkedHashMap<>())
-                    .merge(code(currency), amount, Long::sum);
+            categories.computeIfAbsent(category, c -> new LinkedHashMap<>()).merge(code(currency), amount, Long::sum);
         }
 
         SpendView view() {
@@ -260,24 +254,17 @@ public class AnalyticsService {
             List<String> currencies,
             List<CurrencyTotal> byCurrency,
             List<CategorySlice> byCategory,
-            List<MonthSlice> byPeriod) {
-    }
+            List<MonthSlice> byPeriod) {}
 
     public record CurrencyTotal(
-            String currency, long requestedMinor, long orderedMinor, long invoicedMinor, long paidMinor) {
-    }
+            String currency, long requestedMinor, long orderedMinor, long invoicedMinor, long paidMinor) {}
 
-    public record CategorySlice(String category, String currency, long amountMinor) {
-    }
+    public record CategorySlice(String category, String currency, long amountMinor) {}
 
-    public record MonthSlice(
-            String period, String currency, long orderedMinor, long invoicedMinor, long paidMinor) {
-    }
+    public record MonthSlice(String period, String currency, long orderedMinor, long invoicedMinor, long paidMinor) {}
 
-    public record SupplierKpi(UUID supplierId, String supplierName, int periods, BigDecimal avgOnTime,
-            BigDecimal avgQuality) {
-    }
+    public record SupplierKpi(
+            UUID supplierId, String supplierName, int periods, BigDecimal avgOnTime, BigDecimal avgQuality) {}
 
-    public record ApprovalKpi(long pending, long decided, Double avgLeadHours, Double maxLeadHours) {
-    }
+    public record ApprovalKpi(long pending, long decided, Double avgLeadHours, Double maxLeadHours) {}
 }

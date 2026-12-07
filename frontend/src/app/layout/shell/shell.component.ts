@@ -49,7 +49,7 @@ import {
   Wallet,
 } from '../../shared/icons';
 import { Breadcrumb } from '../../shared/components/page-header/page-header.component';
-import { humanizeRole, initialsFor } from '../../shared/utils/names';
+import { initialsFor } from '../../shared/utils/names';
 
 interface NavItem {
   labelKey: I18nKey;
@@ -140,7 +140,8 @@ export class ShellComponent {
 
   protected readonly primaryRole = computed(() => {
     const user = this.auth.currentUser();
-    return humanizeRole(user?.roles?.[0], this.lang.lang());
+    const role = user?.roles?.[0];
+    return role ? this.lang.roleLabel(role) : this.lang.t('workspace.noRoles');
   });
 
   readonly nav: NavSection[] = [

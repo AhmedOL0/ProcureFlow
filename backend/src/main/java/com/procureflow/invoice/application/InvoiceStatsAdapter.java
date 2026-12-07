@@ -29,13 +29,6 @@ public class InvoiceStatsAdapter implements InvoiceStatsPort {
 
     @Override
     @Transactional(readOnly = true)
-    public List<InvoiceStat> invoiceStats(String tenantSlug) {
-        List<Invoice> found = invoices.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
-        return statsOf(found);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
     public List<InvoiceStat> invoiceStats(String tenantSlug, Instant from, Instant to) {
         List<Invoice> found =
                 invoices.findAllByTenantIdAndCreatedAtBetween(tenants.requireTenantId(tenantSlug), from, to);
@@ -45,13 +38,13 @@ public class InvoiceStatsAdapter implements InvoiceStatsPort {
     @Override
     @Transactional(readOnly = true)
     public List<InvoiceTotal> invoiceTotals(String tenantSlug) {
-        List<Invoice> found =
-                invoices.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
+        List<Invoice> found = invoices.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
         if (found.isEmpty()) {
             return List.of();
         }
         Map<UUID, Long> paid = new HashMap<>();
-        for (Object[] row : payments.sumPaidByInvoiceIds(found.stream().map(Invoice::getId).toList())) {
+        for (Object[] row :
+                payments.sumPaidByInvoiceIds(found.stream().map(Invoice::getId).toList())) {
             paid.put((UUID) row[0], (Long) row[1]);
         }
         return found.stream()
@@ -71,7 +64,8 @@ public class InvoiceStatsAdapter implements InvoiceStatsPort {
         }
         // One grouped sum for all invoices, not one query per row.
         Map<UUID, Long> paid = new HashMap<>();
-        for (Object[] row : payments.sumPaidByInvoiceIds(found.stream().map(Invoice::getId).toList())) {
+        for (Object[] row :
+                payments.sumPaidByInvoiceIds(found.stream().map(Invoice::getId).toList())) {
             paid.put((UUID) row[0], (Long) row[1]);
         }
         return found.stream()

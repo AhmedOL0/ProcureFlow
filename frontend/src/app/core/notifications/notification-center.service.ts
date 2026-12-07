@@ -29,6 +29,13 @@ export class NotificationCenterService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
+  /**
+   * Bumped by reset(). An in-flight request from the previous session
+   * compares its captured generation before writing, so a late response
+   * cannot repopulate the inbox with another tenant's rows.
+   */
+  private generation = 0;
+
   readonly items = signal<NotificationResponse[]>([]);
   readonly page = signal<PageState>({ pageIndex: 0, pageSize: 20, length: 0 });
   readonly loading = signal(false);
@@ -52,6 +59,7 @@ export class NotificationCenterService {
    * tenant's rows or unread count while the new request is in flight.
    */
   reset(): void {
+    this.generation += 1;
     this.items.set([]);
     this.page.set({ pageIndex: 0, pageSize: 20, length: 0 });
     this.loading.set(false);
@@ -63,6 +71,7 @@ export class NotificationCenterService {
     if (this.loading()) {
       return;
     }
+    const generation = this.generation;
     this.loading.set(true);
     this.failed.set(false);
     this.http
@@ -71,6 +80,9 @@ export class NotificationCenterService {
       })
       .subscribe({
         next: (result) => {
+          if (generation !== this.generation) {
+            return;
+          }
           this.items.set(result?.content ?? []);
           this.page.set({
             pageIndex: result?.page ?? pageIndex,
@@ -80,6 +92,9 @@ export class NotificationCenterService {
           this.loading.set(false);
         },
         error: () => {
+          if (generation !== this.generation) {
+            return;
+          }
           this.failed.set(true);
           this.loading.set(false);
         },
@@ -87,10 +102,14 @@ export class NotificationCenterService {
   }
 
   markRead(id: string): void {
+    const generation = this.generation;
     this.http
       .patch<NotificationResponse>(`${this.api}/api/v1/notifications/${id}/read`, {})
       .subscribe({
         next: (updated) => {
+          if (generation !== this.generation) {
+            return;
+          }
           this.items.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
           this.refreshUnreadTotal();
         },
@@ -106,6 +125,7 @@ export class NotificationCenterService {
     if (this.loading() || pending.length === 0) {
       return;
     }
+    const generation = this.generation;
     this.loading.set(true);
     from(pending)
       .pipe(
@@ -116,15 +136,26 @@ export class NotificationCenterService {
           ),
         ),
         toArray(),
-        finalize(() => this.loading.set(false)),
+        finalize(() => {
+          if (generation === this.generation) {
+            this.loading.set(false);
+          }
+        }),
       )
       .subscribe({
         next: (updated) => {
+          if (generation !== this.generation) {
+            return;
+          }
           const byId = new Map(updated.map((row) => [row.id, row]));
           this.items.update((rows) => rows.map((row) => byId.get(row.id) ?? row));
           this.refreshUnreadTotal();
         },
-        error: () => this.refresh(),
+        error: () => {
+          if (generation === this.generation) {
+            this.refresh();
+          }
+        },
       });
   }
 
@@ -134,12 +165,17 @@ export class NotificationCenterService {
    * never flash zero on a blip.
    */
   refreshUnreadTotal(): void {
+    const generation = this.generation;
     this.http
       .get<InboxPage>(`${this.api}/api/v1/notifications`, {
         params: { page: 0, size: 1, unreadOnly: true },
       })
       .subscribe({
-        next: (result) => this.unreadTotal.set(result?.totalElements ?? 0),
+        next: (result) => {
+          if (generation === this.generation) {
+            this.unreadTotal.set(result?.totalElements ?? 0);
+          }
+        },
         error: () => undefined,
       });
   }

@@ -58,10 +58,11 @@ Learned drilling (read before operating):
   and unpublished. The backend URI carries `authSource=admin`; the
   `mongodata` volume stays on `/data/db`.
 - **Backend**: `prod` Spring profile (forwarded-header strategy behind
-  the proxy), `CLAMAV_HOST=clamav` enforced, no published ports,
-  `mem_limit 1g / cpus 1.0`. Mongo is `service_started`, not
-  `service_healthy`: extraction history is derived and the backend logs
-  one warning while staying up when Mongo is missing.
+  the proxy; the edge overwrites `X-Forwarded-For` with the TCP peer so
+  per-IP buckets cannot be rotated by a client header), `CLAMAV_HOST=clamav`
+  enforced, no published ports, `mem_limit 1g / cpus 1.0`. Mongo is
+  `service_started`, not `service_healthy`: extraction history is derived
+  and the backend logs one warning while staying up when Mongo is missing.
 - **Frontend**: rebuilt with `ANGULAR_API_URL=https://<edge>` (same-origin
   through the edge), no published ports.
 - **Backups**: authenticated encrypted dumps mandatory

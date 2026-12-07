@@ -19,14 +19,14 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [adminGuard],
     data: {
       breadcrumbKey: 'nav.departments',
-      authorities: ['department:manage', 'tenant:manage'],
+      authorities: ['department:manage'],
     },
   },
   {
     path: 'users',
     loadComponent: () => import('./users.component').then((m) => m.UsersComponent),
     canActivate: [adminGuard],
-    data: { breadcrumbKey: 'nav.users', authorities: ['user:manage', 'tenant:manage'] },
+    data: { breadcrumbKey: 'nav.users', authorities: ['user:manage'] },
   },
   {
     path: 'workflows',
@@ -34,7 +34,7 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [adminGuard],
     data: {
       breadcrumbKey: 'admin.policiesCrumb',
-      authorities: ['procurement:approve', 'tenant:manage'],
+      authorities: ['procurement:approve'],
     },
   },
   {
@@ -42,6 +42,6 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () =>
       import('./audit-trail/audit-trail.component').then((m) => m.AuditTrailComponent),
     canActivate: [adminGuard],
-    data: { breadcrumbKey: 'admin.trailTitle', authorities: ['audit:read', 'tenant:manage'] },
+    data: { breadcrumbKey: 'admin.trailTitle', authorities: ['audit:read'] },
   },
 ];

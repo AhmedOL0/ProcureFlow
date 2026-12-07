@@ -243,11 +243,6 @@ html[data-theme='dark'] .auth-masthead {
   padding: 4px 8px;
 }
 
-// Machine-intelligence banner: same copper tier, dark gradient.
-html[data-theme='dark'] .pf-ai-banner {
-  background: linear-gradient(180deg, #2a2008 0%, #3a2a0c 100%);
-}
-
 body {
   margin: 0;
   font-family: var(--pf-font);
@@ -483,40 +478,6 @@ table.pf-table th.pf-num {
   height: 100%;
   background: var(--pf-blue);
   border-radius: var(--pf-radius-pill);
-}
-
-// Machine-intelligence banner: copper/amber tier for predictions and
-// anomalies (emerald spec), rendered only with real insight content.
-.pf-ai-banner {
-  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
-  border: 1px solid var(--pf-copper-border);
-  box-shadow:
-    0 0 0 1px rgb(217 119 6 / 0.15),
-    var(--pf-shadow-1);
-  color: var(--pf-text);
-  border-radius: var(--pf-radius-lg);
-  padding: var(--pf-space-lg);
-  display: flex;
-  gap: var(--pf-space-md);
-  align-items: flex-start;
-}
-.pf-ai-banner__icon {
-  color: var(--pf-copper-text);
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-.pf-ai-banner__tag {
-  font: var(--pf-label-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--pf-copper-text);
-}
-.pf-ai-banner__body {
-  font: var(--pf-body-md);
-  margin: var(--pf-space-xs) 0 0;
-}
-.pf-ai-banner__body strong {
-  color: var(--pf-copper-text);
 }
 
 // Filter console: search + selects inside the table card, chips below.

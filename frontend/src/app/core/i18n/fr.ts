@@ -7,21 +7,15 @@ import type { I18nKey } from './en';
  * only (ASCII): curly quotes break the repo toolchain.
  */
 export const fr: Record<I18nKey, string> = {
-  'common.cancel': 'Annuler',
   'common.close': 'Fermer',
-  'common.save': 'Enregistrer',
   'common.retry': 'Réessayer',
   'common.back': 'Retour à la connexion',
-  'common.loading': 'Chargement',
-  'common.noResults': 'Aucun résultat.',
-  'common.create': 'Créer',
   'common.delete': 'Supprimer',
   'common.edit': 'Modifier',
   'common.viewAll': 'Tout voir',
   'common.signIn': 'Se connecter',
   'common.dismiss': 'Rejeter',
   'common.loadMore': 'Charger plus',
-  'validation.required': 'Ce champ est requis.',
   'validation.emailRequired': "L'e-mail est requis.",
   'validation.emailInvalid': 'Saisissez une adresse e-mail valide.',
   'validation.passwordRequired': 'Le mot de passe est requis.',
@@ -43,7 +37,6 @@ export const fr: Record<I18nKey, string> = {
   'nav.primary': 'Principale',
   'nav.notifications': 'Notifications',
   'nav.settings': 'Paramètres du compte',
-  'nav.admin': 'Administration',
   'nav.users': 'Utilisateurs',
   'nav.departments': 'Départements',
   'nav.audit': "Journal d'audit",
@@ -97,7 +90,6 @@ export const fr: Record<I18nKey, string> = {
   'auth.slugContinue': 'Saisissez votre identifiant pour continuer.',
   'auth.ambiguousLogin':
     'Cet e-mail existe dans plusieurs espaces. Saisissez votre identifiant ci-dessous.',
-  'auth.invalidCredentials': 'E-mail ou mot de passe invalide.',
   'auth.joinSubtitle': "Votre identifiant plus le code de votre lien d'invitation.",
   'auth.createSubtitle': 'Un nouvel identifiant crée un espace. Vous en devenez admin.',
   'auth.modeAria': 'Créer un espace ou en rejoindre un',

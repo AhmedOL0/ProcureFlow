@@ -135,10 +135,10 @@ public class AuthController {
     }
 
     /**
-     * TCP peer address for throttle buckets. Deliberately not
-     * X-Forwarded-For: that header is client-controlled without a trusted
-     * proxy, and trusting it would let callers rotate their own bucket.
-     * Deployments behind a proxy must front this with RemoteIpValve.
+     * TCP peer address for throttle buckets. In production the prod profile's
+     * forwarded-header strategy resolves X-Forwarded-For from the trusted
+     * edge, so the edge must overwrite that header with $remote_addr (see
+     * infrastructure/prod/edge.conf) and the backend must stay unpublished.
      */
     private static String clientIp(HttpServletRequest http) {
         String remote = http == null ? null : http.getRemoteAddr();

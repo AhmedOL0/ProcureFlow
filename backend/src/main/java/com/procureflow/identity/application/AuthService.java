@@ -1,9 +1,9 @@
 package com.procureflow.identity.application;
 
+import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.identity.domain.Permission;
 import com.procureflow.identity.domain.RefreshToken;
 import com.procureflow.identity.domain.User;
-import com.procureflow.audit.application.AuditTrailLogged;
 import com.procureflow.identity.infrastructure.RefreshTokenRepository;
 import com.procureflow.identity.infrastructure.UserRepository;
 import com.procureflow.organization.application.TenantProvisioning;
@@ -22,8 +22,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,9 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Registration, login, refresh rotation and logout. Registration doubles as
  * tenant provisioning: an unknown slug creates the tenant (caller becomes
- * admin), a known slug joins it as a member. Refresh tokens are opaque,
- * single-use and hashed at rest; presenting a spent token revokes the whole
- * chain (theft response).
+ * admin); an existing slug can only be joined with a live invite, whose
+ * token assigns the roles. Refresh tokens are opaque, single-use and hashed
+ * at rest; presenting a spent token revokes the whole chain (theft response).
  */
 @Service
 @Transactional
@@ -167,7 +167,8 @@ public class AuthService {
             throw ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid email or password");
         }
         TokenPair pair = issueTokens(user);
-        RefreshToken replacement = refreshTokens.findByTokenHash(hash(pair.refreshToken())).orElseThrow();
+        RefreshToken replacement =
+                refreshTokens.findByTokenHash(hash(pair.refreshToken())).orElseThrow();
         presented.revoke(replacement);
         return new AuthResult(user, pair);
     }
@@ -184,8 +185,7 @@ public class AuthService {
      */
     public void changePassword(UUID userId, String tenantSlug, String currentPassword, String newPassword) {
         attempts.checkChangePassword(userId);
-        User user = users
-                .findDetailedById(userId)
+        User user = users.findDetailedById(userId)
                 .filter(candidate -> candidate.getTenant().getSlug().equals(tenantSlug))
                 .orElseThrow(() -> ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid email or password"));
         if (!encoder.matches(currentPassword, user.getPasswordHash())) {
@@ -196,14 +196,12 @@ public class AuthService {
         users.save(user);
         revokeAllActive(user.getId());
         events.publishEvent(AuditTrailLogged.now(
-                tenantSlug, userId, "PASSWORD_CHANGED", "user", userId, null,
-                Map.of("sessionsRevoked", true)));
+                tenantSlug, userId, "PASSWORD_CHANGED", "user", userId, null, Map.of("sessionsRevoked", true)));
     }
 
     @Transactional(readOnly = true)
     public User me(UUID userId) {
-        return users
-                .findDetailedById(userId)
+        return users.findDetailedById(userId)
                 .orElseThrow(() -> ApiException.unauthorized("INVALID_CREDENTIALS", "Invalid email or password"));
     }
 
@@ -215,8 +213,8 @@ public class AuthService {
         String access = jwt.generateAccessToken(
                 new AuthenticatedUser(user.getId(), user.getTenant().getSlug(), user.getEmail(), authorities));
         String refreshRaw = randomToken();
-        RefreshToken stored = new RefreshToken(
-                user, hash(refreshRaw), Instant.now().plusMillis(refreshExpirationMs));
+        RefreshToken stored =
+                new RefreshToken(user, hash(refreshRaw), Instant.now().plusMillis(refreshExpirationMs));
         refreshTokens.save(stored);
         return new TokenPair(access, refreshRaw, jwt.accessTokenTtlSeconds());
     }
@@ -239,8 +237,7 @@ public class AuthService {
 
     static String hash(String token) {
         try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(token.getBytes(StandardCharsets.UTF_8));
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 unavailable", e);

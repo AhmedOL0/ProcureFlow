@@ -3,6 +3,7 @@ package com.procureflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -30,8 +31,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
 
 /**
  * Approval decisions and delegations: immutable verdicts on submitted
@@ -70,8 +69,8 @@ class ApprovalIT extends AbstractIntegrationTest {
         assertNotNull(fetched.getBody());
         assertEquals("APPROVED", fetched.getBody().get("status"));
 
-        ResponseEntity<Map> recorded = get(
-                "/api/v1/approvals/decisions?requestId=" + request, admin.token(), Map.class);
+        ResponseEntity<Map> recorded =
+                get("/api/v1/approvals/decisions?requestId=" + request, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, recorded.getStatusCode());
         assertNotNull(recorded.getBody());
         assertEquals("APPROVED", recorded.getBody().get("decision"));
@@ -121,7 +120,9 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID draft = createRequest(admin.token(), "Laptops");
 
-        assertEquals(HttpStatus.CONFLICT, decide(admin.token(), draft, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                decide(admin.token(), draft, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -129,8 +130,12 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID request = submitted(admin);
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED", null).getStatusCode());
-        assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "REJECTED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(admin.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                decide(admin.token(), request, "REJECTED", null).getStatusCode());
     }
 
     @Test
@@ -139,7 +144,9 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture worker = join(admin);
         UUID request = submitted(admin);
 
-        assertEquals(HttpStatus.FORBIDDEN, decide(worker.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                decide(worker.token(), request, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -148,7 +155,8 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture worker = join(admin);
         UUID request = submitted(admin);
 
-        ResponseEntity<Map> delegation = delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
+        ResponseEntity<Map> delegation =
+                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
         assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
 
         ResponseEntity<Map> decision = decide(worker.token(), request, "APPROVED", "On behalf");
@@ -163,11 +171,14 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture worker = join(admin);
         UUID request = submitted(admin);
 
-        ResponseEntity<Map> delegation = delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(1));
+        ResponseEntity<Map> delegation =
+                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(1));
         assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
         Thread.sleep(1500);
 
-        assertEquals(HttpStatus.FORBIDDEN, decide(worker.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                decide(worker.token(), request, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -176,7 +187,8 @@ class ApprovalIT extends AbstractIntegrationTest {
         Fixture worker = join(admin);
         UUID request = submitted(admin);
 
-        ResponseEntity<Map> delegation = delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
+        ResponseEntity<Map> delegation =
+                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
         assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
         assertNotNull(delegation.getBody());
 
@@ -187,7 +199,9 @@ class ApprovalIT extends AbstractIntegrationTest {
                 Void.class);
         assertEquals(HttpStatus.NO_CONTENT, revoked.getStatusCode());
 
-        assertEquals(HttpStatus.FORBIDDEN, decide(worker.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                decide(worker.token(), request, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -197,13 +211,16 @@ class ApprovalIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                delegate(admin.token(), admin.userId(), Instant.now().plusSeconds(60)).getStatusCode());
+                delegate(admin.token(), admin.userId(), Instant.now().plusSeconds(60))
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                delegate(admin.token(), stranger.userId(), Instant.now().minusSeconds(60)).getStatusCode());
+                delegate(admin.token(), stranger.userId(), Instant.now().minusSeconds(60))
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                delegate(admin.token(), stranger.userId(), Instant.now().plusSeconds(60)).getStatusCode());
+                delegate(admin.token(), stranger.userId(), Instant.now().plusSeconds(60))
+                        .getStatusCode());
     }
 
     @Test
@@ -223,12 +240,11 @@ class ApprovalIT extends AbstractIntegrationTest {
 
             var statusA = first.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = second.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
+            assertTrue((statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
 
-            ResponseEntity<Map> recorded = get(
-                    "/api/v1/approvals/decisions?requestId=" + request, admin.token(), Map.class);
+            ResponseEntity<Map> recorded =
+                    get("/api/v1/approvals/decisions?requestId=" + request, admin.token(), Map.class);
             assertEquals(HttpStatus.OK, recorded.getStatusCode());
         } finally {
             pool.shutdownNow();
@@ -246,7 +262,8 @@ class ApprovalIT extends AbstractIntegrationTest {
                 decide(tenantB.token(), request, "APPROVED", null).getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/approvals/decisions?requestId=" + request, tenantB.token(), String.class).getStatusCode());
+                get("/api/v1/approvals/decisions?requestId=" + request, tenantB.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -260,11 +277,13 @@ class ApprovalIT extends AbstractIntegrationTest {
 
         UUID request = submitted(admin);
         assertEquals(
-                HttpStatus.FORBIDDEN, decide(second.token(), request, "APPROVED", null).getStatusCode());
-        assertEquals(HttpStatus.CREATED, decide(first.token(), request, "APPROVED", null).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                decide(second.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(first.token(), request, "APPROVED", null).getStatusCode());
 
-        ResponseEntity<Map> state =
-                get("/api/v1/approvals/state?requestId=" + request, admin.token(), Map.class);
+        ResponseEntity<Map> state = get("/api/v1/approvals/state?requestId=" + request, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, state.getStatusCode());
         assertNotNull(state.getBody());
         assertEquals(1, ((Number) state.getBody().get("stepOrder")).intValue());
@@ -288,8 +307,11 @@ class ApprovalIT extends AbstractIntegrationTest {
         // The worker holds the step-2 approver's delegation, not the step-1
         // approver's, so the current step stays out of reach.
         assertEquals(
-                HttpStatus.FORBIDDEN, decide(worker.token(), request, "APPROVED", null).getStatusCode());
-        assertEquals(HttpStatus.CREATED, decide(first.token(), request, "APPROVED", null).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                decide(worker.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(first.token(), request, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -314,7 +336,8 @@ class ApprovalIT extends AbstractIntegrationTest {
                 Map.class);
         assertEquals(HttpStatus.OK, demoted.getStatusCode());
         assertEquals(
-                HttpStatus.FORBIDDEN, decide(worker.token(), second, "APPROVED", null).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                decide(worker.token(), second, "APPROVED", null).getStatusCode());
     }
 
     @Test
@@ -331,13 +354,16 @@ class ApprovalIT extends AbstractIntegrationTest {
         backdateDueAt(request);
 
         assertEquals(
-                HttpStatus.FORBIDDEN, decide(first.token(), request, "APPROVED", null).getStatusCode());
-        assertEquals(HttpStatus.CREATED, decide(second.token(), request, "APPROVED", null).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                decide(first.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(second.token(), request, "APPROVED", null).getStatusCode());
 
         UUID another = submitted(admin);
         attach(admin.token(), another);
         backdateDueAt(another);
-        assertEquals(1, approvals.escalateOverdue(Instant.now()));
+        assertEquals(1, approvals.escalateBatch(Instant.now(), 500));
         ResponseEntity<Map> state = get("/api/v1/approvals/state?requestId=" + another, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, state.getStatusCode());
         assertNotNull(state.getBody());
@@ -374,22 +400,17 @@ class ApprovalIT extends AbstractIntegrationTest {
         // skip it instead of escalating B under A's policy.
         assertEquals(
                 1,
-                jdbc.update(
-                        "UPDATE approval_assignments SET workflow_id = ? WHERE request_id = ?",
-                        laneA,
-                        requestB));
+                jdbc.update("UPDATE approval_assignments SET workflow_id = ? WHERE request_id = ?", laneA, requestB));
 
-        assertEquals(1, approvals.escalateOverdue(Instant.now()));
+        assertEquals(1, approvals.escalateBatch(Instant.now(), 500));
 
-        ResponseEntity<Map> stateA =
-                get("/api/v1/approvals/state?requestId=" + requestA, tenantA.token(), Map.class);
+        ResponseEntity<Map> stateA = get("/api/v1/approvals/state?requestId=" + requestA, tenantA.token(), Map.class);
         assertEquals(HttpStatus.OK, stateA.getStatusCode());
         assertNotNull(stateA.getBody());
         assertEquals(2, ((Number) stateA.getBody().get("stepOrder")).intValue());
         assertEquals(Boolean.TRUE, stateA.getBody().get("escalated"));
 
-        ResponseEntity<Map> stateB =
-                get("/api/v1/approvals/state?requestId=" + requestB, tenantB.token(), Map.class);
+        ResponseEntity<Map> stateB = get("/api/v1/approvals/state?requestId=" + requestB, tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, stateB.getStatusCode());
         assertNotNull(stateB.getBody());
         assertEquals(1, ((Number) stateB.getBody().get("stepOrder")).intValue());
@@ -402,10 +423,11 @@ class ApprovalIT extends AbstractIntegrationTest {
         createWorkflow(admin.token(), "Huge only", 99999999L, null, 3);
 
         UUID request = submitted(admin);
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED", null).getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                decide(admin.token(), request, "APPROVED", null).getStatusCode());
 
-        ResponseEntity<String> state =
-                get("/api/v1/approvals/state?requestId=" + request, admin.token(), String.class);
+        ResponseEntity<String> state = get("/api/v1/approvals/state?requestId=" + request, admin.token(), String.class);
         assertEquals(HttpStatus.NOT_FOUND, state.getStatusCode());
     }
 
@@ -446,32 +468,45 @@ class ApprovalIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().user());
-        return new Fixture(slug, response.getBody().accessToken(), response.getBody().user().id());
+        return new Fixture(
+                slug,
+                response.getBody().accessToken(),
+                response.getBody().user().id());
     }
 
     private Fixture join(Fixture admin) {
-        String email =
-                "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
+        String email = "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().user());
-        return new Fixture(admin.slug(), response.getBody().accessToken(), response.getBody().user().id());
+        return new Fixture(
+                admin.slug(),
+                response.getBody().accessToken(),
+                response.getBody().user().id());
     }
 
     private AuthResponse memberWithRole(Fixture admin, String role, String email) {
@@ -479,15 +514,13 @@ class ApprovalIT extends AbstractIntegrationTest {
                 "/api/v1/users",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of("email", email, "password", "correct-horse-123",
-                                "roleNames", List.of(role)),
+                        Map.of("email", email, "password", "correct-horse-123", "roleNames", List.of(role)),
                         bearer(admin.token())),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         ResponseEntity<AuthResponse> login = rest.postForEntity(
                 "/api/v1/auth/login",
-                Map.of("email", email, "password", "correct-horse-123",
-                        "tenantSlug", admin.slug()),
+                Map.of("email", email, "password", "correct-horse-123", "tenantSlug", admin.slug()),
                 AuthResponse.class);
         assertEquals(HttpStatus.OK, login.getStatusCode());
         assertNotNull(login.getBody());
@@ -521,8 +554,8 @@ class ApprovalIT extends AbstractIntegrationTest {
         // and submit directly.
         String requester = memberToken(admin.token());
         UUID id = createRequest(requester, "Laptops");
-        ResponseEntity<Map> submitted = post(
-                "/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class);
+        ResponseEntity<Map> submitted =
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         return id;
     }
@@ -533,8 +566,10 @@ class ApprovalIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", title,
-                                "items", List.of(Map.of(
+                                "title",
+                                title,
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -592,7 +627,8 @@ class ApprovalIT extends AbstractIntegrationTest {
     private void addStep(String token, UUID workflow, int order, UUID approver, HttpStatus expected) {
         assertEquals(
                 expected,
-                addStepRaw(token, workflow, Map.of("stepOrder", order, "approverId", approver)).getStatusCode());
+                addStepRaw(token, workflow, Map.of("stepOrder", order, "approverId", approver))
+                        .getStatusCode());
     }
 
     private ResponseEntity<Map> addStepRaw(String token, UUID workflow, Object body) {
@@ -622,6 +658,5 @@ class ApprovalIT extends AbstractIntegrationTest {
         assertEquals(1, updated);
     }
 
-    private record Fixture(String slug, String token, UUID userId) {
-    }
+    private record Fixture(String slug, String token, UUID userId) {}
 }
