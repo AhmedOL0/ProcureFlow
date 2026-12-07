@@ -808,6 +808,7 @@ export const en = {
   'ana.desc':
     'Server-computed spend, supplier and approval aggregates. Server filtering stops at the period. Category and supplier searches filter the returned rows.',
   'ana.allTime': 'All time',
+  'ana.export': 'Export',
   'ana.exportCsv': 'Export CSV',
   'ana.reportPdf': 'Report PDF',
   'ana.reportXlsx': 'Report Excel',

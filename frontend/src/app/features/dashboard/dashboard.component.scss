@@ -20,9 +20,20 @@
   justify-content: space-between;
   gap: var(--pf-space-sm);
 }
-.pf-kpi__head lucide-angular {
-  color: var(--pf-slate);
+.pf-kpi__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   flex-shrink: 0;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-md);
+  background: var(--pf-header-bg);
+  color: var(--pf-slate);
+}
+.pf-kpi__icon lucide-angular {
+  color: inherit;
 }
 
 .dashboard-trend-head {

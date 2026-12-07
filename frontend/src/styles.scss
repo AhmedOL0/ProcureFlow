@@ -104,6 +104,15 @@ html {
   --pf-radius-md: 6px;
   --pf-radius-lg: 8px;
   --pf-radius-pill: 9999px;
+  // Material 3 defaults every button to a full pill; the product spec keeps
+  // controls at 6px so actions read as tools, not chips. Badges and chips
+  // stay pills.
+  --mat-button-filled-container-shape: var(--pf-radius-md);
+  --mat-button-outlined-container-shape: var(--pf-radius-md);
+  --mat-button-text-container-shape: var(--pf-radius-md);
+  --mat-button-protected-container-shape: var(--pf-radius-md);
+  --mat-button-tonal-container-shape: var(--pf-radius-md);
+  --mat-button-outlined-outline-color: var(--pf-border-strong);
   --pf-space-xs: 4px;
   --pf-space-sm: 8px;
   --pf-space-md: 12px;
@@ -146,6 +155,25 @@ html {
   --mat-chip-elevated-selected-container-color: var(--pf-selected-row);
   --mat-chip-selected-label-text-color: var(--pf-heading);
   --mat-sys-error: var(--pf-danger-text);
+}
+
+// --- Icons and control internals -------------------------------------
+// One optical weight for every product icon; the default 2px stroke reads
+// heavy beside Inter's 12-14px labels. Buttons render icon + label through
+// Material's label span, so the gap belongs there, not in every template.
+lucide-angular {
+  display: inline-flex;
+  line-height: 0;
+}
+lucide-angular svg {
+  stroke-width: 1.75;
+}
+.mat-mdc-button .mdc-button__label,
+.mat-mdc-unelevated-button .mdc-button__label,
+.mat-mdc-outlined-button .mdc-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 // --- Dark theme -------------------------------------------------------
@@ -340,6 +368,9 @@ table.pf-table th.pf-num {
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
+  // max-width is the content + gutter box; without border-box the padding
+  // pushes the page wider than the content pane at 1280/1440.
+  box-sizing: border-box;
 }
 @media (min-width: 1280px) {
   .pf-page {
@@ -407,13 +438,16 @@ table.pf-table th.pf-num {
   text-decoration: underline;
 }
 
-// KPI summary row: 4 cards desktop, 2x2 tablet, stacked mobile.
+// KPI summary row: 4 cards when the content pane is wide enough for four
+// readable money figures, 2x2 below that, stacked mobile. The breakpoint is
+// viewport-based because the rail width is fixed; 1600 is the first viewport
+// where the content pane (minus gutter) fits four cards cleanly.
 .pf-kpis {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--pf-space-md);
 }
-@media (max-width: 1279px) {
+@media (max-width: 1599px) {
   .pf-kpis {
     grid-template-columns: repeat(2, 1fr);
   }

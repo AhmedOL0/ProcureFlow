@@ -9,13 +9,28 @@
         @if (busyExport()) {
           <mat-spinner diameter="16" />
         } @else {
+          <lucide-angular
+            [img]="icons.download"
+            [size]="16"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          />
           {{ lang.t('admin.exportExcel') }}
         }
       </button>
       @if (canWrite) {
-        <button mat-stroked-button (click)="openImport()">{{ lang.t('sup.import') }}</button>
+        <button mat-stroked-button (click)="openImport()">
+          <lucide-angular
+            [img]="icons.upload"
+            [size]="16"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          />
+          {{ lang.t('sup.import') }}
+        </button>
         <button mat-flat-button color="primary" (click)="openCreate()">
-          <lucide-angular [img]="icons.plus" [size]="16" /> {{ lang.t('sup.add') }}
+          <lucide-angular [img]="icons.plus" [size]="16" [strokeWidth]="1.75" aria-hidden="true" />
+          {{ lang.t('sup.add') }}
         </button>
       }
     </div>
@@ -119,7 +134,7 @@
       }
     } @else if (pageRows().length === 0) {
       <pf-empty-state
-        [icon]="icons.truck"
+        [icon]="icons.handshake"
         [title]="lang.t('sup.noMatch')"
         [message]="lang.t('sup.noMatchMsg')"
       />

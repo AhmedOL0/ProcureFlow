@@ -23,6 +23,34 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Dashboard responsiveness, icon language and fresh demo seed (2026-12-07)
+
+- Fixed `.pf-page` to `box-sizing: border-box`; the 1280px max width now
+  includes the gutter, so the page no longer overflows the content pane at
+  1280/1440. KPI grids switch to 2 columns below 1600 viewport width and
+  stay 4 columns only when four money figures fit.
+- Replaced the generic nav/KPI glyphs with a semantic product set (Gauge,
+  FilePenLine/FileStack, BadgeCheck, Handshake, PackageCheck, ReceiptText,
+  WalletCards, ChartNoAxesCombined, MessagesSquare, Building2, UsersRound,
+  Network, Workflow, ScrollText) at one 1.75 optical stroke. Sidebar rows
+  gain section rules and a left active cue; KPI icons sit in a restrained
+  32px control tile.
+- Material buttons now use the 6px control radius from the design spec
+  instead of the default full pill; export/import actions carry download
+  and upload icons, and analytics consolidates three export buttons into
+  one Export menu.
+- Expanded `DemoSeeder`: 13 requests, 5 orders (draft/sent/received), 3
+  invoices (paid/partial/unpaid), 2 approval lanes (one multi-step), 2
+  invites, an active delegation, addressed notifications and 2 AI
+  extraction drafts. Supplier/department seed actions now carry the admin
+  actor and are audited instead of being skipped.
+- Verified the seed end to end on fresh PostgreSQL + MongoDB containers:
+  6 users, 5 suppliers, 2 lanes/3 steps, 13 requests, 5 orders, 3 invoices,
+  2 payments, 2 invites, 1 delegation, 24 notifications, 45 audit rows and
+  2 extraction records; the run completed without an error.
+- Updated the demo walkthrough and reset procedure (notifications,
+  delegations, outbox, Mongo extraction history).
+
 ### Residual review findings closed (2026-12-07)
 
 - **Audit outbox:** sensitive actions write `audit_outbox` in the same

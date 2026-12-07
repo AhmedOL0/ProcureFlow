@@ -34,7 +34,14 @@
           <div class="pf-kpi">
             <div class="pf-kpi__head">
               <span class="pf-kpi__label">{{ kpi.label }}</span>
-              <lucide-angular [img]="kpi.icon" [size]="16" aria-hidden="true" />
+              <span class="pf-kpi__icon">
+                <lucide-angular
+                  [img]="kpi.icon"
+                  [size]="17"
+                  [strokeWidth]="1.75"
+                  aria-hidden="true"
+                />
+              </span>
             </div>
             <div class="pf-kpi__value">{{ kpi.value }}</div>
             <div class="pf-kpi__sub">{{ kpi.sub }}</div>
@@ -53,7 +60,14 @@
             <div class="pf-kpi">
               <div class="pf-kpi__head">
                 <span class="pf-kpi__label">{{ kpi.label }}</span>
-                <lucide-angular [img]="kpi.icon" [size]="16" aria-hidden="true" />
+                <span class="pf-kpi__icon">
+                  <lucide-angular
+                    [img]="kpi.icon"
+                    [size]="17"
+                    [strokeWidth]="1.75"
+                    aria-hidden="true"
+                  />
+                </span>
               </div>
               <div class="pf-kpi__value">{{ kpi.value }}</div>
               <div class="pf-kpi__sub">{{ kpi.sub }}</div>

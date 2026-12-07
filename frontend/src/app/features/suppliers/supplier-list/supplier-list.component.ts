@@ -30,7 +30,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { Plus, Search, Truck } from '../../../shared/icons';
+import { Download, Handshake, Plus, Search, Upload } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { formatDecimal } from '../../../shared/utils/format';
@@ -97,7 +97,14 @@ export class SupplierListComponent {
   private readonly router = inject(Router);
   protected readonly lang = inject(LanguageService);
 
-  protected readonly icons = { plus: Plus, search: Search, truck: Truck, initials: initialsFor };
+  protected readonly icons = {
+    plus: Plus,
+    search: Search,
+    handshake: Handshake,
+    download: Download,
+    upload: Upload,
+    initials: initialsFor,
+  };
   protected readonly canWrite = this.auth.hasAuthority('supplier:write');
   protected readonly canOrder = this.auth.hasAuthority('order:write');
 

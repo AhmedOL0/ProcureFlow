@@ -9,6 +9,12 @@
         @if (busyExport()) {
           <mat-spinner diameter="16" />
         } @else {
+          <lucide-angular
+            [img]="icons.download"
+            [size]="16"
+            [strokeWidth]="1.75"
+            aria-hidden="true"
+          />
           {{ lang.t('admin.exportExcel') }}
         }
       </button>

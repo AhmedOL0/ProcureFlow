@@ -24,37 +24,38 @@ import { type I18nKey, LanguageService } from '../../core/i18n/language.service'
 import { NotificationCenterService } from '../../core/notifications/notification-center.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import {
+  BadgeCheck,
   Bell,
   Building2,
-  ChartColumn,
-  ClipboardList,
+  ChartNoAxesCombined,
   ChevronsUpDown,
-  FileClock,
+  FilePenLine,
+  FileStack,
+  Gauge,
   Globe,
-  LayoutDashboard,
-  ListChecks,
+  Handshake,
   LogOut,
   Menu,
-  MessageSquareText,
+  MessagesSquare,
   Moon,
   Network,
-  Receipt,
-  Settings,
-  ShieldCheck,
-  Stamp,
+  PackageCheck,
+  ReceiptText,
+  ScrollText,
   Sun,
-  Truck,
-  User,
-  Users,
-  Wallet,
+  UserRound,
+  UsersRound,
+  WalletCards,
+  Workflow,
 } from '../../shared/icons';
+import type { LucideIconData } from '../../shared/icons';
 import { Breadcrumb } from '../../shared/components/page-header/page-header.component';
 import { initialsFor } from '../../shared/utils/names';
 
 interface NavItem {
   labelKey: I18nKey;
   url: string;
-  icon: typeof Truck;
+  icon: LucideIconData;
   /** Any-of authorities required to see the entry; absent means visible. */
   authorities?: string[];
   /** Exact URL match; needed for section roots with children (/requests, /admin). */
@@ -107,9 +108,7 @@ export class ShellComponent {
     globe: Globe,
     moon: Moon,
     sun: Sun,
-    dashboard: LayoutDashboard,
-    truck: Truck,
-    user: User,
+    user: UserRound,
     chevrons: ChevronsUpDown,
     logout: LogOut,
   };
@@ -148,20 +147,25 @@ export class ShellComponent {
     {
       labelKey: 'nav.sectionWorkspace',
       items: [
-        { labelKey: 'nav.dashboard', url: '/dashboard', icon: LayoutDashboard },
-        { labelKey: 'nav.workspace', url: '/workspace', icon: User },
+        { labelKey: 'nav.dashboard', url: '/dashboard', icon: Gauge },
+        { labelKey: 'nav.workspace', url: '/workspace', icon: UserRound },
       ],
     },
     {
       labelKey: 'nav.sectionProcurement',
       items: [
-        { labelKey: 'nav.requests', url: '/requests/mine', icon: FileClock },
-        { labelKey: 'nav.purchaseRequests', url: '/requests', icon: ClipboardList, exact: true },
-        { labelKey: 'nav.approvals', url: '/approvals', icon: Stamp },
-        { labelKey: 'nav.suppliers', url: '/suppliers', icon: Building2 },
-        { labelKey: 'nav.orders', url: '/orders', icon: Truck },
-        { labelKey: 'nav.invoices', url: '/invoices', icon: Receipt },
-        { labelKey: 'nav.budgets', url: '/budgets', icon: Wallet, authorities: ['budget:read'] },
+        { labelKey: 'nav.requests', url: '/requests/mine', icon: FilePenLine },
+        { labelKey: 'nav.purchaseRequests', url: '/requests', icon: FileStack, exact: true },
+        { labelKey: 'nav.approvals', url: '/approvals', icon: BadgeCheck },
+        { labelKey: 'nav.suppliers', url: '/suppliers', icon: Handshake },
+        { labelKey: 'nav.orders', url: '/orders', icon: PackageCheck },
+        { labelKey: 'nav.invoices', url: '/invoices', icon: ReceiptText },
+        {
+          labelKey: 'nav.budgets',
+          url: '/budgets',
+          icon: WalletCards,
+          authorities: ['budget:read'],
+        },
       ],
     },
     {
@@ -170,13 +174,13 @@ export class ShellComponent {
         {
           labelKey: 'nav.analytics',
           url: '/analytics',
-          icon: ChartColumn,
+          icon: ChartNoAxesCombined,
           authorities: ['analytics:read'],
         },
         {
           labelKey: 'nav.copilotFull',
           url: '/copilot',
-          icon: MessageSquareText,
+          icon: MessagesSquare,
           authorities: ['ai:use'],
         },
       ],
@@ -187,14 +191,14 @@ export class ShellComponent {
         {
           labelKey: 'nav.adminWorkspace',
           url: '/admin',
-          icon: Settings,
+          icon: Building2,
           exact: true,
           authorities: ['tenant:manage', 'department:manage', 'user:manage'],
         },
         {
           labelKey: 'nav.usersRoles',
           url: '/admin/users',
-          icon: Users,
+          icon: UsersRound,
           authorities: ['user:manage'],
         },
         {
@@ -206,13 +210,13 @@ export class ShellComponent {
         {
           labelKey: 'nav.workflows',
           url: '/admin/workflows',
-          icon: ListChecks,
+          icon: Workflow,
           authorities: ['procurement:approve'],
         },
         {
           labelKey: 'nav.audit',
           url: '/admin/audit',
-          icon: ShieldCheck,
+          icon: ScrollText,
           authorities: ['audit:read'],
         },
       ],

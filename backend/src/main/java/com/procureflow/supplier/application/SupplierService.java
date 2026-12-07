@@ -71,12 +71,7 @@ public class SupplierService {
 
     @Transactional(readOnly = true)
     public Paged<Supplier> page(
-            String tenantSlug,
-            Supplier.Status status,
-            UUID categoryId,
-            String query,
-            int page,
-            int size) {
+            String tenantSlug, Supplier.Status status, UUID categoryId, String query, int page, int size) {
         String terms = query == null || query.isBlank() ? "" : query;
         PageRequest pageable = PageRequest.of(page, size);
         Page<Supplier> found;
@@ -110,8 +105,7 @@ public class SupplierService {
         Map<UUID, ContactResponse> primaryContacts = new HashMap<>();
         for (SupplierContact contact : contacts.findAllBySupplierIds(unique)) {
             if (contact.isPrimary()) {
-                primaryContacts.putIfAbsent(
-                        contact.getSupplier().getId(), ContactResponse.from(contact));
+                primaryContacts.putIfAbsent(contact.getSupplier().getId(), ContactResponse.from(contact));
             }
         }
         Map<UUID, List<CategoryResponse>> categoriesBySupplier = new HashMap<>();
@@ -141,11 +135,7 @@ public class SupplierService {
      */
     @Transactional(readOnly = true)
     public List<Supplier> exportRows(
-            String tenantSlug,
-            Supplier.Status status,
-            UUID categoryId,
-            String query,
-            UUID actorId) {
+            String tenantSlug, Supplier.Status status, UUID categoryId, String query, UUID actorId) {
         String terms = query == null || query.isBlank() ? "" : query;
         long total = page(tenantSlug, status, categoryId, terms, 0, 1).totalElements();
         if (total > Spreadsheet.MAX_EXPORT_ROWS) {
@@ -166,8 +156,7 @@ public class SupplierService {
         } else {
             found = status == null
                     ? suppliers.findPageByTenantSlugAndCategory(tenantSlug, categoryId, terms, all)
-                    : suppliers.findPageByTenantSlugAndStatusAndCategory(
-                            tenantSlug, status, categoryId, terms, all);
+                    : suppliers.findPageByTenantSlugAndStatusAndCategory(tenantSlug, status, categoryId, terms, all);
         }
         // Controllers map detached entities (OSIV is off): touch the lazy
         // category set now, inside the transaction.
@@ -189,24 +178,12 @@ public class SupplierService {
     }
 
     /** Import path: the file-level event covers the rows. */
-    public Supplier create(
-            String tenantSlug,
-            String name,
-            String taxId,
-            String email,
-            String phone,
-            String address) {
+    public Supplier create(String tenantSlug, String name, String taxId, String email, String phone, String address) {
         return create(tenantSlug, null, name, taxId, email, phone, address);
     }
 
     public Supplier create(
-            String tenantSlug,
-            UUID actorId,
-            String name,
-            String taxId,
-            String email,
-            String phone,
-            String address) {
+            String tenantSlug, UUID actorId, String name, String taxId, String email, String phone, String address) {
         if (suppliers.existsByTenantSlugAndName(tenantSlug, name)) {
             throw ApiException.conflict("SUPPLIER_EXISTS", "A supplier with this name already exists");
         }
@@ -224,8 +201,17 @@ public class SupplierService {
             suppliers.flush();
             if (actorId != null) {
                 events.publishEvent(AuditTrailLogged.now(
-                        tenantSlug, actorId, "SUPPLIER_CREATED", "supplier", created.getId(), null,
-                        Map.of("name", created.getName(), "status", created.getStatus().name())));
+                        tenantSlug,
+                        actorId,
+                        "SUPPLIER_CREATED",
+                        "supplier",
+                        created.getId(),
+                        null,
+                        Map.of(
+                                "name",
+                                created.getName(),
+                                "status",
+                                created.getStatus().name())));
             }
             return created;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
@@ -273,11 +259,14 @@ public class SupplierService {
         try {
             Supplier saved = suppliers.save(supplier);
             suppliers.flush();
-            if (actorId != null) {
-                events.publishEvent(AuditTrailLogged.now(
-                        tenantSlug, actorId, "SUPPLIER_UPDATED", "supplier", saved.getId(), null,
-                        Map.of("name", saved.getName(), "status", saved.getStatus().name())));
-            }
+            events.publishEvent(AuditTrailLogged.now(
+                    tenantSlug,
+                    actorId,
+                    "SUPPLIER_UPDATED",
+                    "supplier",
+                    saved.getId(),
+                    null,
+                    Map.of("name", saved.getName(), "status", saved.getStatus().name())));
             return saved;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict("SUPPLIER_EXISTS", "A supplier with this name already exists");
@@ -293,11 +282,8 @@ public class SupplierService {
         try {
             suppliers.delete(supplier);
             suppliers.flush();
-            if (actorId != null) {
-                events.publishEvent(AuditTrailLogged.now(
-                        tenantSlug, actorId, "SUPPLIER_DELETED", "supplier", id,
-                        Map.of("name", supplier.getName()), null));
-            }
+            events.publishEvent(AuditTrailLogged.now(
+                    tenantSlug, actorId, "SUPPLIER_DELETED", "supplier", id, Map.of("name", supplier.getName()), null));
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict(
                     "SUPPLIER_REFERENCED", "Supplier is referenced by purchase documents and cannot be deleted");
@@ -325,7 +311,9 @@ public class SupplierService {
         supplier.getCategories().clear();
         supplier.getCategories().addAll(assigned);
         suppliers.save(supplier);
-        return assigned.stream().sorted((a, b) -> a.getName().compareTo(b.getName())).toList();
+        return assigned.stream()
+                .sorted((a, b) -> a.getName().compareTo(b.getName()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

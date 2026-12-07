@@ -44,7 +44,13 @@
               [routerLinkActiveOptions]="{ exact: item.exact ?? item.url === '/dashboard' }"
               (click)="closeOnNavigate()"
             >
-              <lucide-angular matListItemIcon [img]="item.icon" [size]="18" aria-hidden="true" />
+              <lucide-angular
+                matListItemIcon
+                [img]="item.icon"
+                [size]="20"
+                [strokeWidth]="1.75"
+                aria-hidden="true"
+              />
               <span matListItemTitle>{{ lang.t(item.labelKey) }}</span>
             </a>
           }

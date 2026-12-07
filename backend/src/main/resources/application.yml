@@ -66,6 +66,12 @@ spring:
           writetimeout: 10000
 
 management:
+  health:
+    # Mail delivery is best-effort (notifications/log mode); a failed SMTP
+    # probe must not turn the whole application health DOWN. Readiness
+    # already excludes Mongo for the same reason.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:

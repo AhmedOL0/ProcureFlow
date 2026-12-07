@@ -14,11 +14,14 @@ import { debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import type { I18nKey } from '../../core/i18n/en';
 import { LanguageService } from '../../core/i18n/language.service';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { ScrollText } from '../../shared/icons';
+import { Workflow as WorkflowIcon } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatMinor, MAJOR_INPUT_PATTERN, parseMajorInput } from '../../shared/utils/money';
 import { formatInstant } from '../../shared/utils/time';
@@ -64,7 +67,7 @@ export class WorkflowsComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('admin.policiesCrumb') }]);
 
-  protected readonly icons = { lanes: ScrollText };
+  protected readonly icons = { lanes: WorkflowIcon };
   protected readonly formatMinor = formatMinor;
   protected readonly formatInstant = formatInstant;
   protected readonly canApprove = this.auth.hasAuthority('procurement:approve');
@@ -81,9 +84,10 @@ export class WorkflowsComponent {
   readonly userSearch = new FormControl('', { nonNullable: true });
   readonly userTotal = signal(0);
   private userPage = 0;
-  protected readonly notice = signal<{ key: I18nKey; vars: Record<string, string | number> } | null>(
-    null,
-  );
+  protected readonly notice = signal<{
+    key: I18nKey;
+    vars: Record<string, string | number>;
+  } | null>(null);
 
   protected notify(key: I18nKey, vars: Record<string, string | number> = {}): void {
     this.notice.set({ key, vars });
@@ -123,8 +127,8 @@ export class WorkflowsComponent {
 
   constructor() {
     this.reload();
-    this.userSearch
-      .valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
+    this.userSearch.valueChanges
+      .pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe(() => {
         this.userPage = 0;
         this.loadUsers(true);
@@ -140,15 +144,13 @@ export class WorkflowsComponent {
       this.userTotal.set(0);
       return;
     }
-    this.org
-      .users(this.userSearch.value, reset ? 0 : this.userPage, 50)
-      .subscribe({
-        next: (result) => {
-          this.users.update((rows) => (reset ? result.rows : [...rows, ...result.rows]));
-          this.userTotal.set(result.total);
-        },
-        error: () => undefined,
-      });
+    this.org.users(this.userSearch.value, reset ? 0 : this.userPage, 50).subscribe({
+      next: (result) => {
+        this.users.update((rows) => (reset ? result.rows : [...rows, ...result.rows]));
+        this.userTotal.set(result.total);
+      },
+      error: () => undefined,
+    });
   }
 
   loadMoreUsers(): void {

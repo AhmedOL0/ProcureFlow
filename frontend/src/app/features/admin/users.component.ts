@@ -15,13 +15,22 @@ import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import type { I18nKey } from '../../core/i18n/en';
 import { LanguageService } from '../../core/i18n/language.service';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../shared/components/confirm-dialog/confirm-dialog.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
 import { PromptDialogComponent } from '../../shared/components/prompt-dialog/prompt-dialog.component';
-import { Users } from '../../shared/icons';
+import { UsersRound } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
-import { Department, Membership, OrganizationService, WorkspaceInvite, WorkspaceUser } from './organization.service';
+import {
+  Department,
+  Membership,
+  OrganizationService,
+  WorkspaceInvite,
+  WorkspaceUser,
+} from './organization.service';
 /**
  * Users, roles and invites: workspace accounts, live role/status editing,
  * and the invite-only joining flow. The catalog mirrors the backend
@@ -53,7 +62,7 @@ export class UsersComponent {
   private readonly dialogs = inject(MatDialog);
   protected readonly lang = inject(LanguageService);
 
-  protected readonly icons = { users: Users };
+  protected readonly icons = { users: UsersRound };
   protected readonly canManageUsers = this.auth.hasAuthority('user:manage');
   protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.users') }]);
 
@@ -64,9 +73,10 @@ export class UsersComponent {
   protected readonly invites = signal<WorkspaceInvite[]>([]);
   protected readonly memberships = signal<Membership[]>([]);
   protected readonly departments = signal<Department[]>([]);
-  protected readonly notice = signal<{ key: I18nKey; vars: Record<string, string | number> } | null>(
-    null,
-  );
+  protected readonly notice = signal<{
+    key: I18nKey;
+    vars: Record<string, string | number>;
+  } | null>(null);
 
   protected notify(key: I18nKey, vars: Record<string, string | number> = {}): void {
     this.notice.set({ key, vars });

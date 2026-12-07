@@ -833,6 +833,7 @@ export const fr: Record<I18nKey, string> = {
   'ana.desc':
     "Agrégats serveur : dépenses, fournisseurs, approbations. Le filtrage serveur s'arrête à la période. Les recherches catégorie et fournisseur filtrent les lignes reçues.",
   'ana.allTime': 'Toute période',
+  'ana.export': 'Exporter',
   'ana.exportCsv': 'Exporter CSV',
   'ana.reportPdf': 'Rapport PDF',
   'ana.reportXlsx': 'Rapport Excel',

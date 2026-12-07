@@ -19,7 +19,7 @@ import { LanguageService } from '../../../core/i18n/language.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
-import { Plus, Search, Wallet } from '../../../shared/icons';
+import { Download, Plus, Search, Upload, WalletCards } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
@@ -64,7 +64,13 @@ export class BudgetListComponent {
 
   protected readonly crumbs = computed(() => [{ label: this.lang.t('bud.crumb') }]);
 
-  protected readonly icons = { plus: Plus, search: Search, wallet: Wallet };
+  protected readonly icons = {
+    plus: Plus,
+    search: Search,
+    wallet: WalletCards,
+    download: Download,
+    upload: Upload,
+  };
   protected readonly formatMinor = formatMinor;
   protected readonly canManage = this.auth.hasAuthority('budget:manage');
   protected readonly periods = this.budgets.recentPeriods();
