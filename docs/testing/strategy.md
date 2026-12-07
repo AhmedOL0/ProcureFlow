@@ -19,7 +19,7 @@
 
 ## Gates
 
-- `backend-ci`: `mvn verify` (90 unit/ArchUnit + 245 integration +
+- `backend-ci`: `mvn verify` (90 unit/ArchUnit + 247 integration +
   Checkstyle + Spotless + JaCoCo). Coverage is gatekept at line 0.70 /
   branch 0.40; per-module floors remain future work.
 - `frontend-ci`: `npm run build`, `npm test` (85), `playwright test`
@@ -37,4 +37,7 @@
 `application-test.yml` lives in `src/test/resources` so test-only secrets
 never enter the production jar. Testcontainers boots the real PostgreSQL
 16 migration chain (V1-V23) for every IT class; MongoDB is optional and
-its absence is exercised by the default boot.
+its absence is exercised by the default boot. `DemoSeederIT` activates the
+test and dev profiles, runs the real demo seed against the container, and
+pins user/order/invoice/notification/audit counts so the manual demo cannot
+silently rot.

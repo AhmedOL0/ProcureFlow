@@ -1,0 +1,75 @@
+# Changelog
+
+All notable changes to ProcureFlow are recorded here. The project is a
+portfolio release candidate, not a hosted service.
+
+## [Unreleased]
+
+### Added
+
+- Transactional audit outbox with immediate after-commit delivery, retry
+  backoff, failure counters and backlog alerts.
+- SMTP notification transport behind `MAIL_PROVIDER`; the log sink remains
+  the default.
+- Demo seed coverage for every screen: 6 users, 5 suppliers, 7 budgets,
+  2 approval lanes, 13 requests, 5 orders in every state, 3 invoices in
+  every state, 2 invites, a delegation, notifications and AI extraction
+  history.
+- `DemoSeederIT` boots the dev profile and asserts the seeded counts, so a
+  broken demo seed fails CI.
+
+### Changed
+
+- Dashboard page rhythm is responsive at 1280/1440: `.pf-page` is
+  `border-box`, the KPI grid uses 2 columns below 1600, and the trend card
+  is deferred until it enters the viewport.
+- Semantic navigation and KPI icons, 6px control radius, 16px action
+  spacing, branded emerald scrollbars, pinned rail footer and section
+  markers.
+- All-time analytics reads header-only projections and grouped sums instead
+  of loading order and invoice entities.
+- API error copy is centralized in the shared `en`/`fr` i18n catalogs and
+  routed through `userMessageFor`.
+
+### Fixed
+
+- JWT startup now rejects the documented placeholder secrets.
+- Cross-tenant stale inbox responses are discarded by a generation guard.
+- Approval state reads no longer take a row lock.
+- Base64url padding is restored before token decoding.
+- Notification mail logs the envelope only, never the body.
+- The production edge overwrites `X-Forwarded-For` with the TCP peer.
+- Mail health is disabled so a stale SMTP probe cannot mark the app DOWN.
+- The demo seed now uses the admin actor for supplier and department seed
+  actions and includes every order/invoice state.
+
+## [0.1.0] - 2026-11-29
+
+Release candidate. Tag `v0.1.0` is annotated as a release candidate; the
+release checklist is unsigned. The archive and checksums are recorded in
+`docs/operations/demo-archive.md`.
+
+### Added
+
+- Multi-tenant procure-to-pay flow: suppliers, purchase requests, approval
+  lanes and delegations, monthly budgets and reservations, purchase orders
+  and goods receipts, invoices, three-way matching and payments.
+- JWT access tokens with rotating opaque refresh tokens, RBAC, tenant
+  isolation, email verification, password reset, invites and auth
+  throttling.
+- Append-only audit trail with redaction; in-app notifications; analytics
+  for spend, suppliers and approvals.
+- AI copilot behind an `AiProvider` port (Groq `openai/gpt-oss-120b`),
+  metered against a per-tenant token quota; deterministic disabled mode.
+- Angular 21 SPA with Signals, Reactive Forms, Material 21, Vitest and
+  Playwright coverage.
+- PostgreSQL 16 + Flyway, MongoDB for derived AI history, Docker Compose,
+  Prometheus/Grafana, backup and PITR scripts, Terraform skeleton, and
+  GitHub Actions CI with Trivy, SBOM and contract checks.
+
+### Security
+
+- Tenant checks run before permission checks; foreign records answer 404.
+- Money-moving paths lock rows and carry concurrency tests.
+- Secrets stay in environment variables; the repository ships placeholders
+  only.

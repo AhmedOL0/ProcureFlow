@@ -491,6 +491,27 @@ table.pf-table th.pf-num {
   text-decoration: underline;
 }
 
+// Page actions are projected from each page component, outside the page
+// header's view encapsulation. The 16px action rhythm lives on that wrapper
+// so Material buttons never sit edge to edge.
+.pf-head__actions > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+@media (max-width: 767px) {
+  .pf-head__actions > div {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .pf-head__actions > div > a,
+  .pf-head__actions > div > button {
+    flex: 1 1 auto;
+  }
+}
+
 // KPI summary row: 4 cards when the content pane is wide enough for four
 // readable money figures, 2x2 below that, stacked mobile. The breakpoint is
 // viewport-based because the rail width is fixed; 1600 is the first viewport

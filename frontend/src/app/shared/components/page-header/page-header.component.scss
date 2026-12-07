@@ -52,16 +52,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
 }
-// Pages project their actions through a slot wrapper from their own
-// component scope, so the scoped selector cannot reach it. The gap belongs
-// on that wrapper, otherwise the Material buttons sit edge to edge.
-:host ::ng-deep .pf-head__actions > div {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-}
 .pf-head__actions .mat-mdc-button-base {
   white-space: nowrap;
 }
@@ -69,13 +59,5 @@
 @media (max-width: 767px) {
   .pf-head__actions {
     justify-content: stretch;
-  }
-  :host ::ng-deep .pf-head__actions > div {
-    width: 100%;
-    justify-content: stretch;
-  }
-  :host ::ng-deep .pf-head__actions > div > a,
-  :host ::ng-deep .pf-head__actions > div > button {
-    flex: 1 1 auto;
   }
 }

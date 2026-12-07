@@ -7,7 +7,7 @@ commit, not that it usually passes.
 
 - [ ] `main` is green on GitHub Actions: backend, frontend, contract,
   infrastructure, security.
-- [ ] `cd backend && ./mvnw -B verify` green locally (245 IT + 90
+- [ ] `cd backend && ./mvnw -B verify` green locally (247 IT + 90
   unit/ArchUnit).
 - [ ] `cd frontend && npm run build && npm test` green (85 Vitest).
 - [ ] `cd frontend && npm run test:e2e` green (116 Playwright runs).
