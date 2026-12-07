@@ -20,12 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class DelegationService {
 
+    private static final int MAX_ACTIVE_DELEGATIONS = 100;
+
     private final ApprovalDelegationRepository delegations;
     private final TenantProvisioning tenants;
     private final UserLookup users;
 
-    public DelegationService(
-            ApprovalDelegationRepository delegations, TenantProvisioning tenants, UserLookup users) {
+    public DelegationService(ApprovalDelegationRepository delegations, TenantProvisioning tenants, UserLookup users) {
         this.delegations = delegations;
         this.tenants = tenants;
         this.users = users;
@@ -35,8 +36,7 @@ public class DelegationService {
     public ApprovalDelegation create(String tenantSlug, UUID delegatorId, UUID delegateId, Instant endsAt) {
         UUID tenantId = tenants.requireTenantId(tenantSlug);
         if (!users.hasPermission(delegatorId, tenantSlug, PermissionCodes.PROCUREMENT_APPROVE)) {
-            throw ApiException.forbidden(
-                    "NOT_APPROVER", "Only a current approver can delegate decide power");
+            throw ApiException.forbidden("NOT_APPROVER", "Only a current approver can delegate decide power");
         }
         if (delegateId.equals(delegatorId)) {
             throw ApiException.badRequest("SELF_DELEGATION", "You cannot delegate to yourself");
@@ -47,12 +47,20 @@ public class DelegationService {
         if (!users.existsInTenant(delegateId, tenantSlug)) {
             throw ApiException.notFound("USER_NOT_FOUND", "Delegate not found in this workspace");
         }
+        Instant now = Instant.now();
+        delegations.deleteExpired(tenantId, now);
+        if (delegations.countByTenantIdAndEndsAtAfter(tenantId, now) >= MAX_ACTIVE_DELEGATIONS) {
+            throw ApiException.conflict(
+                    "DELEGATION_LIMIT_REACHED",
+                    "This workspace already has " + MAX_ACTIVE_DELEGATIONS
+                            + " active delegations. Revoke one before granting another.");
+        }
         return delegations.save(new ApprovalDelegation(tenantId, delegatorId, delegateId, endsAt));
     }
 
     @Transactional(readOnly = true)
     public List<ApprovalDelegation> list(String tenantSlug) {
-        return delegations.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
+        return delegations.findTop200ByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
     }
 
     @Transactional

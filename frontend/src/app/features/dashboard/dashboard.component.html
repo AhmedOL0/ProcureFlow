@@ -20,7 +20,7 @@
   } @else if (failure(); as problem) {
     <pf-error-state
       [title]="lang.t('dashboard.overviewFailed')"
-      [message]="problem.message"
+      [message]="problemText()"
       [retryLabel]="lang.t('common.retry')"
       (retry)="reload()"
     />

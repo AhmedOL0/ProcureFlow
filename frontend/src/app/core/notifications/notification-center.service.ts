@@ -35,6 +35,8 @@ export class NotificationCenterService {
    * cannot repopulate the inbox with another tenant's rows.
    */
   private generation = 0;
+  /** Last filter the page requested, so error recovery keeps the tab. */
+  private unreadOnlyFilter = false;
 
   readonly items = signal<NotificationResponse[]>([]);
   readonly page = signal<PageState>({ pageIndex: 0, pageSize: 20, length: 0 });
@@ -48,7 +50,7 @@ export class NotificationCenterService {
     this.refreshUnreadTotal();
   }
 
-  refresh(unreadOnly = false): void {
+  refresh(unreadOnly = this.unreadOnlyFilter): void {
     const current = this.page();
     this.load(current.pageIndex, current.pageSize, unreadOnly);
   }
@@ -65,12 +67,14 @@ export class NotificationCenterService {
     this.loading.set(false);
     this.failed.set(false);
     this.unreadTotal.set(0);
+    this.unreadOnlyFilter = false;
   }
 
   load(pageIndex: number, pageSize: number, unreadOnly = false): void {
     if (this.loading()) {
       return;
     }
+    this.unreadOnlyFilter = unreadOnly;
     const generation = this.generation;
     this.loading.set(true);
     this.failed.set(false);
@@ -112,6 +116,13 @@ export class NotificationCenterService {
           }
           this.items.update((rows) => rows.map((row) => (row.id === updated.id ? updated : row)));
           this.refreshUnreadTotal();
+        },
+        error: () => {
+          // A failed mark-read must not leave the row looking read locally:
+          // reload the current page and filter so the UI tells the truth.
+          if (generation === this.generation) {
+            this.refresh();
+          }
         },
       });
   }

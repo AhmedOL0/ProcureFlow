@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.procureflow.ai.application.AiProvider;
 import com.procureflow.ai.application.CopilotService;
 import com.procureflow.ai.infrastructure.GroqAiProvider;
+import com.procureflow.notification.application.NotificationTransport;
+import com.procureflow.notification.infrastructure.SmtpNotificationTransport;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -17,11 +19,18 @@ import org.testcontainers.junit.jupiter.Container;
 /**
  * Production-shape wiring the suite otherwise never boots: with
  * {@code AI_ENABLED=true} the conditional provider bean must exist and the
- * copilot must wire against it. A two-constructor provider once crash-looped
- * the deployed container while every suite stayed green — this test fails
- * the build instead. No provider call is made, so no network or key needed.
+ * copilot must wire against it; with {@code app.mail.provider=smtp} the
+ * notification mail port must resolve to the SMTP adapter, not the log sink.
+ * No provider call or mail send is made, so no network or key needed.
  */
-@TestPropertySource(properties = {"app.ai.enabled=true", "app.ai.groq.api-key=dummy-test-key"})
+@TestPropertySource(
+        properties = {
+            "app.ai.enabled=true",
+            "app.ai.groq.api-key=dummy-test-key",
+            "app.mail.provider=smtp",
+            "spring.mail.host=localhost",
+            "spring.mail.port=2525"
+        })
 class ConditionalBeansIT extends AbstractIntegrationTest {
 
     @Container
@@ -36,5 +45,11 @@ class ConditionalBeansIT extends AbstractIntegrationTest {
         assertTrue(context.getBeansOfType(GroqAiProvider.class).size() == 1);
         assertTrue(context.getBeansOfType(AiProvider.class).size() == 1);
         assertNotNull(context.getBean(CopilotService.class));
+    }
+
+    @Test
+    void smtpMailSelectsTheRealTransport() {
+        assertTrue(context.getBeansOfType(NotificationTransport.class).size() == 1);
+        assertTrue(context.getBean(NotificationTransport.class) instanceof SmtpNotificationTransport);
     }
 }

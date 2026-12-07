@@ -1,6 +1,7 @@
 # ADR-010: Event delivery without an outbox (deferred)
 
-- Status: Accepted (architecture assessment, Stage B decision)
+- Status: Superseded in part by ADR-014 (audit only; notification delivery
+  remains as decided here).
 - Context: Domain changes publish `PurchaseRequestSubmitted`,
   `PurchaseRequestDecided` and `AuditTrailLogged`; listeners persist
   notifications and audit rows `AFTER_COMMIT` in fresh transactions with

@@ -16,7 +16,10 @@ import { DonutChartComponent } from '../../shared/components/donut-chart/donut-c
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../shared/components/page-header/page-header.component';
-import { SpendChartComponent, SpendPoint } from '../../shared/components/spend-chart/spend-chart.component';
+import {
+  SpendChartComponent,
+  SpendPoint,
+} from '../../shared/components/spend-chart/spend-chart.component';
 import { Inbox, Truck, Wallet } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { csvCell, runDownload, saveBlob } from '../../shared/utils/download';
@@ -78,6 +81,10 @@ export class AnalyticsComponent {
 
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   protected readonly spend = signal<SpendResponse | null>(null);
@@ -239,29 +246,41 @@ export class AnalyticsComponent {
     const period = this.periodBox.value.trim() === '' ? 'all-time' : this.periodBox.value.trim();
     const lines = ['section,period,name,currency,ordered_minor,invoiced_minor,paid_minor'];
     for (const month of this.months()) {
-      lines.push([
-        'month',
-        month.period ?? '',
-        '',
-        month.currency ?? '',
-        month.orderedMinor ?? 0,
-        month.invoicedMinor ?? 0,
-        month.paidMinor ?? 0,
-      ].map(csvCell).join(','));
+      lines.push(
+        [
+          'month',
+          month.period ?? '',
+          '',
+          month.currency ?? '',
+          month.orderedMinor ?? 0,
+          month.invoicedMinor ?? 0,
+          month.paidMinor ?? 0,
+        ]
+          .map(csvCell)
+          .join(','),
+      );
     }
     for (const row of this.categories()) {
-      lines.push(['category', period, row.category, row.currency, row.amountMinor, '', ''].map(csvCell).join(','));
+      lines.push(
+        ['category', period, row.category, row.currency, row.amountMinor, '', '']
+          .map(csvCell)
+          .join(','),
+      );
     }
     for (const row of this.suppliers()) {
-      lines.push([
-        'supplier',
-        '',
-        row.supplierName ?? '',
-        '',
-        row.periods ?? 0,
-        row.avgOnTime ?? '',
-        row.avgQuality ?? '',
-      ].map(csvCell).join(','));
+      lines.push(
+        [
+          'supplier',
+          '',
+          row.supplierName ?? '',
+          '',
+          row.periods ?? 0,
+          row.avgOnTime ?? '',
+          row.avgQuality ?? '',
+        ]
+          .map(csvCell)
+          .join(','),
+      );
     }
     saveBlob(
       new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' }),

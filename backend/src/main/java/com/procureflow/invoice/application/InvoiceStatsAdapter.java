@@ -38,23 +38,19 @@ public class InvoiceStatsAdapter implements InvoiceStatsPort {
     @Override
     @Transactional(readOnly = true)
     public List<InvoiceTotal> invoiceTotals(String tenantSlug) {
-        List<Invoice> found = invoices.findAllByTenantIdOrderByCreatedAtDesc(tenants.requireTenantId(tenantSlug));
-        if (found.isEmpty()) {
-            return List.of();
-        }
+        UUID tenantId = tenants.requireTenantId(tenantSlug);
         Map<UUID, Long> paid = new HashMap<>();
-        for (Object[] row :
-                payments.sumPaidByInvoiceIds(found.stream().map(Invoice::getId).toList())) {
+        for (Object[] row : payments.sumPaidByTenantId(tenantId)) {
             paid.put((UUID) row[0], (Long) row[1]);
         }
-        return found.stream()
-                .map(invoice -> new InvoiceTotal(
-                        invoice.getId(),
-                        invoice.getStatus().name(),
-                        invoice.getCurrency(),
-                        invoice.getCreatedAt(),
-                        invoice.getTotalMinor(),
-                        paid.getOrDefault(invoice.getId(), 0L)))
+        return invoices.findHeadersByTenantId(tenantId).stream()
+                .map(header -> new InvoiceTotal(
+                        header.getId(),
+                        header.getStatus().name(),
+                        header.getCurrency(),
+                        header.getCreatedAt(),
+                        header.getTotalMinor(),
+                        paid.getOrDefault(header.getId(), 0L)))
                 .toList();
     }
 

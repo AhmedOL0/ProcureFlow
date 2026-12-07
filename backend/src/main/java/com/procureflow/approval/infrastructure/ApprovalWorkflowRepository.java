@@ -11,5 +11,11 @@ public interface ApprovalWorkflowRepository extends JpaRepository<ApprovalWorkfl
 
     Optional<ApprovalWorkflow> findByIdAndTenantId(UUID id, UUID tenantId);
 
+    /** Bounded read: lanes are capped per tenant at creation time. */
+    List<ApprovalWorkflow> findTop100ByTenantIdOrderByMinAmountMinorAsc(UUID tenantId);
+
+    /** Matching path: every lane takes part in amount resolution. */
     List<ApprovalWorkflow> findAllByTenantIdOrderByMinAmountMinorAsc(UUID tenantId);
+
+    long countByTenantId(UUID tenantId);
 }

@@ -48,8 +48,29 @@ public class AuditEvent {
     }
 
     public AuditEvent(
-            UUID tenantId, UUID actorId, String action, String entityType, UUID entityId, String beforeJson,
+            UUID tenantId,
+            UUID actorId,
+            String action,
+            String entityType,
+            UUID entityId,
+            String beforeJson,
             String afterJson) {
+        this(tenantId, actorId, action, entityType, entityId, beforeJson, afterJson, null);
+    }
+
+    /**
+     * Relay path: the trail keeps the moment the action happened, not the
+     * moment the outbox delivery succeeded, so a retry never rewrites order.
+     */
+    public AuditEvent(
+            UUID tenantId,
+            UUID actorId,
+            String action,
+            String entityType,
+            UUID entityId,
+            String beforeJson,
+            String afterJson,
+            Instant occurredAt) {
         this.tenantId = tenantId;
         this.actorId = actorId;
         this.action = action;
@@ -57,6 +78,7 @@ public class AuditEvent {
         this.entityId = entityId;
         this.beforeJson = beforeJson;
         this.afterJson = afterJson;
+        this.createdAt = occurredAt;
     }
 
     @PrePersist
@@ -64,7 +86,9 @@ public class AuditEvent {
         if (id == null) {
             id = UUID.randomUUID();
         }
-        createdAt = Instant.now();
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
     }
 
     public UUID getId() {

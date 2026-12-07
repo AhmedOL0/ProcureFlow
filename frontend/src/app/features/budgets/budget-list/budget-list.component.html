@@ -82,7 +82,9 @@
         }
       </mat-chip-listbox>
       <div class="pf-count">
-        <span>{{ lang.tx('bud.showing', { shown: pageRows().length, total: page().length }) }}</span>
+        <span>{{
+          lang.tx('bud.showing', { shown: pageRows().length, total: page().length })
+        }}</span>
         <button mat-button (click)="resetFilters()">{{ lang.t('sup.resetFilters') }}</button>
       </div>
     </div>
@@ -100,7 +102,7 @@
       } @else {
         <pf-error-state
           [title]="lang.t('bud.failed')"
-          [message]="problem.message"
+          [message]="problemText()"
           [retryLabel]="lang.t('common.retry')"
           (retry)="reload()"
         />
@@ -122,7 +124,9 @@
           [attr.aria-label]="lang.t('bud.title')"
         >
           <ng-container matColumnDef="pot">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="pot">{{ lang.t('bud.colPot') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="pot">
+              {{ lang.t('bud.colPot') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               <span class="budget-cell">
                 <a class="pf-row-link" [routerLink]="[row.id]">{{ row.name }}</a>
@@ -160,7 +164,9 @@
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef><span class="pf-sr-only">{{ lang.t('req.colActions') }}</span></th>
+            <th mat-header-cell *matHeaderCellDef>
+              <span class="pf-sr-only">{{ lang.t('req.colActions') }}</span>
+            </th>
             <td mat-cell *matCellDef="let row">
               <a mat-button [routerLink]="[row.id]">{{ lang.t('req.open') }}</a>
             </td>

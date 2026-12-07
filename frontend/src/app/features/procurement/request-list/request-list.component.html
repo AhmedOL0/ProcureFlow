@@ -1,9 +1,5 @@
 <div class="pf-page">
-  <pf-page-header
-    [title]="pageTitle()"
-    [description]="pageDesc()"
-    [breadcrumbs]="crumbs()"
-  >
+  <pf-page-header [title]="pageTitle()" [description]="pageDesc()" [breadcrumbs]="crumbs()">
     <div slot="actions">
       @if (!mineOnly) {
         <button mat-stroked-button (click)="exportXlsx()" [disabled]="busyExport()">
@@ -58,7 +54,9 @@
           </mat-chip-option>
         }
       </mat-chip-listbox>
-      <span class="pf-count">{{ lang.tx('req.showing', { shown: pageRows().length, total: page().length }) }}</span>
+      <span class="pf-count">{{
+        lang.tx('req.showing', { shown: pageRows().length, total: page().length })
+      }}</span>
     </div>
 
     @if (loading()) {
@@ -74,17 +72,13 @@
       } @else {
         <pf-error-state
           [title]="lang.t('req.failed')"
-          [message]="problem.message"
+          [message]="problemText()"
           [retryLabel]="lang.t('common.retry')"
           (retry)="reload()"
         />
       }
     } @else if (pageRows().length === 0) {
-      <pf-empty-state
-        [icon]="icons.file"
-        [title]="lang.t('req.noMatch')"
-        [message]="emptyMsg()"
-      />
+      <pf-empty-state [icon]="icons.file" [title]="lang.t('req.noMatch')" [message]="emptyMsg()" />
     } @else {
       <div class="pf-table-scroll">
         <table
@@ -96,39 +90,57 @@
           [attr.aria-label]="pageTitle()"
         >
           <ng-container matColumnDef="title">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="title">{{ lang.t('req.colRequest') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="title">
+              {{ lang.t('req.colRequest') }}
+            </th>
             <td mat-cell *matCellDef="let row">
               <a class="pf-row-link" [routerLink]="[row.id]">{{ row.title }}</a>
             </td>
           </ng-container>
           <ng-container matColumnDef="requester">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="requester">{{ lang.t('req.colRequester') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="requester">
+              {{ lang.t('req.colRequester') }}
+            </th>
             <td mat-cell *matCellDef="let row">{{ requesterName(row) }}</td>
           </ng-container>
           <ng-container matColumnDef="department">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="department">{{ lang.t('admin.deptLabel') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="department">
+              {{ lang.t('admin.deptLabel') }}
+            </th>
             <td mat-cell *matCellDef="let row">{{ requesterDepartments(row) }}</td>
           </ng-container>
           <ng-container matColumnDef="submitted">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="submitted">{{ lang.t('req.colSubmitted') }}</th>
-            <td mat-cell *matCellDef="let row">{{ formatDate(row.submittedAt ?? row.createdAt) }}</td>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="submitted">
+              {{ lang.t('req.colSubmitted') }}
+            </th>
+            <td mat-cell *matCellDef="let row">
+              {{ formatDate(row.submittedAt ?? row.createdAt) }}
+            </td>
           </ng-container>
           <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">{{ lang.t('req.statusLabel') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="status">
+              {{ lang.t('req.statusLabel') }}
+            </th>
             <td mat-cell *matCellDef="let row"><pf-status-badge [status]="row.status" /></td>
           </ng-container>
           <ng-container matColumnDef="priority">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="priority">{{ lang.t('req.colPriority') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="priority">
+              {{ lang.t('req.colPriority') }}
+            </th>
             <td mat-cell *matCellDef="let row">{{ row.priority ?? 'N/A' }}</td>
           </ng-container>
           <ng-container matColumnDef="total">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header="total" class="pf-num">{{ lang.t('req.colTotal') }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header="total" class="pf-num">
+              {{ lang.t('req.colTotal') }}
+            </th>
             <td mat-cell *matCellDef="let row" class="pf-num pf-data-mono">
               {{ formatMinor(row.totalMinor, row.currency) }}
             </td>
           </ng-container>
           <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef><span class="pf-sr-only">{{ lang.t('req.colActions') }}</span></th>
+            <th mat-header-cell *matHeaderCellDef>
+              <span class="pf-sr-only">{{ lang.t('req.colActions') }}</span>
+            </th>
             <td mat-cell *matCellDef="let row">
               <a mat-button [routerLink]="[row.id]">{{ lang.t('req.open') }}</a>
             </td>

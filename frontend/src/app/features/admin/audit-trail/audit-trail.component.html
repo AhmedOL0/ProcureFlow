@@ -54,7 +54,7 @@
       } @else {
         <pf-error-state
           [title]="lang.t('admin.trailFailed')"
-          [message]="problem.message"
+          [message]="problemText()"
           [retryLabel]="lang.t('common.retry')"
           (retry)="reload()"
         />
@@ -67,7 +67,12 @@
       />
     } @else {
       <div class="pf-table-scroll">
-        <table mat-table [dataSource]="rows()" class="pf-table" [attr.aria-label]="lang.t('admin.trailTitle')">
+        <table
+          mat-table
+          [dataSource]="rows()"
+          class="pf-table"
+          [attr.aria-label]="lang.t('admin.trailTitle')"
+        >
           <ng-container matColumnDef="time">
             <th mat-header-cell *matHeaderCellDef>{{ lang.t('admin.colTime') }}</th>
             <td mat-cell *matCellDef="let row">{{ readableTime(row.createdAt) }}</td>

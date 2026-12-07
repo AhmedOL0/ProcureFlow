@@ -27,7 +27,9 @@ Plus `shared/kernel` (events, base types) and `shared/multitenancy`
    another module's `domain` entities or `infrastructure` is forbidden.
 6. `shared` must not depend on any business module.
 7. `analytics` is read-only: it never writes to other modules' state.
-8. `notification` and `audit` consume events; nothing calls them synchronously.
+8. `notification` and `audit` consume events; nothing calls them for
+   business work. Audit joins the producer transaction only to write its
+   outbox row, then a relay owns delivery to the trail.
 
 ## Conventions
 

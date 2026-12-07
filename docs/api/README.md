@@ -18,8 +18,10 @@ the AI layer all consume it. OpenAPI is served live at `/v3/api-docs`
   oversize or malformed input answers 400 `VALIDATION_FAILED`, never 500.
 - Listing: directory endpoints return `Paged` envelopes
   (`page/size` with `{ content, page, size, totalElements, totalPages }`,
-  size 1–100, out-of-range answers 400); unbounded full-array reads remain
-  only on small reference/admin paths.
+  size 1–100, out-of-range answers 400). Secondary admin lists stay
+  full-array but are bounded by write caps: 100 open invites, 100 active
+  delegations, 50 approval lanes, 20 steps per lane (409 with a named code
+  when full).
 - Money: integer minor units (`amountMinor`) plus ISO currency code.
   `PurchaseRequestResponse` carries `totalMinor` and `currency` derived
   from the single line currency (MAD for an empty draft); clients format

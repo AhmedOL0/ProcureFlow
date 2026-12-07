@@ -27,7 +27,10 @@ import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/uti
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
 import { Invoice, InvoiceService } from '../invoices.service';
-import { CreateInvoiceDialogComponent, CreateInvoiceDialogResult } from '../dialogs/create-invoice.dialog';
+import {
+  CreateInvoiceDialogComponent,
+  CreateInvoiceDialogResult,
+} from '../dialogs/create-invoice.dialog';
 
 const STATUSES = ['UNPAID', 'PARTIAL', 'PAID'] as const;
 
@@ -41,9 +44,22 @@ const STATUSES = ['UNPAID', 'PARTIAL', 'PAID'] as const;
   selector: 'app-invoice-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressSpinnerModule,
-    LucideAngularModule, PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,
+    RouterLink,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatTableModule,
+    MatSortModule,
+    MatPaginatorModule,
+    MatProgressSpinnerModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './invoice-list.component.html',
 })
@@ -66,6 +82,10 @@ export class InvoiceListComponent {
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   private readonly rows = signal<Invoice[]>([]);
@@ -102,17 +122,19 @@ export class InvoiceListComponent {
     this.loading.set(true);
     this.failure.set(null);
     const { pageIndex, pageSize } = this.page();
-    this.invoices.list(this.statusFilter.value, this.searchBox.value, pageIndex, pageSize).subscribe({
-      next: (result) => {
-        this.rows.set(result.rows);
-        this.page.update((p) => ({ ...p, length: result.total }));
-        this.loading.set(false);
-      },
-      error: (error: unknown) => {
-        this.failure.set(parseApiFailure(error));
-        this.loading.set(false);
-      },
-    });
+    this.invoices
+      .list(this.statusFilter.value, this.searchBox.value, pageIndex, pageSize)
+      .subscribe({
+        next: (result) => {
+          this.rows.set(result.rows);
+          this.page.update((p) => ({ ...p, length: result.total }));
+          this.loading.set(false);
+        },
+        error: (error: unknown) => {
+          this.failure.set(parseApiFailure(error));
+          this.loading.set(false);
+        },
+      });
   }
 
   setStatusFilter(status: string | null): void {

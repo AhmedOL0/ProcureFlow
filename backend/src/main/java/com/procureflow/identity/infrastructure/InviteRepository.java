@@ -12,7 +12,15 @@ import org.springframework.data.repository.query.Param;
 /** Persistence adapter for workspace invites. Used only by the identity module. */
 public interface InviteRepository extends JpaRepository<Invite, UUID> {
 
-    List<Invite> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+    /** Bounded read: live invites are capped at issue time (see InviteService). */
+    List<Invite> findTop200ByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+
+    long countByTenantIdAndExpiresAtAfterAndUsedAtIsNull(UUID tenantId, Instant now);
+
+    /** Expired rows are dead weight; purging them keeps the cap meaningful. */
+    @Modifying
+    @Query("delete from Invite i where i.tenantId = :tenantId and i.expiresAt <= :now")
+    int deleteExpired(@Param("tenantId") UUID tenantId, @Param("now") Instant now);
 
     @Query("select i from Invite i where i.tokenHash = :hash and i.usedAt is null and i.expiresAt > :now")
     List<Invite> findLiveByTokenHash(@Param("hash") String hash, @Param("now") Instant now);

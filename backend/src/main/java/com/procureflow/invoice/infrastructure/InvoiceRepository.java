@@ -17,7 +17,27 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     Optional<Invoice> findByIdAndTenantId(UUID id, UUID tenantId);
 
-    List<Invoice> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
+    /**
+     * Header-only projection for all-time analytics: the invoice row never
+     * loads, so the aggregate stays bounded by the columns it maps.
+     */
+    @Query("select i.id as id, i.status as status, i.currency as currency, i.createdAt as createdAt,"
+            + " i.totalMinor as totalMinor from Invoice i where i.tenantId = :tenantId"
+            + " order by i.createdAt desc")
+    List<InvoiceHeader> findHeadersByTenantId(@Param("tenantId") UUID tenantId);
+
+    interface InvoiceHeader {
+
+        UUID getId();
+
+        Invoice.Status getStatus();
+
+        String getCurrency();
+
+        Instant getCreatedAt();
+
+        long getTotalMinor();
+    }
 
     // Half-open month range, same contract as the order-side twin above.
     @Query("select i from Invoice i where i.tenantId = :tenantId"

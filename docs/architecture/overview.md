@@ -42,7 +42,8 @@ Rendered source of truth: `docs/diagrams/architecture.mmd`.
 
 Browser (JWT) → API → tenant filter sets `TenantContext` → controller calls
 application use case → JPA transaction (row locks where money moves) →
-domain events published → notification/audit/analytics react async.
+domain events published → notifications react after commit; audit enqueues
+in the same transaction and relays after commit (ADR-014).
 
 ## Draft visibility (intra-tenant)
 

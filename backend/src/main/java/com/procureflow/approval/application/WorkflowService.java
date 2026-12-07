@@ -22,6 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class WorkflowService {
 
+    private static final int MAX_LANES = 50;
+    private static final int MAX_STEPS = 20;
+
     private final ApprovalWorkflowRepository workflows;
     private final ApprovalStepRepository steps;
     private final ApprovalAssignmentRepository assignments;
@@ -54,18 +57,21 @@ public class WorkflowService {
         if (maxAmountMinor != null && maxAmountMinor <= minAmountMinor) {
             throw ApiException.badRequest("INVALID_RANGE", "maxAmountMinor must be greater than minAmountMinor");
         }
-        return workflows.save(new ApprovalWorkflow(
-                tenantId, name.trim(), minAmountMinor, maxAmountMinor, escalateAfterDays));
+        if (workflows.countByTenantId(tenantId) >= MAX_LANES) {
+            throw ApiException.conflict(
+                    "WORKFLOW_LIMIT_REACHED", "This workspace already has " + MAX_LANES + " approval lanes.");
+        }
+        return workflows.save(
+                new ApprovalWorkflow(tenantId, name.trim(), minAmountMinor, maxAmountMinor, escalateAfterDays));
     }
 
     @Transactional(readOnly = true)
     public List<ApprovalWorkflow> list(String tenantSlug) {
-        return workflows.findAllByTenantIdOrderByMinAmountMinorAsc(tenants.requireTenantId(tenantSlug));
+        return workflows.findTop100ByTenantIdOrderByMinAmountMinorAsc(tenants.requireTenantId(tenantSlug));
     }
 
     @Transactional
-    public ApprovalWorkflow update(
-            String tenantSlug, UUID id, String name, Integer escalateAfterDays, Boolean active) {
+    public ApprovalWorkflow update(String tenantSlug, UUID id, String name, Integer escalateAfterDays, Boolean active) {
         ApprovalWorkflow workflow = scoped(tenantSlug, id);
         if (name != null && !name.isBlank()) {
             workflow.setName(name.trim());
@@ -85,7 +91,7 @@ public class WorkflowService {
     @Transactional(readOnly = true)
     public List<ApprovalStep> steps(String tenantSlug, UUID workflowId) {
         scoped(tenantSlug, workflowId);
-        return steps.findAllByWorkflowIdOrderByStepOrderAsc(workflowId);
+        return steps.findTop50ByWorkflowIdOrderByStepOrderAsc(workflowId);
     }
 
     @Transactional
@@ -96,6 +102,10 @@ public class WorkflowService {
         }
         if (!users.existsInTenant(approverId, tenantSlug)) {
             throw ApiException.notFound("USER_NOT_FOUND", "Approver not found in this workspace");
+        }
+        if (steps.countByWorkflowId(workflowId) >= MAX_STEPS) {
+            throw ApiException.conflict(
+                    "STEP_LIMIT_REACHED", "This lane already has " + MAX_STEPS + " approval steps.");
         }
         if (stepExists(workflowId, stepOrder)) {
             throw ApiException.conflict("STEP_EXISTS", "This workflow already has step " + stepOrder);

@@ -6,7 +6,7 @@ import { catchError, finalize, map, Observable, of, shareReplay, tap, throwError
 import { environment } from '../../../environments/environment';
 import { safeReturnPath } from '../../shared/utils/url';
 import { components } from '../../../lib/api-types.gen';
-import { SessionTokens } from './auth-tokens';
+import { SessionTokens, accessNeedsRefresh } from './auth-tokens';
 
 type AuthResponse = components['schemas']['AuthResponse'];
 type UserResponse = components['schemas']['UserResponse'];
@@ -39,6 +39,11 @@ export class AuthService {
 
   accessToken(): string | null {
     return this.tokens()?.accessToken ?? null;
+  }
+
+  /** True when the access token should rotate before the next request. */
+  shouldRefreshAccess(): boolean {
+    return accessNeedsRefresh(this.tokens());
   }
 
   /**
@@ -75,8 +80,7 @@ export class AuthService {
     return this.http.post<AuthResponse>(`${this.api}/api/v1/auth/login`, body).pipe(
       map((response) => this.store(response)),
       tap(() => {
-        const target =
-          safeReturnPath(this.returnUrl(), window.location.origin) ?? '/dashboard';
+        const target = safeReturnPath(this.returnUrl(), window.location.origin) ?? '/dashboard';
         void this.router.navigateByUrl(target);
       }),
     );
@@ -178,7 +182,9 @@ export class AuthService {
 
   /** Re-sends the verification link. The answer is generic by design. */
   resendVerification(email: string): Observable<{ message?: string }> {
-    return this.http.post<{ message?: string }>(`${this.api}/api/v1/auth/resend-verification`, { email });
+    return this.http.post<{ message?: string }>(`${this.api}/api/v1/auth/resend-verification`, {
+      email,
+    });
   }
 
   logout(navigate = true): void {

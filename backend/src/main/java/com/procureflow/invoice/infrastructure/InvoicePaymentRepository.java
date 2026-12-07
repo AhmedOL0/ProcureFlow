@@ -26,4 +26,12 @@ public interface InvoicePaymentRepository extends JpaRepository<InvoicePayment, 
     @Query("select p.invoice.id, coalesce(sum(p.amountMinor), 0) from InvoicePayment p"
             + " where p.invoice.id in :invoiceIds group by p.invoice.id")
     List<Object[]> sumPaidByInvoiceIds(@Param("invoiceIds") Collection<UUID> invoiceIds);
+
+    /**
+     * All-time grouped sum, scoped by the payment's own tenant column: no
+     * invoice-id list crosses the wire and no invoice header is loaded.
+     */
+    @Query("select p.invoice.id, coalesce(sum(p.amountMinor), 0) from InvoicePayment p"
+            + " where p.tenantId = :tenantId group by p.invoice.id")
+    List<Object[]> sumPaidByTenantId(@Param("tenantId") UUID tenantId);
 }

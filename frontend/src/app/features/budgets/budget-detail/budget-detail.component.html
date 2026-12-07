@@ -6,7 +6,7 @@
   } @else if (failure(); as problem) {
     <pf-error-state
       [title]="lang.t('bud.fileFailed')"
-      [message]="problem.message"
+      [message]="problemText()"
       [retryLabel]="lang.t('bud.backBtn')"
       (retry)="backToList()"
     />
@@ -60,15 +60,24 @@
         />
       } @else {
         <div class="pf-table-scroll">
-          <table mat-table [dataSource]="holds()" class="pf-table" [attr.aria-label]="lang.t('bud.holds')">
+          <table
+            mat-table
+            [dataSource]="holds()"
+            class="pf-table"
+            [attr.aria-label]="lang.t('bud.holds')"
+          >
             <ng-container matColumnDef="request">
               <th mat-header-cell *matHeaderCellDef>{{ lang.t('req.colRequest') }}</th>
               <td mat-cell *matCellDef="let hold">
-                <a class="pf-row-link" [routerLink]="['/requests', hold.requestId]">{{ lang.t('bud.openReq') }}</a>
+                <a class="pf-row-link" [routerLink]="['/requests', hold.requestId]">{{
+                  lang.t('bud.openReq')
+                }}</a>
               </td>
             </ng-container>
             <ng-container matColumnDef="amount">
-              <th mat-header-cell *matHeaderCellDef class="pf-num">{{ lang.t('bud.colAmount') }}</th>
+              <th mat-header-cell *matHeaderCellDef class="pf-num">
+                {{ lang.t('bud.colAmount') }}
+              </th>
               <td mat-cell *matCellDef="let hold" class="pf-num pf-data-mono">
                 {{ formatMinor(hold.amountMinor, row.currency) }}
               </td>

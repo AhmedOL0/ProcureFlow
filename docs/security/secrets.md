@@ -30,13 +30,15 @@
    Brevo-validated sender address or delivery fails at submission.
    If 535 persists with correct credentials, check SMTP & API → authorized
    IPs: Brevo blocks non-allowlisted source IPs for SMTP keys.
-8. `MAIL_PROVIDER=smtp` selects the Brevo adapter; anything else (default
-   `log`) sinks mail to a safe log line (recipient + subject only — never
-   tokens or URLs). Timeouts are 5s connect / 10s read/write.
+8. `MAIL_PROVIDER=smtp` selects the Brevo adapters for account mail and
+   notification mail; anything else (default `log`) sinks mail to a safe log
+   line (recipient + subject only, never bodies, tokens or URLs). Timeouts
+   are 5s connect / 10s read/write.
 9. `APP_FRONTEND_URL` must be the absolute browser origin
    (e.g. `https://app.example.com`); reset links are built from it and the
    backend refuses to mint them from a non-http(s) value.
 10. Local development needs no SMTP: leave `MAIL_PROVIDER=log` and exercise
-    the flow in tests with a mocked `MailPort`. For a real local delivery
-    test, set the four `MAIL_*` vars plus `MAIL_PROVIDER=smtp` in the
-    git-ignored `.env` and watch the inbox — never commit those values.
+    the flow in tests with mocked `MailPort`/`NotificationTransport`. For a
+    real local delivery test, set the four `MAIL_*` vars plus
+    `MAIL_PROVIDER=smtp` in the git-ignored `.env` and watch the inbox —
+    never commit those values.

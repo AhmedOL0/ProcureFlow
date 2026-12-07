@@ -28,9 +28,19 @@ import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/uti
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
 import { OrderService, PurchaseOrder } from '../orders.service';
-import { CreateOrderDialogComponent, CreateOrderDialogResult } from '../dialogs/create-order.dialog';
+import {
+  CreateOrderDialogComponent,
+  CreateOrderDialogResult,
+} from '../dialogs/create-order.dialog';
 
-const STATUSES = ['DRAFT', 'SENT', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CLOSED', 'CANCELLED'] as const;
+const STATUSES = [
+  'DRAFT',
+  'SENT',
+  'PARTIALLY_RECEIVED',
+  'RECEIVED',
+  'CLOSED',
+  'CANCELLED',
+] as const;
 
 /**
  * Purchase-order directory: server status filter and paging; supplier-name
@@ -42,9 +52,22 @@ const STATUSES = ['DRAFT', 'SENT', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CLOSED', '
   selector: 'app-order-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, ReactiveFormsModule, MatButtonModule, MatChipsModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatTableModule, MatSortModule, MatPaginatorModule, MatProgressSpinnerModule,
-    LucideAngularModule, PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,
+    RouterLink,
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatTableModule,
+    MatSortModule,
+    MatPaginatorModule,
+    MatProgressSpinnerModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './order-list.component.html',
 })
@@ -68,6 +91,10 @@ export class OrderListComponent {
 
   readonly loading = signal(true);
   readonly failure = signal<ApiFailure | null>(null);
+  protected readonly problemText = computed(() => {
+    const failure = this.failure();
+    return failure ? userMessageFor(failure, this.lang.lang()) : '';
+  });
   protected readonly busyExport = signal(false);
   protected readonly exportError = signal<string | null>(null);
   private readonly rows = signal<PurchaseOrder[]>([]);
@@ -200,7 +227,10 @@ export class OrderListComponent {
   }
 }
 
-function compareOrders(sort: Sort, names: Map<string, string>): (a: PurchaseOrder, b: PurchaseOrder) => number {
+function compareOrders(
+  sort: Sort,
+  names: Map<string, string>,
+): (a: PurchaseOrder, b: PurchaseOrder) => number {
   const direction = sort.direction === 'desc' ? -1 : 1;
   return (a, b) => {
     if (!sort.active || !sort.direction) {
@@ -215,7 +245,9 @@ function compareOrders(sort: Sort, names: Map<string, string>): (a: PurchaseOrde
       return left.localeCompare(right) * direction;
     }
     const left = ((a[sort.active as keyof PurchaseOrder] ?? '') as string).toString().toLowerCase();
-    const right = ((b[sort.active as keyof PurchaseOrder] ?? '') as string).toString().toLowerCase();
+    const right = ((b[sort.active as keyof PurchaseOrder] ?? '') as string)
+      .toString()
+      .toLowerCase();
     return left.localeCompare(right) * direction;
   };
 }

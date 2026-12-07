@@ -13,7 +13,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * First real consumer of domain events: request submitted / decided become
- * inbox rows for the requester plus a skeleton mail. Listeners run
+ * inbox rows for the requester plus an outbound mail attempt. Listeners run
  * {@code AFTER_COMMIT} in their own transaction, so a notification failure
  * can never roll back the business work it observes.
  */
@@ -44,9 +44,8 @@ public class NotificationListener {
         UUID tenantId = tenants.requireTenantId(event.tenantSlug());
         String title = "Request submitted: " + event.title();
         String body = "Your request is now awaiting approval.";
-        notifications.save(new AppNotification(
-                tenantId, event.requesterId(), "REQUEST_SUBMITTED", title, body));
-        sendQuietly(tenantId, event.requesterId(), title, body);
+        notifications.save(new AppNotification(tenantId, event.requesterId(), "REQUEST_SUBMITTED", title, body));
+        sendQuietly(event.tenantSlug(), event.requesterId(), title, body);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
@@ -58,20 +57,23 @@ public class NotificationListener {
                 ? "Your request was " + verdict + "."
                 : "Your request was " + verdict + ": " + event.comment();
         notifications.save(new AppNotification(
-                tenantId, event.requesterId(), event.approved() ? "REQUEST_APPROVED" : "REQUEST_REJECTED",
-                title, body));
-        sendQuietly(tenantId, event.requesterId(), title, body);
+                tenantId,
+                event.requesterId(),
+                event.approved() ? "REQUEST_APPROVED" : "REQUEST_REJECTED",
+                title,
+                body));
+        sendQuietly(event.tenantSlug(), event.requesterId(), title, body);
     }
 
     /**
      * A transport failure is an ops incident, not a reason to fail the HTTP
      * request whose business transaction already committed.
      */
-    private void sendQuietly(UUID tenantId, UUID recipientId, String title, String body) {
+    private void sendQuietly(String tenantSlug, UUID recipientId, String title, String body) {
         try {
-            mail.send(tenantId, recipientId, title, body);
+            mail.send(tenantSlug, recipientId, title, body);
         } catch (RuntimeException e) {
-            log.warn("Notification mail submission failed for user {} in tenant {}", recipientId, tenantId);
+            log.warn("Notification mail submission failed for user {} in tenant {}", recipientId, tenantSlug);
         }
     }
 }

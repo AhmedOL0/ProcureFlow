@@ -12,6 +12,11 @@ public interface ApprovalStepRepository extends JpaRepository<ApprovalStep, UUID
 
     List<ApprovalStep> findAllByWorkflowIdOrderByStepOrderAsc(UUID workflowId);
 
+    /** Bounded read for the lane editor; the decision path keeps the full ordered list. */
+    List<ApprovalStep> findTop50ByWorkflowIdOrderByStepOrderAsc(UUID workflowId);
+
+    long countByWorkflowId(UUID workflowId);
+
     List<ApprovalStep> findAllByWorkflowIdInOrderByWorkflowIdAscStepOrderAsc(Collection<UUID> workflowIds);
 
     Optional<ApprovalStep> findByWorkflowIdAndStepOrder(UUID workflowId, int stepOrder);

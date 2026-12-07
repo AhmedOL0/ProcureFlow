@@ -991,4 +991,40 @@ export const fr: Record<I18nKey, string> = {
   'inbox.noVerdicts': 'Aucun verdict enregistré.',
   'inbox.colVerdict': 'Verdict',
   'inbox.colDecided': 'Décidée',
+  'error.network': 'Le serveur est injoignable. Vérifiez votre connexion.',
+  'error.sessionExpired': 'Votre session a expiré. Reconnectez-vous.',
+  'error.forbidden': "Vous n'avez pas la permission pour cette action.",
+  'error.notFound': "Cet enregistrement n'existe pas dans votre espace.",
+  'error.generic': 'Un problème est survenu. Réessayez.',
+  'error.SUPPLIER_EXISTS': 'Un fournisseur portant ce nom existe déjà.',
+  'error.SUPPLIER_REFERENCED':
+    "Ce fournisseur est utilisé par des documents d'achat et ne peut pas être supprimé.",
+  'error.CATEGORY_IN_USE':
+    'Cette catégorie est assignée à des fournisseurs et ne peut pas être supprimée.',
+  'error.EMAIL_IN_USE': 'Cet e-mail est déjà enregistré dans cet espace.',
+  'error.LOGIN_AMBIGUOUS': 'Cet e-mail existe dans plusieurs espaces. Saisissez votre identifiant.',
+  'error.PASSWORD_TOO_LONG':
+    'Ce mot de passe est trop long pour le hachage sécurisé. 72 caractères maximum.',
+  'error.INVALID_CREDENTIALS': 'E-mail ou mot de passe invalide.',
+  'error.CONTACT_NOT_FOUND': "Ce contact n'existe plus.",
+  'error.SUPPLIER_NOT_FOUND': "Ce fournisseur n'existe plus dans votre espace.",
+  'error.IMPORT_VALIDATION_FAILED':
+    'Certaines lignes ont échoué la validation. Rien ne fut importé. Corrigez les lignes ci-dessous et renvoyez le fichier.',
+  'error.MISSING_COLUMNS': "Le fichier exige au moins une colonne 'name'.",
+  'error.UNSUPPORTED_FILE': 'Seuls les fichiers .xlsx et .csv peuvent être importés.',
+  'error.CORRUPT_FILE': "Le fichier ne peut être lu. Vérifiez qu'il s'ouvre dans Excel.",
+  'error.EMPTY_FILE': 'Le fichier téléversé est vide.',
+  'error.FILE_TOO_LARGE': "Le fichier dépasse la limite d'importation de 5 Mo.",
+  'error.TOO_MANY_ROWS': "L'importation est limitée à 500 lignes par fichier.",
+  'error.NO_DATA_ROWS': 'Le fichier ne contient aucune ligne de données.',
+  'error.EXPORT_TOO_LARGE':
+    'Trop de lignes pour une exportation. Réduisez les filtres et réessayez.',
+  'error.MALFORMED_UPLOAD': 'Le téléversement ne peut être lu. Réessayez.',
+  'error.TOO_MANY_REQUESTS': 'Trop de tentatives. Patientez un peu et réessayez.',
+  'error.INVITE_LIMIT_REACHED':
+    "Cet espace compte déjà 100 invitations ouvertes. Révoquez-en une d'abord.",
+  'error.DELEGATION_LIMIT_REACHED':
+    "Cet espace compte déjà 100 délégations actives. Révoquez-en une d'abord.",
+  'error.WORKFLOW_LIMIT_REACHED': "Cet espace compte déjà 50 circuits d'approbation.",
+  'error.STEP_LIMIT_REACHED': "Ce circuit compte déjà 20 étapes d'approbation.",
 };

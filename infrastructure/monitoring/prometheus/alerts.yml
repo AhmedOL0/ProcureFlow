@@ -43,6 +43,26 @@ groups:
           summary: "AI call volume jumped ({{ $value }}/h) - check metering"
           runbook: "monitoring#ai-usage"
 
+  - name: procureflow-audit
+    rules:
+      - alert: AuditOutboxRelayFailing
+        expr: increase(procureflow_audit_outbox_failed_total[10m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit outbox delivery is failing"
+          runbook: "monitoring#audit-outbox"
+
+      - alert: AuditOutboxBacklog
+        expr: procureflow_audit_outbox_oldest_age_seconds > 900
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Audit outbox has an undelivered row older than 15 minutes"
+          runbook: "monitoring#audit-outbox"
+
   - name: procureflow-backup
     rules:
       # The backup sidecar writes this gauge through node-exporter's

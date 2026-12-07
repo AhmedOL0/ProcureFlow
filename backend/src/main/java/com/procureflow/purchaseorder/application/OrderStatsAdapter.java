@@ -45,13 +45,13 @@ public class OrderStatsAdapter implements OrderStatsPort {
             sums.put((UUID) row[0], (Long) row[1]);
         }
         List<OrderStatsPort.OrderTotal> totals = new ArrayList<>();
-        for (PurchaseOrder order : orders.findAllByTenantIdOrderByCreatedAtDesc(tenantId)) {
+        for (PurchaseOrderRepository.OrderHeader header : orders.findHeadersByTenantId(tenantId)) {
             totals.add(new OrderStatsPort.OrderTotal(
-                    order.getId(),
-                    order.getStatus().name(),
-                    order.getCurrency(),
-                    order.getCreatedAt(),
-                    sums.getOrDefault(order.getId(), 0L)));
+                    header.getId(),
+                    header.getStatus().name(),
+                    header.getCurrency(),
+                    header.getCreatedAt(),
+                    sums.getOrDefault(header.getId(), 0L)));
         }
         return totals;
     }

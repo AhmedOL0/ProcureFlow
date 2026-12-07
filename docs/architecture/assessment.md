@@ -44,7 +44,10 @@ com.procureflow.<module>.<layer>` qualified by source layer) shows:
 
 1. Port-based module contact with id-references — do not "simplify" into direct entity sharing.
 2. Tenant-check-before-permission with 404s + ~13 cross-tenant negative tests.
-3. Decision/budget/order/invoice atomicity: `ApprovalService.decide` flips status, reserves budget, notifies and audits in one orchestrated unit (event listeners `AFTER_COMMIT` + fresh tx so observer failure never rolls back business work).
+3. Decision/budget/order/invoice atomicity: `ApprovalService.decide` flips
+   status, reserves budget, notifies and writes the audit outbox row in one
+   orchestrated unit; the relay delivers to the trail after commit so
+   observer failure never rolls back business work (ADR-014).
 4. Idempotent request creation (`REQUIRES_NEW` isolated insert + unique key + replay).
 5. Append-only Flyway with `ddl-auto=validate` everywhere; per-class Testcontainers with digest-pinned Postgres.
 6. Frontend: typed OpenAPI-generated contracts, Signals + RxJS split, all four data states per screen, backend-authoritative authz.
@@ -94,11 +97,13 @@ architecture-relevant entries:
 - Reads on suppliers/departments/requests rest on convention + service
   scoping rather than authority strings — no per-route authority matrix
   test exists. Proposed ArchUnit-adjacent gate (Stage D).
-- No outbox: `AFTER_COMMIT` + catch-and-log favors availability; audit rows
-  can drop silently. Adopt an outbox only if compliance demands zero-gap
-  audit (decision recorded as opt-in, Stage D).
-- Notifications have exactly two producers and a logging-only transport —
-  honestly labeled, not a hidden stub.
+- No audit outbox gap remains: the 2026-12 review replaced `AFTER_COMMIT`
+  + catch-and-log with a transactional outbox. A committed change always
+  leaves an obligation; the relay retries and alerts instead of dropping
+  the audit row silently. Notification delivery stays best-effort
+  (ADR-010).
+- Notifications have exactly two producers and share the mail-provider
+  switch: log-only by default, SMTP when `MAIL_PROVIDER=smtp`.
 
 ## 6. Missing architectural tests
 
@@ -122,7 +127,8 @@ architecture-relevant entries:
 
 - **Stage B — boundary definition:** ratified as proposed. Port-direction
   rule adopted; supplier⇆purchaseorder cycle left as-is (port-to-port,
-  documented in §3); throttle unification approved; outbox deferred.
+  documented in §3); throttle unification approved; outbox deferred in
+  2026-10 and adopted in 2026-12 after the code review.
 - **Stage C — done** (`9069db8`): throttle ledgers unified behind one
   policy over `auth_throttle` (V16 drops `password_reset_throttle`);
   `ArchitectureGatesTest` locks both new rules (foreign-infrastructure
@@ -132,7 +138,8 @@ architecture-relevant entries:
   across 10 routes × member/admin/anonymous (it caught a wrong assumption:
   MEMBER holds `analytics:read` by design); 12 implicit read endpoints now
   carry explicit `isAuthenticated()` (behavior-preserving); ADR-010
-  records the outbox deferral with revisit triggers.
+  records the outbox deferral with revisit triggers; ADR-014 adopts it for
+  audit in 2026-12.
 - **Stage E — done in part** (`d4bdb3d`): budget sums collapsed to one
   GROUP BY for reserve + listing (BudgetIT 10 + ApprovalIT 17 green,
   incl. the concurrent-hold race). Deferred with rationale: invoice/order/

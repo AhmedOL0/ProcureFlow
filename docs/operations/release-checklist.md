@@ -7,9 +7,9 @@ commit, not that it usually passes.
 
 - [ ] `main` is green on GitHub Actions: backend, frontend, contract,
   infrastructure, security.
-- [ ] `cd backend && ./mvnw -B verify` green locally (236 IT + 87
-  unit/ArchUnit at v0.1.0).
-- [ ] `cd frontend && npm run build && npm test` green (80 Vitest).
+- [ ] `cd backend && ./mvnw -B verify` green locally (245 IT + 90
+  unit/ArchUnit).
+- [ ] `cd frontend && npm run build && npm test` green (85 Vitest).
 - [ ] `cd frontend && npm run test:e2e` green (116 Playwright runs).
 - [ ] `docker compose config --quiet` and the prod overlay config green.
 - [ ] `terraform fmt -check -recursive && terraform validate` green.
