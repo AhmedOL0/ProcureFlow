@@ -50,6 +50,11 @@ accepted as external presentation tasks, not delivery blockers.
   2 extraction records; the run completed without an error.
 - Updated the demo walkthrough and reset procedure (notifications,
   delegations, outbox, Mongo extraction history).
+- Removed the duplicate page scroll: the rail pins its brand, tenant and
+  account footer and scrolls only the nav list; the content pane is the
+  single page-height scroll surface. Replaced OS scrollbars with emerald
+  tokens (4px inset content thumb, 4px rail thumb, dark-mode twin) and added
+  a short emerald rule to each rail section label.
 
 ### Residual review findings closed (2026-12-07)
 
