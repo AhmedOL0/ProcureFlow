@@ -273,9 +273,11 @@ public class SupplierService {
         try {
             Supplier saved = suppliers.save(supplier);
             suppliers.flush();
-            events.publishEvent(AuditTrailLogged.now(
-                    tenantSlug, actorId, "SUPPLIER_UPDATED", "supplier", saved.getId(), null,
-                    Map.of("name", saved.getName(), "status", saved.getStatus().name())));
+            if (actorId != null) {
+                events.publishEvent(AuditTrailLogged.now(
+                        tenantSlug, actorId, "SUPPLIER_UPDATED", "supplier", saved.getId(), null,
+                        Map.of("name", saved.getName(), "status", saved.getStatus().name())));
+            }
             return saved;
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict("SUPPLIER_EXISTS", "A supplier with this name already exists");
@@ -291,9 +293,11 @@ public class SupplierService {
         try {
             suppliers.delete(supplier);
             suppliers.flush();
-            events.publishEvent(AuditTrailLogged.now(
-                    tenantSlug, actorId, "SUPPLIER_DELETED", "supplier", id,
-                    Map.of("name", supplier.getName()), null));
+            if (actorId != null) {
+                events.publishEvent(AuditTrailLogged.now(
+                        tenantSlug, actorId, "SUPPLIER_DELETED", "supplier", id,
+                        Map.of("name", supplier.getName()), null));
+            }
         } catch (org.springframework.dao.DataIntegrityViolationException e) {
             throw ApiException.conflict(
                     "SUPPLIER_REFERENCED", "Supplier is referenced by purchase documents and cannot be deleted");
