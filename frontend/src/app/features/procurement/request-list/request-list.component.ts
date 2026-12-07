@@ -20,7 +20,7 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
-import { FileText, Plus, Search } from '../../../shared/icons';
+import { Download, FileText, Plus, Search } from '../../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
 import { runDownload } from '../../../shared/utils/download';
 import { formatDate } from '../../../shared/utils/format';
@@ -78,7 +78,7 @@ export class RequestListComponent {
   private readonly org = inject(OrganizationService);
   protected readonly lang = inject(LanguageService);
 
-  protected readonly icons = { plus: Plus, search: Search, file: FileText };
+  protected readonly icons = { plus: Plus, search: Search, file: FileText, download: Download };
   protected readonly formatMinor = formatMinor;
   protected readonly formatDate = formatDate;
   protected readonly canRequest = this.auth.hasAuthority('procurement:request');

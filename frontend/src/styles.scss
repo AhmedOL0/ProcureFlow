@@ -209,6 +209,12 @@ lucide-angular svg {
   background: transparent;
 }
 
+// Material spaces dialog buttons with an 8px margin on every button after
+// the first; the design system uses a 16px rhythm for every action pair.
+.mat-mdc-dialog-actions .mat-mdc-button-base + .mat-mdc-button-base {
+  margin-left: var(--pf-space-lg) !important;
+}
+
 // Material wraps rail content in an internal scroll container that Angular's
 // component scoping cannot reach. Pin the brand, tenant switcher and account
 // footer; only the nav list scrolls, so the content pane owns the single
@@ -564,7 +570,7 @@ table.pf-table th.pf-num {
 // Filter console: search + selects inside the table card, chips below.
 .pf-filters {
   display: flex;
-  gap: var(--pf-space-md);
+  gap: var(--pf-space-lg);
   padding: var(--pf-space-lg);
   border-bottom: 1px solid var(--pf-border);
   flex-wrap: wrap;
@@ -653,7 +659,7 @@ table.pf-table th.pf-num {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--pf-space-md);
+  gap: var(--pf-space-lg);
   margin-bottom: var(--pf-space-md);
   flex-wrap: wrap;
 }
