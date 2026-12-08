@@ -6,7 +6,7 @@ This file is the source for the portfolio case study. Each claim must be backed 
 
 | Claim | Evidence |
 | --- | --- |
-| Solo project, 61 days, 339 non-Dependabot commits (350 total, 11 Dependabot) as of 2026-12-08. | `git log --format='%an' \| sort \| uniq -c`; `git rev-list --count HEAD`; first commit 2026-10-08. |
+| Solo project, active since 2026-10-08; 340+ non-Dependabot commits (350+ total, 11 Dependabot). | `git log --format='%an' \| sort \| uniq -c`; `git rev-list --count HEAD`; first commit 2026-10-08. |
 | 12 backend modules, 20 controllers, 118 HTTP mappings, 35 JPA entities, 23 Flyway migrations. | `backend/src/main/java/com/procureflow/` module directories; `@RestController` / `@*Mapping` counts; 35 classes with a standalone `@Entity`; `backend/src/main/resources/db/migration/`. |
 | 247 integration tests + 90 unit/ArchUnit tests. | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47947775408); `backend/src/test/java/com/procureflow/`. |
 | 85 Vitest tests + 116 Playwright tests. | [Frontend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/47947775333); `frontend/src/**/*.spec.ts`; `frontend/e2e/`. |
@@ -60,7 +60,7 @@ If AI was used as an assistant, the honest wording is: “I used AI as a coding 
 
 ## The five claims to keep
 
-1. Solo, 61 days, 339 non-Dependabot commits.
+1. Solo project, active since 2026-10-08, 340+ non-Dependabot commits.
 2. 12 modules, 118 endpoints, 35 JPA entities, 23 migrations.
 3. 247 integration + 90 unit/ArchUnit tests, 90.7% line / 70.8% branch, 85 Vitest, 116 Playwright.
 4. Tenant isolation 404, money locks, idempotency, race tests, transactional audit outbox.
