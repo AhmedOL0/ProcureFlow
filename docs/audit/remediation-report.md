@@ -24,7 +24,7 @@ security gap, P2 is a quality or operational gap.
 | Accessibility and performance | 22-page axe sweep, mobile overflow, route focus, keyboard chart drills, Intl cache, OnPush, deferred ECharts | epic 17 / SCRUM-97 and 98 | #52 | merged |
 | Final UX | admin guard, list totals, supplier batch summaries, approval decision batch, Copilot state, returnUrl, runtime config, pickers beyond 100 | epic 17 / SCRUM-119 to 124, 132, 133 | #53 | merged |
 | Correctness P2 | order/cancel lock, delegation scope, payment/receipt idempotency, key scope, audit mutations, uniqueness 409, draft privacy, throttle index, refresh transport | epic 20 / SCRUM-110 to 118 | #54 | merged |
-| Operations and documentation | CI Docker/CI hardening, Alertmanager, retention, backups/PITR, Dependabot/SBOM, release runbook, docs and portfolio | epics 18 and 19 | #55 | this phase |
+| Operations and documentation | CI Docker/CI hardening, Alertmanager, retention, backups/PITR, Dependabot/SBOM, release runbook, docs and portfolio | epics 18 and 19 | #55 | merged |
 
 ## Findings and fixes
 
@@ -106,6 +106,21 @@ security gap, P2 is a quality or operational gap.
   Docker image builds, Checkstyle/Spotless, Prettier on changed files,
   Trivy filesystem + configuration, SPDX SBOM.
 - Jira: epics 15, 16, 17 and 20 closed with per-ticket evidence.
+
+## Current state (2026-12-08)
+
+The numbers above are the release-time record. Main has since added the
+transactional audit outbox (ADR-014), the SMTP notification transport,
+analytics projections, the demo seed contract test and the UI hardening.
+Current gates:
+
+- Backend: 247 integration tests + 90 unit/ArchUnit, 90.7% line / 70.8%
+  branch, JaCoCo floors met.
+- Frontend: 85 Vitest, 116 Playwright runs, production build clean.
+- Demo: `DemoSeederIT` pins every seeded surface so the walkthrough cannot
+  drift silently.
+- Docs: README, changelog, portfolio brief, case-study facts and archive
+  record use the same release-candidate language and test counts.
 
 ## Residual risks, stated
 

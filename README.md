@@ -16,8 +16,8 @@ boundaries.
 > the backend carries 247 integration tests plus 90 unit/ArchUnit tests,
 > and the frontend carries 85 Vitest tests plus 116 Playwright runs
 > (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
-> CI. Screenshots below capture the delivered UI; e2e runs use
-> deterministic API doubles. See
+> CI. Screenshots below were captured from the seeded demo workspace in
+> December 2026; e2e runs use deterministic API doubles. See
 > `docs/demo.md` to click through it yourself,
 > `docs/audit/remediation-report.md` for the audit-to-fix record, and
 > `docs/operations/demo-archive.md` for the tag, archive and checksum.
@@ -42,7 +42,7 @@ for the permission matrix):
 - **Auditors** (`AUDITOR`): read-only trail and views.
 - **Tenant admins** (`TENANT_ADMIN`): users, departments, roles, lanes.
 
-## Screens (live captures)
+## Screens (seeded demo workspace)
 
 | | |
 |---|---|
@@ -70,7 +70,8 @@ analytics, ai.
 - `docs/architecture/modular-monolith.md`: module rules and dependency policy
 - `docs/architecture/multi-tenancy.md`: tenant isolation strategy
 - `docs/architecture/security.md`: authN/authZ design (incl. role matrix)
-- `docs/decisions/`: ADRs (001 modular monolith through 013 refresh transport)
+- `docs/decisions/`: ADRs (001 modular monolith through 014 transactional audit outbox)
+- `docs/README.md`: the full documentation map (architecture, API, security, testing, operations, audit)
 
 Key trade-offs, not slogans: a modular monolith (one deployable, strict
 module boundaries) over microservices. The team is small and distributed
@@ -261,7 +262,7 @@ portfolio and CV entry.
   capped at the write boundary (see the contract truths above). No
   `/api/v2`. Login, register, refresh, reset and AI usage are
   rate-limited/capped (see above).
-- Frontend bundle ~426 kB initial raw / ~114 kB transfer across lazy
+- Frontend bundle ~432 kB initial raw / ~115 kB transfer across lazy
   chunks (largest feature chunk 530 kB: ECharts, deferred on the
   dashboard). The k6 script exists; no throughput number is published
   until a real manual run.

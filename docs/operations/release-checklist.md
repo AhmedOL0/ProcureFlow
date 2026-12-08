@@ -30,6 +30,8 @@ commit, not that it usually passes.
 ## Release
 
 - [ ] `VERSION` bumped, `CHANGELOG.md` updated, tag `v<version>` created.
+- [ ] README status, `CHANGELOG.md` and the tag agree (release candidate
+  versus released).
 - [ ] Images built, tagged and their ids recorded.
 - [ ] Deploy verified through the edge: SPA, `/api/v1`, `/actuator` 404.
 - [ ] Rollback command and previous image ids are in the release note.
