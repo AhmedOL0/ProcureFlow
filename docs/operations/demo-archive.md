@@ -9,10 +9,18 @@ to git.
 - `docs/screens/` captures (EN, plus FR login/dashboard where present).
 - `docs/audit/remediation-report.md`.
 - `docs/operations/release-runbook.md` and `release-checklist.md`.
-- This file and `docs/demo.md` (5-minute script).
+- This file, `docs/demo.md` and `CHANGELOG.md`.
 - The demo video file, added at packaging time and never committed.
 
 ## Build the archive
+
+Canonical command:
+
+```powershell
+powershell -File scripts/package-release.ps1
+```
+
+The script wraps the same steps:
 
 ```powershell
 $tag = 'v0.1.0'
@@ -24,6 +32,7 @@ Copy-Item docs/audit/remediation-report.md "$out/"
 Copy-Item docs/operations/release-runbook.md "$out/"
 Copy-Item docs/operations/release-checklist.md "$out/"
 Copy-Item docs/demo.md "$out/"
+Copy-Item CHANGELOG.md "$out/"
 # Add the recorded demo (not in git), then checksum:
 Get-FileHash "$out/source.zip" -Algorithm SHA256 | Out-File "$out/source.zip.sha256"
 Compress-Archive -Path "$out/*" -DestinationPath "dist/procureflow-$tag.zip"
@@ -47,3 +56,8 @@ Compress-Archive -Path "$out/*" -DestinationPath "dist/procureflow-$tag.zip"
   confirmed `backend/pom.xml`, `frontend/package.json`, FR screenshots and
   the remediation report, and `docker compose config --quiet` exited 0
   from the restored source.
+
+This archive is the tagged release candidate from 2026-11-29. It predates
+the December audit-outbox, notification, demo-seed and UI hardening on
+main. Rebuild the archive only after a new tag and a signed release
+checklist; do not represent the v0.1.0 archive as containing post-tag work.

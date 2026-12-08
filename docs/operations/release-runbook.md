@@ -19,8 +19,8 @@ rehearsed against it.
 1. `main` is green: backend `./mvnw verify`, frontend build + Vitest +
    Playwright, infrastructure CI (compose, Terraform, image builds,
    format).
-2. Bump `VERSION`, update `CHANGELOG.md` (create it for the first tag),
-   and commit `chore(release): v<version>`.
+2. Bump `VERSION`, move the `CHANGELOG.md` Unreleased entries into the
+   release section, and commit `chore(release): v<version>`.
 3. `git tag -a v<version> -m "ProcureFlow <version>"` and push the tag.
 4. Build the images:
    ```powershell

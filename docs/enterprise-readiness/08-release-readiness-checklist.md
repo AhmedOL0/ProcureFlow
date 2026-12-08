@@ -1,5 +1,10 @@
 # Release readiness checklist
 
+> **Baseline notice:** this checklist records the October 2026 Stage A
+> audit, before remediation. Some unchecked items were completed later;
+> use [`../operations/release-checklist.md`](../operations/release-checklist.md)
+> for the current release gate.
+
 Three gates: **Demo** (recruiters/portfolio today) → **Test env** (shared, friendly users) → **First paying tenant**. Check each box with evidence, not vibes.
 
 ## Demo gate (today: PASS with notes)

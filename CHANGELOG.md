@@ -17,9 +17,15 @@ portfolio release candidate, not a hosted service.
   history.
 - `DemoSeederIT` boots the dev profile and asserts the seeded counts, so a
   broken demo seed fails CI.
+- Documentation map at `docs/README.md`, plus
+  `frontend/scripts/capture-docs.mjs` for reproducible README screenshots.
 
 ### Changed
 
+- README, portfolio brief and case-study facts carry the current
+  247/90/85/116 test counts, 90.7% line / 70.8% branch coverage and
+  refreshed December 2026 screenshots. The historical enterprise-readiness
+  audit is marked as a baseline, not current state.
 - Dashboard page rhythm is responsive at 1280/1440: `.pf-page` is
   `border-box`, the KPI grid uses 2 columns below 1600, and the trend card
   is deferred until it enters the viewport.

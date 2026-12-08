@@ -4,7 +4,7 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**Release v0.1.0 complete (PR #55, tag `v0.1.0`).** Epics 18 and 19
+**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The tag is annotated as a release candidate and the release checklist is unsigned. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
 close the release package: CI builds both images
 and validates compose, Terraform, Checkstyle/Spotless and Prettier;
 Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
@@ -22,6 +22,23 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Documentation consistency and current screenshots (2026-12-08)
+
+- Added `docs/README.md` as the documentation map and marked
+  `docs/enterprise-readiness/` as the historical Stage A baseline, with a
+  pointer to the remediation report.
+- Corrected stale evidence: `docs/portfolio/portfolio-brief.md` and
+  `docs/audit/case-study-facts.md` now carry 247 IT + 90 unit/ArchUnit,
+  85 Vitest + 116 Playwright and 90.7% line / 70.8% branch. Fixed the
+  entity count to 35 JPA entities and the ADR range to 001-014.
+- Refreshed README/demo screenshots from the seeded demo workspace with
+  `frontend/scripts/capture-docs.mjs`, which asserts each page heading
+  before writing the file.
+- Recorded the v0.1.0 archive as the 2026-11-29 tagged snapshot, not a
+  container for post-tag work, and added the changelog to its contents.
+- Fixed the demo doc contradiction: `DemoSeeder` is dev-only in
+  production, while `DemoSeederIT` runs it under test + dev to pin counts.
 
 ### Demo seed contract and changelog (2026-12-08)
 

@@ -1,0 +1,69 @@
+# ProcureFlow documentation map
+
+Start with the repository [README](../README.md) for the product summary,
+status and local setup. This page indexes the deeper documentation and
+says which documents are current and which are historical records.
+
+## Product and delivery
+
+| Document | What it covers |
+|---|---|
+| [`demo.md`](demo.md) | Five-minute walkthrough over the seeded demo workspace, plus the reset and rotation procedure. |
+| [`../CHANGELOG.md`](../CHANGELOG.md) | Unreleased hardening and the `v0.1.0` release-candidate scope. |
+| [`project-management/`](project-management/) | Epics, initial backlog and the phased sprint plan. |
+| [`portfolio/portfolio-brief.md`](portfolio/portfolio-brief.md) | Verified pitch, talking points and CV lines. |
+| [`audit/case-study-facts.md`](audit/case-study-facts.md) | Every public claim paired with its repository or CI evidence. |
+
+## Architecture and design
+
+| Document | What it covers |
+|---|---|
+| [`architecture/overview.md`](architecture/overview.md) | System context, principles and module map. |
+| [`architecture/modular-monolith.md`](architecture/modular-monolith.md) | Module boundaries and the ArchUnit rules. |
+| [`architecture/multi-tenancy.md`](architecture/multi-tenancy.md) | Tenant isolation strategy and the 404 rule. |
+| [`architecture/security.md`](architecture/security.md) | Authentication, authorisation and the role matrix. |
+| [`architecture/polyglot-mongodb.md`](architecture/polyglot-mongodb.md) | Why MongoDB exists and what it stores. |
+| [`decisions/`](decisions/) | ADR-001 through ADR-014, including the transactional audit outbox. |
+| [`diagrams/architecture.mmd`](diagrams/architecture.mmd) | Mermaid source for the deployment and module diagram. |
+
+## Contracts and security
+
+| Document | What it covers |
+|---|---|
+| [`api/README.md`](api/README.md) | The HTTP contract, error envelope and pagination rules. |
+| [`security/secrets.md`](security/secrets.md) | Secret inventory, rotation and the no-secret-in-git rule. |
+| [`../infrastructure/monitoring/README.md`](../infrastructure/monitoring/README.md) | Prometheus, Grafana, Loki and alert runbooks. |
+| [`../infrastructure/prod/README.md`](../infrastructure/prod/README.md) | Production-shape topology, backups and PITR drills. |
+
+## Quality
+
+| Document | What it covers |
+|---|---|
+| [`testing/strategy.md`](testing/strategy.md) | Test pyramid, gates and the current suite sizes. |
+| [`audit/remediation-report.md`](audit/remediation-report.md) | Every audit finding, its fix and the regression gate. |
+| [`enterprise-readiness/`](enterprise-readiness/) | Stage A baseline from October 2026. Historical: read the remediation report for current state. |
+
+## Operations and release
+
+| Document | What it covers |
+|---|---|
+| [`operations/release-runbook.md`](operations/release-runbook.md) | Versioning, deploy and rollback. |
+| [`operations/release-checklist.md`](operations/release-checklist.md) | The unsigned release gate. |
+| [`operations/dependency-upgrades.md`](operations/dependency-upgrades.md) | Pinned versions and the planned-migration policy. |
+| [`operations/demo-archive.md`](operations/demo-archive.md) | Tag, archive contents and the SHA-256 record. |
+| [`operations/demo-rehearsal.md`](operations/demo-rehearsal.md) | The manual demo rehearsal checklist. |
+
+## Visual assets
+
+`docs/screens/` holds the captures used by the README and the demo script.
+The EN captures are produced by `frontend/scripts/capture-docs.mjs`
+against the seeded demo workspace; the French captures are produced by
+`frontend/scripts/capture-fr.mjs` against deterministic API doubles.
+Screenshots are documentation, not a substitute for running the stack.
+
+## Status language
+
+The project is a **release candidate**, not a production release. The
+`v0.1.0` tag is annotated as a release candidate, the release checklist
+is unsigned, and main carries post-tag hardening recorded in the
+changelog. Documentation must keep that distinction.

@@ -1,5 +1,10 @@
 # Enterprise readiness — executive summary
 
+> **Baseline notice:** this is the Stage A audit from 2026-10-10, before
+> remediation. The gaps below are historical; see
+> [`../audit/remediation-report.md`](../audit/remediation-report.md) for
+> the fixes and the repository README for current state.
+
 Audit date: 2026-10-10. Branch `feature/frontend-operations` (includes origin/main: PR #12 account, PR #13 hardening). Read-only audit; no application code changed. Evidence verified by inspection this session; tests re-run (see Verification below).
 
 ## Verdict

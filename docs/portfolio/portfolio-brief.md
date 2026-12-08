@@ -1,7 +1,8 @@
 # Portfolio and CV brief
 
-Verified against tag `v0.1.0` on 2026-11-29. Update the numbers with the
-release note, never from memory.
+Verified against `main` on 2026-12-08. The `v0.1.0` tag remains the
+release candidate; main carries the post-tag hardening. Update the
+numbers with the release note and CI evidence, never from memory.
 
 ## One-line pitch
 
@@ -14,11 +15,14 @@ derived AI history, and a Groq copilot behind a validated provider port.
 - Full flow: request -> approval -> budget reservation -> order -> goods
   receipt -> invoice -> payment, with a 15-minute JWT and rotating
   refresh tokens.
-- 236 integration tests on real PostgreSQL 16 via Testcontainers, 87
-  unit/ArchUnit tests, 80 Vitest tests, 116 Playwright runs (functional,
+- 247 integration tests on real PostgreSQL 16 via Testcontainers, 90
+  unit/ArchUnit tests, 85 Vitest tests, 116 Playwright runs (functional,
   axe on Chromium, mobile 390x844).
 - Tenant isolation, four-eyes approval, idempotent money mutations,
-  append-only audit trail, per-tenant AI quota.
+  append-only audit trail through a transactional outbox, per-tenant AI
+  quota.
+- Demo seed coverage for every screen, pinned by `DemoSeederIT` so the
+  walkthrough cannot rot silently.
 - Operational shape: production compose overlay, TLS edge, WAL/PITR
   drill, authenticated encrypted dumps, Alertmanager rules and runbooks,
   digest-pinned images, Dependabot, SBOM, Trivy.
@@ -45,7 +49,7 @@ derived AI history, and a Groq copilot behind a validated provider port.
 ## CV lines
 
 - Designed and shipped a multi-tenant B2B procurement platform on Java
-  21 / Spring Boot 3.5 and Angular 21, with 236 integration tests and
+  21 / Spring Boot 3.5 and Angular 21, with 247 integration tests and
   real-database concurrency coverage.
 - Hardened correctness: request-order race locking, per-step delegation,
   idempotent payments/receipts, tenant-scoped idempotency keys and

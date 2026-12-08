@@ -289,6 +289,7 @@ ProcureFlow/
 | Arch tests | `backend/src/test/java/com/procureflow/ArchitectureRulesTest.java` |
 | IT base | `backend/src/test/java/com/procureflow/AbstractIntegrationTest.java` |
 | API contract | `docs/api/README.md`, live `/v3/api-docs`, `frontend/src/lib/api-types.gen.ts` |
+| Docs map | `docs/README.md` |
 | Frontend shell | `frontend/src/app/app.{ts,html,routes.ts}`, `src/environments/*` |
 | Compose | `docker-compose.yml`, `docker-compose.prod.yml` (required-var guards, digest pins) |
 | CI | `.github/workflows/{backend-ci,frontend-ci,contract-ci,infrastructure-ci,security}.yml` |
