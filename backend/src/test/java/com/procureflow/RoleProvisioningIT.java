@@ -21,8 +21,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Persona roles end to end: APPROVER decides but manages no budgets, FINANCE
@@ -34,7 +34,7 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Autowired
     private RoleProvisioningService provisioning;
@@ -54,8 +54,11 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
         ResponseEntity<String> delegation = post(
                 "/api/v1/approvals/delegations",
                 token,
-                Map.of("delegateId", fixture.adminId().toString(),
-                        "endsAt", Instant.now().plusSeconds(604800).toString()));
+                Map.of(
+                        "delegateId",
+                        fixture.adminId().toString(),
+                        "endsAt",
+                        Instant.now().plusSeconds(604800).toString()));
         assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
 
         ResponseEntity<String> budget = post(
@@ -80,8 +83,11 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
         ResponseEntity<String> delegation = post(
                 "/api/v1/approvals/delegations",
                 token,
-                Map.of("delegateId", fixture.adminId().toString(),
-                        "endsAt", Instant.now().plusSeconds(604800).toString()));
+                Map.of(
+                        "delegateId",
+                        fixture.adminId().toString(),
+                        "endsAt",
+                        Instant.now().plusSeconds(604800).toString()));
         assertEquals(HttpStatus.FORBIDDEN, delegation.getStatusCode());
     }
 
@@ -94,17 +100,16 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
         ResponseEntity<String> trail = get("/api/v1/audit-events", token, String.class);
         assertEquals(HttpStatus.OK, trail.getStatusCode());
 
-        ResponseEntity<String> request = post(
-                "/api/v1/purchase-requests",
-                token,
-                Map.of("title", "rogue purchase", "priority", "LOW"));
+        ResponseEntity<String> request =
+                post("/api/v1/purchase-requests", token, Map.of("title", "rogue purchase", "priority", "LOW"));
         assertEquals(HttpStatus.FORBIDDEN, request.getStatusCode());
     }
 
     @Test
     void provisioningBackfillsMissingRolesWithoutTouchingExisting() {
         Fixture fixture = registerTenant();
-        UUID tenantId = tenantRepository.findBySlug(fixture.slug()).orElseThrow().getId();
+        UUID tenantId =
+                tenantRepository.findBySlug(fixture.slug()).orElseThrow().getId();
 
         roleRepository.findByTenantSlugAndName(fixture.slug(), "AUDITOR").ifPresent(roleRepository::delete);
         roleRepository.findByTenantSlugAndName(fixture.slug(), "AUDITOR").ifPresent(r -> {
@@ -119,8 +124,7 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
         assertNotNull(officer.id());
     }
 
-    private record Fixture(String slug, String adminToken, UUID adminId) {
-    }
+    private record Fixture(String slug, String adminToken, UUID adminId) {}
 
     private Fixture registerTenant() {
         String slug = uniqueSlug("roles");
@@ -128,14 +132,21 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
-        return new Fixture(slug, response.getBody().accessToken(), response.getBody().user().id());
+        return new Fixture(
+                slug,
+                response.getBody().accessToken(),
+                response.getBody().user().id());
     }
 
     private UserResponse createUser(String adminToken, String slug, String who, String role) {
@@ -143,9 +154,12 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
                 "/api/v1/users",
                 adminToken,
                 Map.of(
-                        "email", who + "@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "roleNames", List.of(role)),
+                        "email",
+                        who + "@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "roleNames",
+                        List.of(role)),
                 UserResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -154,8 +168,7 @@ class RoleProvisioningIT extends AbstractIntegrationTest {
 
     private String login(String email) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
-                "/api/v1/auth/login", Map.of("email", email, "password", "correct-horse-123"),
-                AuthResponse.class);
+                "/api/v1/auth/login", Map.of("email", email, "password", "correct-horse-123"), AuthResponse.class);
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
         return response.getBody().accessToken();

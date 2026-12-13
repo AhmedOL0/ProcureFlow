@@ -17,8 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * History is derived: with Mongo unreachable the extract answer still
@@ -29,12 +29,12 @@ class ExtractionDegradedIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @DynamicPropertySource
     static void deadMongo(DynamicPropertyRegistry registry) {
         registry.add(
-                "spring.data.mongodb.uri",
+                "spring.mongodb.uri",
                 () -> "mongodb://localhost:9/history?serverSelectionTimeoutMS=1000&connectTimeoutMS=1000");
     }
 
@@ -56,12 +56,9 @@ class ExtractionDegradedIT extends AbstractIntegrationTest {
                 Map.class);
         assertEquals(HttpStatus.OK, draft.getStatusCode());
         assertEquals("Laptops", draft.getBody().get("title"));
-        assertEquals(
-                1.0,
-                meters.counter("procureflow.ai.history_dropped").count());
+        assertEquals(1.0, meters.counter("procureflow.ai.history_dropped").count());
 
-        ResponseEntity<Map> history =
-                get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
+        ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, history.getStatusCode());
         assertNotNull(history.getBody());
         assertEquals("HISTORY_UNAVAILABLE", history.getBody().get("code"));
@@ -71,16 +68,19 @@ class ExtractionDegradedIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return new Fixture(slug, response.getBody().accessToken());
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

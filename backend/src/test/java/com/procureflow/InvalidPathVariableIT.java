@@ -16,8 +16,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Malformed path variables are client faults, not server faults: a non-UUID
@@ -32,7 +32,7 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void nonUuidUserIdAnswersBadRequest() {
@@ -62,8 +62,7 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
         // the resource handler instead of the auth layer: still a 404 with
         // the envelope, never a 500. (Unknown authenticated paths answer
         // 401/404 through the security chain by design.)
-        ResponseEntity<String> response =
-                rest.getForEntity("/swagger-ui/no-such-asset", String.class);
+        ResponseEntity<String> response = rest.getForEntity("/swagger-ui/no-such-asset", String.class);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -71,16 +70,15 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void responsesCarryRequestCorrelation() {        // Generated when absent so every response (even 404s) is traceable.
-        ResponseEntity<String> anonymous =
-                rest.getForEntity("/swagger-ui/no-such-asset", String.class);
+    void responsesCarryRequestCorrelation() { // Generated when absent so every response (even 404s) is traceable.
+        ResponseEntity<String> anonymous = rest.getForEntity("/swagger-ui/no-such-asset", String.class);
         assertNotNull(anonymous.getHeaders().getFirst("X-Request-Id"));
 
         // Caller-provided ids echo back for end-to-end tracing.
         HttpHeaders echo = new HttpHeaders();
         echo.set("X-Request-Id", "probe-123");
-        ResponseEntity<String> traced = rest.exchange(
-                "/swagger-ui/no-such-asset", HttpMethod.GET, new HttpEntity<>(echo), String.class);
+        ResponseEntity<String> traced =
+                rest.exchange("/swagger-ui/no-such-asset", HttpMethod.GET, new HttpEntity<>(echo), String.class);
         assertEquals("probe-123", traced.getHeaders().getFirst("X-Request-Id"));
         assertTrue(traced.getBody().contains("\"traceId\":\"probe-123\""));
     }
@@ -150,10 +148,14 @@ class InvalidPathVariableIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());

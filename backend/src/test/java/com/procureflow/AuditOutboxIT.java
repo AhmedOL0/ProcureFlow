@@ -22,8 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * The audit outbox guarantees the trail under transaction boundaries:
@@ -35,7 +35,7 @@ class AuditOutboxIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Autowired
     private ApplicationEventPublisher publisher;

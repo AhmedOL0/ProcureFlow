@@ -20,8 +20,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.TestPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Real-database proof for the quota gate: reservations cannot exceed the cap,
@@ -33,7 +33,7 @@ class AiQuotaIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Autowired
     private AiQuotaService quota;
@@ -46,8 +46,7 @@ class AiQuotaIT extends AbstractIntegrationTest {
         quota.reserve(slug, "system", "user", 500);
         quota.reserve(slug, "system", "user", 500);
 
-        ApiException blocked = assertThrows(
-                ApiException.class, () -> quota.reserve(slug, "system", "user", 500));
+        ApiException blocked = assertThrows(ApiException.class, () -> quota.reserve(slug, "system", "user", 500));
         assertEquals(429, blocked.getStatus().value());
         assertEquals("AI_QUOTA_EXCEEDED", blocked.getCode());
 
@@ -67,8 +66,7 @@ class AiQuotaIT extends AbstractIntegrationTest {
             Future<Boolean> left = pool.submit(() -> attempt(slug, start));
             Future<Boolean> right = pool.submit(() -> attempt(slug, start));
             start.countDown();
-            int granted = (left.get(10, TimeUnit.SECONDS) ? 1 : 0)
-                    + (right.get(10, TimeUnit.SECONDS) ? 1 : 0);
+            int granted = (left.get(10, TimeUnit.SECONDS) ? 1 : 0) + (right.get(10, TimeUnit.SECONDS) ? 1 : 0);
             assertEquals(1, granted, "the conditional update must grant exactly one last slot");
         } finally {
             pool.shutdownNow();
@@ -91,10 +89,14 @@ class AiQuotaIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());

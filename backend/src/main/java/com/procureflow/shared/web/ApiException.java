@@ -65,7 +65,7 @@ public class ApiException extends RuntimeException {
 
     /** The request was well-formed but carries unacceptable content (e.g. malware). */
     public static ApiException unprocessable(String code, String message) {
-        return new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, code, message);
+        return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, code, message);
     }
 
     public static ApiException gone(String code, String message) {

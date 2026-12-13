@@ -2,7 +2,7 @@
 
 ## Pyramid
 
-- **Unit** (JUnit 5 + Mockito, Vitest on frontend): pure business rules,
+- **Unit** (JUnit 6 + Mockito, Vitest on frontend): pure business rules,
   validators, pricing math, mappers. Fast, no Spring, no browser.
 - **Integration** (Testcontainers + PostgreSQL): repositories against the
   real migration chain; every tenant-scoped query gets a cross-tenant
@@ -35,7 +35,7 @@
 ## Current state
 
 `application-test.yml` lives in `src/test/resources` so test-only secrets
-never enter the production jar. Testcontainers boots the real PostgreSQL
+never enter the production jar. Testcontainers 2 boots the real PostgreSQL
 16 migration chain (V1-V23) for every IT class; MongoDB is optional and
 its absence is exercised by the default boot. `DemoSeederIT` activates the
 test and dev profiles, runs the real demo seed against the container, and

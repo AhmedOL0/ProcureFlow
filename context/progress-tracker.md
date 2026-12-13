@@ -4,7 +4,7 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The tag is annotated as a release candidate and the release checklist is unsigned. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
+**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The backend now runs on Java 25 LTS and Spring Boot 4.1.3. The tag is annotated as a release candidate and the release checklist is unsigned. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
 close the release package: CI builds both images
 and validates compose, Terraform, Checkstyle/Spotless and Prettier;
 Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
@@ -22,6 +22,26 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Java 25 LTS and Spring Boot 4.1 migration (2026-12-13)
+
+- Backend moved to Java 25 LTS and Spring Boot 4.1.3 (Spring Framework 7,
+  Security 7, Hibernate 7, Jackson 3, Flyway 12, Testcontainers 2,
+  JUnit 6, springdoc 3.3.0).
+- Code changes: Jackson 3 imports and exception types, Testcontainers 2
+  artifacts and per-module packages, `spring-boot-starter-flyway`,
+  `spring-boot-resttestclient` plus `@AutoConfigureTestRestTemplate`,
+  Boot 4 Mongo properties (`spring.mongodb.uri`) and in-memory multipart
+  handling so the host antivirus cannot quarantine the EICAR probe before
+  the scanner sees it. Jackson 3 keeps Jackson 2 defaults during the
+  transition.
+- Build changes: Java 25 in the Maven compiler, CI and Dockerfile;
+  Temurin 25 builder and runtime images; Spotless 3.12.0 with
+  palantir-java-format 2.103.0.
+- Gates: backend 247 IT + 90 unit/ArchUnit, 90.7% line / 70.7% branch,
+  JaCoCo floors met, Checkstyle and Spotless clean; frontend 85 Vitest +
+  116 Playwright, build clean; contract regeneration produced no diff;
+  backend image builds.
 
 ### Dependency batch (2026-12-13)
 
@@ -844,11 +864,12 @@ next pass recorded above.
   insert → reload-as-replay).
 
 - Angular 21 (not 22): CLI 22 requires Node ≥24.15, machine has 24.14.
-- Spring Boot 3.5.16 (mature line) + Flyway 11.7.2 (needs separate
-  `flyway-database-postgresql` artifact).
-- Minimal hand-rolled `mvnw` scripts invoking `MavenWrapperMain` work and
-  are committed (wrapper jar has no Main-Class manifest).
-- Testcontainers: each IT class owns its static container (inherited
+- Spring Boot 4.1.3 on Java 25 LTS; Flyway 12.4.0 with
+  `spring-boot-starter-flyway` and the separate
+  `flyway-database-postgresql` artifact.
+- Standard Apache Maven Wrapper 3.3.4 (distribution 3.10.3); it needs
+  `JAVA_HOME` on Windows.
+- Testcontainers 2: each IT class owns its static container (inherited
   shared containers die between classes).
 - `@ServiceConnection` over `jdbc:tc` URLs; failsafe runs `*IT`.
 - Cross-module entity association by id (`getReference`), ports exchange

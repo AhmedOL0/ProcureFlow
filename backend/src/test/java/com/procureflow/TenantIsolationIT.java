@@ -3,6 +3,7 @@ package com.procureflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -19,10 +20,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Proves tenant isolation at the HTTP layer: reads are scoped, cross-tenant
@@ -33,7 +32,7 @@ class TenantIsolationIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -55,8 +54,7 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         assertNotNull(foreignList.getBody());
         assertTrue(!foreignList.getBody().contains("Engineering"));
 
-        ResponseEntity<String> foreignGet =
-                get("/api/v1/departments/" + engId, tenantB.token(), String.class);
+        ResponseEntity<String> foreignGet = get("/api/v1/departments/" + engId, tenantB.token(), String.class);
         assertEquals(HttpStatus.NOT_FOUND, foreignGet.getStatusCode());
     }
 
@@ -71,17 +69,15 @@ class TenantIsolationIT extends AbstractIntegrationTest {
                 "/api/v1/memberships",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of(
-                                "userId", member.user().id(),
-                                "departmentId", department),
-                        bearer(tenant.token())),
+                        Map.of("userId", member.user().id(), "departmentId", department), bearer(tenant.token())),
                 Map.class);
         assertEquals(HttpStatus.CREATED, assigned.getStatusCode());
 
         ResponseEntity<Map> list = get("/api/v1/departments", tenant.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
-        List<Map<String, Object>> rows = (List<Map<String, Object>>) list.getBody().get("content");
+        List<Map<String, Object>> rows =
+                (List<Map<String, Object>>) list.getBody().get("content");
         assertNotNull(rows);
         Map<String, Object> row = rows.stream()
                 .filter(item -> department.toString().equals(item.get("id")))
@@ -100,8 +96,7 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         assertNotNull(list.getBody());
         assertTrue(!list.getBody().contains(tenantA.email()));
 
-        ResponseEntity<String> foreignUser =
-                get("/api/v1/users/" + tenantA.userId(), tenantB.token(), String.class);
+        ResponseEntity<String> foreignUser = get("/api/v1/users/" + tenantA.userId(), tenantB.token(), String.class);
         assertEquals(HttpStatus.NOT_FOUND, foreignUser.getStatusCode());
     }
 
@@ -114,8 +109,7 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         ResponseEntity<String> membership = rest.exchange(
                 "/api/v1/memberships",
                 HttpMethod.POST,
-                new HttpEntity<>(
-                        Map.of("userId", tenantB.userId(), "departmentId", engId), bearer(tenantB.token())),
+                new HttpEntity<>(Map.of("userId", tenantB.userId(), "departmentId", engId), bearer(tenantB.token())),
                 String.class);
         assertEquals(HttpStatus.NOT_FOUND, membership.getStatusCode());
     }
@@ -141,24 +135,33 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
-        return new Fixture(slug, email, response.getBody().user().id(), response.getBody().accessToken());
+        return new Fixture(
+                slug, email, response.getBody().user().id(), response.getBody().accessToken());
     }
 
     private AuthResponse joinAsMember(Fixture admin, String email) {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -196,6 +199,5 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         return UUID.fromString(response.getBody().get("id").toString());
     }
 
-    private record Fixture(String slug, String email, UUID userId, String token) {
-    }
+    private record Fixture(String slug, String email, UUID userId, String token) {}
 }

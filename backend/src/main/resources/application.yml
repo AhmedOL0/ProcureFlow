@@ -8,12 +8,21 @@ server:
 spring:
   application:
     name: procureflow
+  # Jackson 3 is the default in Boot 4; keep the Jackson 2 defaults during
+  # the migration so existing DTO and audit payload behavior stays stable.
+  # Remove this flag after the Jackson 3 defaults are reviewed end to end.
+  jackson:
+    use-jackson2-defaults: true
   servlet:
     multipart:
       # Supplier import caps (see Upload in shared/document): 5 MB per
       # file, 500 data rows, content-sniffed, never trusted by extension.
       max-file-size: 5MB
       max-request-size: 6MB
+      # Keep allowed uploads in memory: the malware scan runs after the
+      # bytes are read, and an on-disk temp copy can be quarantined by the
+      # host antivirus before the application scanner sees it.
+      file-size-threshold: 5MB
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/procureflow}
     username: ${SPRING_DATASOURCE_USERNAME:procureflow}
@@ -43,13 +52,13 @@ spring:
     enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
-  data:
-    mongodb:
-      # AI extraction history (derived docs; PG stays authoritative).
-      # No auth locally; compose overrides the host to the mongo service.
-      # Tight server-selection bound: history writes are best-effort, so a
-      # dead Mongo delays answers by ~2 s instead of the 30 s default.
-      uri: ${MONGODB_URI:mongodb://localhost:27017/procureflow?serverSelectionTimeoutMS=2000&connectTimeoutMS=2000}
+  mongodb:
+    # AI extraction history (derived docs; PG stays authoritative).
+    # Boot 4 moved these properties from spring.data.mongodb.* to
+    # spring.mongodb.*. No auth locally; compose overrides the host.
+    # Tight server-selection bound: history writes are best-effort, so a
+    # dead Mongo delays answers by ~2 s instead of the 30 s default.
+    uri: ${MONGODB_URI:mongodb://localhost:27017/procureflow?serverSelectionTimeoutMS=2000&connectTimeoutMS=2000}
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:587}

@@ -34,8 +34,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Bulk supplier onboarding: csv/xlsx import is all-or-nothing with per-row
@@ -46,7 +46,7 @@ class SupplierImportIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -166,11 +166,9 @@ class SupplierImportIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("import"));
         byte[] csv = "name\nAcme\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(
-                HttpStatus.BAD_REQUEST,
-                importFile(admin.token(), "s.txt", csv).getStatusCode());
+                HttpStatus.BAD_REQUEST, importFile(admin.token(), "s.txt", csv).getStatusCode());
         assertEquals(
-                HttpStatus.BAD_REQUEST,
-                importFile(admin.token(), "s.xlsx", csv).getStatusCode());
+                HttpStatus.BAD_REQUEST, importFile(admin.token(), "s.xlsx", csv).getStatusCode());
     }
 
     @Test
@@ -204,16 +202,19 @@ class SupplierImportIT extends AbstractIntegrationTest {
         assertEquals("5001", details.get("matching"));
 
         // A narrowed filter still exports fine on the same workspace.
-        ResponseEntity<byte[]> empty =
-                rest.exchange("/api/v1/suppliers/export.xlsx?q=no-such-supplier", HttpMethod.GET,
-                        new HttpEntity<>(bearer(admin.token())), byte[].class);
+        ResponseEntity<byte[]> empty = rest.exchange(
+                "/api/v1/suppliers/export.xlsx?q=no-such-supplier",
+                HttpMethod.GET,
+                new HttpEntity<>(bearer(admin.token())),
+                byte[].class);
         assertEquals(HttpStatus.OK, empty.getStatusCode());
         assertNotNull(empty.getBody());
         assertTrue(empty.getBody().length > 0);
     }
 
     @Test
-    void memberCannotImportButAdminImportIsAudited() {        Fixture admin = provision(uniqueSlug("import"));
+    void memberCannotImportButAdminImportIsAudited() {
+        Fixture admin = provision(uniqueSlug("import"));
         AuthResponse member = joinAsMember(admin, "min@" + admin.slug() + ".test");
         byte[] csv = "name\nAcme\n".getBytes(StandardCharsets.UTF_8);
         assertEquals(
@@ -238,8 +239,7 @@ class SupplierImportIT extends AbstractIntegrationTest {
                 return filename;
             }
         });
-        return rest.exchange(
-                "/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+        return rest.exchange("/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
     }
 
     private UUID supplierId(String token, String name) {
@@ -248,19 +248,23 @@ class SupplierImportIT extends AbstractIntegrationTest {
         ResponseEntity<Map> search = get("/api/v1/suppliers?q=Acme", token, Map.class);
         assertEquals(HttpStatus.OK, search.getStatusCode());
         assertNotNull(search.getBody());
-        List<Map<String, Object>> content = (List<Map<String, Object>>) search.getBody().get("content");
+        List<Map<String, Object>> content =
+                (List<Map<String, Object>>) search.getBody().get("content");
         return UUID.fromString(content.get(0).get("id").toString());
     }
 
     private void createSupplier(String token, String name) {
-        ResponseEntity<Map> response =
-                rest.exchange("/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
+        ResponseEntity<Map> response = rest.exchange(
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
     private void createCategory(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/supplier-categories", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
+                "/api/v1/supplier-categories",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("name", name), bearer(token)),
+                Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
     }
 
@@ -268,10 +272,14 @@ class SupplierImportIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -298,6 +306,5 @@ class SupplierImportIT extends AbstractIntegrationTest {
         return login.getBody();
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

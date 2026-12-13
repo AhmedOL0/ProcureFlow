@@ -24,8 +24,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Generated documents: order/invoice PDFs carry the real parties, lines and
@@ -36,7 +36,7 @@ class DocumentExportIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -50,9 +50,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
         ResponseEntity<byte[]> document = getBytes("/api/v1/purchase-orders/" + order + "/document.pdf", admin.token());
         assertEquals(HttpStatus.OK, document.getStatusCode());
         assertTrue(document.getHeaders().getContentType().toString().contains("application/pdf"));
-        assertTrue(document.getHeaders()
-                .getFirst(HttpHeaders.CONTENT_DISPOSITION)
-                .contains("purchase-order-"));
+        assertTrue(
+                document.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains("purchase-order-"));
         String text = pdfText(document.getBody());
         assertTrue(text.contains("Purchase order"));
         assertTrue(text.contains("Acme Parts"));
@@ -69,7 +68,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                getBytes("/api/v1/purchase-orders/" + order + "/document.pdf", tenantB.token()).getStatusCode());
+                getBytes("/api/v1/purchase-orders/" + order + "/document.pdf", tenantB.token())
+                        .getStatusCode());
     }
 
     @Test
@@ -79,9 +79,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
 
         ResponseEntity<byte[]> exported = getBytes("/api/v1/purchase-orders/export.xlsx", admin.token());
         assertEquals(HttpStatus.OK, exported.getStatusCode());
-        assertTrue(exported.getHeaders()
-                .getFirst(HttpHeaders.CONTENT_DISPOSITION)
-                .contains("purchase-orders-"));
+        assertTrue(
+                exported.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains("purchase-orders-"));
         try (Workbook book = new XSSFWorkbook(new ByteArrayInputStream(exported.getBody()))) {
             var row = book.getSheet("Orders").getRow(1);
             assertEquals("Acme Parts", row.getCell(1).getStringCellValue());
@@ -95,11 +94,12 @@ class DocumentExportIT extends AbstractIntegrationTest {
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
         UUID order = sentOrder(admin.token(), approved(admin.token()), supplier);
         UUID line = orderLine(admin.token(), order);
-        UUID invoice = createInvoice(
-                admin.token(), order, "INV-1", List.of(Map.of("orderItemId", line, "quantity", 1)));
+        UUID invoice =
+                createInvoice(admin.token(), order, "INV-1", List.of(Map.of("orderItemId", line, "quantity", 1)));
         pay(admin.token(), invoice, 50000);
 
-        String text = pdfText(getBytes("/api/v1/invoices/" + invoice + "/document.pdf", admin.token()).getBody());
+        String text = pdfText(getBytes("/api/v1/invoices/" + invoice + "/document.pdf", admin.token())
+                .getBody());
         assertTrue(text.contains("Invoice INV-1"));
         assertTrue(text.contains("Acme Parts"));
         assertTrue(text.contains("ThinkPad"));
@@ -139,8 +139,7 @@ class DocumentExportIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("docs"));
         createBudget(admin.token());
 
-        ResponseEntity<byte[]> exported =
-                getBytes("/api/v1/audit-events/export.xlsx?q=BUDGET_CREATED", admin.token());
+        ResponseEntity<byte[]> exported = getBytes("/api/v1/audit-events/export.xlsx?q=BUDGET_CREATED", admin.token());
         assertEquals(HttpStatus.OK, exported.getStatusCode());
         try (Workbook book = new XSSFWorkbook(new ByteArrayInputStream(exported.getBody()))) {
             var row = book.getSheet("Audit").getRow(1);
@@ -150,7 +149,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void requestsExportCarriesRequesterAndTotal() throws Exception {        Fixture admin = provision(uniqueSlug("docs"));
+    void requestsExportCarriesRequesterAndTotal() throws Exception {
+        Fixture admin = provision(uniqueSlug("docs"));
         createRequest(admin.token());
 
         ResponseEntity<byte[]> exported = getBytes("/api/v1/purchase-requests/export.xlsx", admin.token());
@@ -184,8 +184,7 @@ class DocumentExportIT extends AbstractIntegrationTest {
                 getBytes("/api/v1/purchase-requests/" + submitted + "/document.pdf", other.accessToken())
                         .getStatusCode());
 
-        ResponseEntity<byte[]> exported =
-                getBytes("/api/v1/purchase-requests/export.xlsx", other.accessToken());
+        ResponseEntity<byte[]> exported = getBytes("/api/v1/purchase-requests/export.xlsx", other.accessToken());
         assertEquals(HttpStatus.OK, exported.getStatusCode());
         try (Workbook book = new XSSFWorkbook(new ByteArrayInputStream(exported.getBody()))) {
             var sheet = book.getSheet("Requests");
@@ -245,7 +244,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
         UUID order = createOrder(admin.token(), approved(admin.token()), supplier);
         assertEquals(
                 HttpStatus.OK,
-                getBytes("/api/v1/purchase-orders/" + order + "/document.pdf", member.accessToken()).getStatusCode());
+                getBytes("/api/v1/purchase-orders/" + order + "/document.pdf", member.accessToken())
+                        .getStatusCode());
     }
 
     private String pdfText(byte[] content) throws Exception {
@@ -264,10 +264,14 @@ class DocumentExportIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -296,7 +300,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
         return login.getBody();
     }
 
-    private UUID createSupplier(String token, String name) {        ResponseEntity<Map> response = rest.exchange(
+    private UUID createSupplier(String token, String name) {
+        ResponseEntity<Map> response = rest.exchange(
                 "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -323,8 +328,10 @@ class DocumentExportIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", title,
-                                "items", List.of(Map.of(
+                                "title",
+                                title,
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -363,7 +370,9 @@ class DocumentExportIT extends AbstractIntegrationTest {
 
     private UUID sentOrder(String token, UUID request, UUID supplier) {
         UUID order = createOrder(token, request, supplier);
-        assertEquals(HttpStatus.OK, post("/api/v1/purchase-orders/" + order + "/send", token).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                post("/api/v1/purchase-orders/" + order + "/send", token).getStatusCode());
         return order;
     }
 
@@ -371,7 +380,8 @@ class DocumentExportIT extends AbstractIntegrationTest {
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, token, Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         return UUID.fromString(lines.get(0).get("id").toString());
     }
 
@@ -391,9 +401,7 @@ class DocumentExportIT extends AbstractIntegrationTest {
                 "/api/v1/invoices/" + invoice + "/payments",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of(
-                                "amountMinor", amountMinor,
-                                "clientReference", "pay-" + UUID.randomUUID()),
+                        Map.of("amountMinor", amountMinor, "clientReference", "pay-" + UUID.randomUUID()),
                         bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -409,6 +417,5 @@ class DocumentExportIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(Map.of(), bearer(token)), String.class);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

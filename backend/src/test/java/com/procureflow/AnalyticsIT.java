@@ -3,6 +3,7 @@ package com.procureflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -24,10 +25,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Read-only KPIs: spend totals with category and monthly breakdowns,
@@ -38,7 +37,7 @@ class AnalyticsIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -87,7 +86,8 @@ class AnalyticsIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                get("/api/v1/analytics/spend?period=last-year", admin.token(), String.class).getStatusCode());
+                get("/api/v1/analytics/spend?period=last-year", admin.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -165,8 +165,7 @@ class AnalyticsIT extends AbstractIntegrationTest {
         assertNotNull(tenant);
         String half = "SELECT id FROM purchase_requests WHERE tenant_id = '" + tenant + "' ORDER BY id LIMIT 3";
         String stamp = "TIMESTAMP '2000-01-15 12:00:00+00'";
-        jdbc.update("UPDATE purchase_request_items SET created_at = " + stamp
-                + " WHERE request_id IN (" + half + ")");
+        jdbc.update("UPDATE purchase_request_items SET created_at = " + stamp + " WHERE request_id IN (" + half + ")");
         jdbc.update("UPDATE purchase_orders SET created_at = " + stamp + " WHERE request_id IN (" + half + ")");
         jdbc.update("UPDATE purchase_order_items SET created_at = " + stamp
                 + " WHERE order_id IN (SELECT id FROM purchase_orders WHERE request_id IN (" + half + "))");
@@ -217,8 +216,10 @@ class AnalyticsIT extends AbstractIntegrationTest {
         // deterministic, locking the millis divisor end to end.
         UUID tenant = jdbc.queryForObject("SELECT id FROM tenants WHERE slug = ?", UUID.class, admin.slug());
         assertNotNull(tenant);
-        jdbc.update("UPDATE purchase_requests SET submitted_at = decided_at - INTERVAL '2 hours'"
-                + " WHERE tenant_id = ? AND decided_at IS NOT NULL", tenant);
+        jdbc.update(
+                "UPDATE purchase_requests SET submitted_at = decided_at - INTERVAL '2 hours'"
+                        + " WHERE tenant_id = ? AND decided_at IS NOT NULL",
+                tenant);
 
         sessions.getStatistics().setStatisticsEnabled(true);
         sessions.getStatistics().clear();
@@ -244,7 +245,9 @@ class AnalyticsIT extends AbstractIntegrationTest {
         Fixture tenantB = provision(uniqueSlug("globex"));
         paidFlow(admin.token());
 
-        assertEquals(HttpStatus.OK, get("/api/v1/analytics/spend", worker.token(), Map.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/analytics/spend", worker.token(), Map.class).getStatusCode());
 
         ResponseEntity<Map> foreign = get("/api/v1/analytics/spend", tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, foreign.getStatusCode());
@@ -290,10 +293,14 @@ class AnalyticsIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -301,15 +308,18 @@ class AnalyticsIT extends AbstractIntegrationTest {
     }
 
     private Fixture join(Fixture admin) {
-        String email =
-                "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
+        String email = "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -338,10 +348,7 @@ class AnalyticsIT extends AbstractIntegrationTest {
 
     private UUID supplier(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/suppliers",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", name), bearer(token)),
-                Map.class);
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
@@ -371,7 +378,8 @@ class AnalyticsIT extends AbstractIntegrationTest {
         assertNotNull(spend.getBody());
         assertEquals(List.of("EUR", "MAD"), spend.getBody().get("currencies"));
 
-        List<Map<String, Object>> byCurrency = (List<Map<String, Object>>) spend.getBody().get("byCurrency");
+        List<Map<String, Object>> byCurrency =
+                (List<Map<String, Object>>) spend.getBody().get("byCurrency");
         assertNotNull(byCurrency);
         assertEquals(2, byCurrency.size());
         Map<String, Object> eur = byCurrency.stream()
@@ -384,8 +392,9 @@ class AnalyticsIT extends AbstractIntegrationTest {
         List<Map<String, Object>> categories =
                 (List<Map<String, Object>>) spend.getBody().get("byCategory");
         assertNotNull(categories);
-        assertTrue(categories.stream().anyMatch(row ->
-                "Hardware".equals(row.get("category")) && "EUR".equals(row.get("currency"))
+        assertTrue(categories.stream()
+                .anyMatch(row -> "Hardware".equals(row.get("category"))
+                        && "EUR".equals(row.get("currency"))
                         && ((Number) row.get("amountMinor")).longValue() == 100000L));
     }
 
@@ -395,8 +404,10 @@ class AnalyticsIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", title,
-                                "items", List.of(Map.of(
+                                "title",
+                                title,
+                                "items",
+                                List.of(Map.of(
                                         "description", title + " line",
                                         "category", category,
                                         "quantity", quantity,
@@ -415,18 +426,28 @@ class AnalyticsIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(
                                         Map.of(
-                                                "description", "ThinkPad",
-                                                "category", "Hardware",
-                                                "quantity", 2,
-                                                "unitPriceMinor", 89900),
+                                                "description",
+                                                "ThinkPad",
+                                                "category",
+                                                "Hardware",
+                                                "quantity",
+                                                2,
+                                                "unitPriceMinor",
+                                                89900),
                                         Map.of(
-                                                "description", "Cable",
-                                                "category", "Accessories",
-                                                "quantity", 1,
-                                                "unitPriceMinor", 1500))),
+                                                "description",
+                                                "Cable",
+                                                "category",
+                                                "Accessories",
+                                                "quantity",
+                                                1,
+                                                "unitPriceMinor",
+                                                1500))),
                         withIdempotency(token)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
@@ -434,7 +455,8 @@ class AnalyticsIT extends AbstractIntegrationTest {
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class)
+                        .getStatusCode());
         return id;
     }
 
@@ -464,13 +486,15 @@ class AnalyticsIT extends AbstractIntegrationTest {
         UUID orderId = UUID.fromString(order.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-orders/" + orderId + "/send", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-orders/" + orderId + "/send", token, Map.of(), Map.class)
+                        .getStatusCode());
 
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + orderId, token, Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         assertNotNull(lines);
         List<Map<String, Object>> invoiceLines = lines.stream()
                 .map(l -> Map.<String, Object>of("orderItemId", l.get("id"), "quantity", l.get("quantity")))
@@ -490,9 +514,7 @@ class AnalyticsIT extends AbstractIntegrationTest {
                                 "/api/v1/invoices/" + invoiceId + "/payments",
                                 HttpMethod.POST,
                                 new HttpEntity<>(
-                                        Map.of(
-                                                "amountMinor", 181300,
-                                                "clientReference", "pay-" + UUID.randomUUID()),
+                                        Map.of("amountMinor", 181300, "clientReference", "pay-" + UUID.randomUUID()),
                                         bearer(token)),
                                 Map.class)
                         .getStatusCode());
@@ -508,6 +530,5 @@ class AnalyticsIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

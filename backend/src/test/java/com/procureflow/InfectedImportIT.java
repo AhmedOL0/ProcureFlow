@@ -26,8 +26,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Malware gate on supplier import end to end: with the scanner enforced, a
@@ -41,7 +41,7 @@ class InfectedImportIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Container
     static final GenericContainer<?> CLAMD = new GenericContainer<>("clamav/clamav:1.4").withExposedPorts(3310);
@@ -74,7 +74,7 @@ class InfectedImportIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("infected"));
         ResponseEntity<Map> rejected =
                 importFile(admin.token(), "suppliers.csv", EICAR.getBytes(StandardCharsets.UTF_8));
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, rejected.getStatusCode());
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, rejected.getStatusCode());
         assertNotNull(rejected.getBody());
         assertEquals("VIRUS_DETECTED", rejected.getBody().get("code"));
 

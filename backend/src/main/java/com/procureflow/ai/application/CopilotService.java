@@ -1,6 +1,5 @@
 package com.procureflow.ai.application;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.ai.infrastructure.AiUsageRecordRepository;
 import com.procureflow.ai.infrastructure.ExtractionRecord;
 import com.procureflow.ai.infrastructure.ExtractionRecordRepository;
@@ -22,6 +21,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Procurement copilot: KPI-grounded Q&A, spend explanations, natural-language
@@ -76,8 +76,12 @@ public class CopilotService {
         String figures = "requested=%d, ordered=%d, invoiced=%d, paid=%d (minor units)"
                 .formatted(spend.requestedMinor(), spend.orderedMinor(), spend.invoicedMinor(), spend.paidMinor());
         AiCompletionResult result = completeMetered(new AiCompletionRequest(
-                tenantSlug, "copilot", Prompts.CHAT_SYSTEM,
-                "Workspace figures: " + figures + ". Question: " + asked, 500, 0.2));
+                tenantSlug,
+                "copilot",
+                Prompts.CHAT_SYSTEM,
+                "Workspace figures: " + figures + ". Question: " + asked,
+                500,
+                0.2));
         String answer = AiValidator.answer(result.text());
         return new ChatAnswer(
                 answer,
@@ -98,25 +102,38 @@ public class CopilotService {
         AnalyticsService.ApprovalKpi approvals = analytics.approvals(tenantSlug);
         String top = spend.byCategory().isEmpty()
                 ? "none"
-                : spend.byCategory().get(0).category() + "=" + spend.byCategory().get(0).amountMinor();
+                : spend.byCategory().get(0).category() + "="
+                        + spend.byCategory().get(0).amountMinor();
         AiCompletionResult result = completeMetered(new AiCompletionRequest(
-                tenantSlug, "explain", Prompts.EXPLAIN_SYSTEM,
+                tenantSlug,
+                "explain",
+                Prompts.EXPLAIN_SYSTEM,
                 "Period %s: requested=%d, ordered=%d, invoiced=%d, paid=%d, top category %s, approvals pending=%d decided=%d."
                         .formatted(
                                 period == null ? "all time" : period,
-                                spend.requestedMinor(), spend.orderedMinor(), spend.invoicedMinor(),
-                                spend.paidMinor(), top, approvals.pending(), approvals.decided()),
-                600, 0.2));
+                                spend.requestedMinor(),
+                                spend.orderedMinor(),
+                                spend.invoicedMinor(),
+                                spend.paidMinor(),
+                                top,
+                                approvals.pending(),
+                                approvals.decided()),
+                600,
+                0.2));
         String answer = AiValidator.answer(result.text());
-        return new ChatAnswer(answer, List.of("GET /analytics/spend" + (period == null ? "" : "?period=" + period),
-                "GET /analytics/approvals"), result.model());
+        return new ChatAnswer(
+                answer,
+                List.of(
+                        "GET /analytics/spend" + (period == null ? "" : "?period=" + period),
+                        "GET /analytics/approvals"),
+                result.model());
     }
 
     public AiValidator.DraftRequest extract(String tenantSlug, String text) {
         String sentence = AiValidator.question(text);
         requireAvailable();
-        AiCompletionResult result = completeMetered(new AiCompletionRequest(
-                tenantSlug, "extract", Prompts.EXTRACT_SYSTEM, sentence, 400, 0.0));
+        AiCompletionResult result = completeMetered(
+                new AiCompletionRequest(tenantSlug, "extract", Prompts.EXTRACT_SYSTEM, sentence, 400, 0.0));
         AiValidator.DraftRequest draft = AiValidator.draft(result.text(), json);
         recordExtraction(tenantSlug, sentence, draft, result.model());
         return draft;
@@ -143,12 +160,10 @@ public class CopilotService {
                         .map(i -> new RequestDrafting.ItemInput(i.description(), i.quantity(), i.unitPriceMinor()))
                         .toList());
         try {
-            extractions
-                    .findByIdAndTenantSlug(extractionId, tenantSlug)
-                    .ifPresent(doc -> {
-                        doc.setCreatedRequestId(created.requestId().toString());
-                        extractions.save(doc);
-                    });
+            extractions.findByIdAndTenantSlug(extractionId, tenantSlug).ifPresent(doc -> {
+                doc.setCreatedRequestId(created.requestId().toString());
+                extractions.save(doc);
+            });
         } catch (Exception e) {
             meters.counter("procureflow.ai.history_dropped").increment();
         }
@@ -160,8 +175,7 @@ public class CopilotService {
      * extraction store is derived, so a down Mongo answers the draft anyway
      * while a counter (alertable) records the gap — never silent loss.
      */
-    private void recordExtraction(
-            String tenantSlug, String sentence, AiValidator.DraftRequest draft, String model) {
+    private void recordExtraction(String tenantSlug, String sentence, AiValidator.DraftRequest draft, String model) {
         try {
             extractions.save(ExtractionRecord.create(
                     tenantSlug,
@@ -171,8 +185,7 @@ public class CopilotService {
                     draft.title(),
                     draft.priority(),
                     draft.items().stream()
-                            .map(i -> new ExtractionRecord.DraftItem(
-                                    i.description(), i.quantity(), i.unitPriceMinor()))
+                            .map(i -> new ExtractionRecord.DraftItem(i.description(), i.quantity(), i.unitPriceMinor()))
                             .toList()));
         } catch (Exception e) {
             meters.counter("procureflow.ai.history_dropped").increment();
@@ -191,7 +204,10 @@ public class CopilotService {
         requireAvailable();
         StringBuilder table = new StringBuilder();
         for (QuoteInput quote : quotes) {
-            table.append(quote.supplier().trim()).append(": ").append(quote.amountMinor()).append("; ");
+            table.append(quote.supplier().trim())
+                    .append(": ")
+                    .append(quote.amountMinor())
+                    .append("; ");
         }
         AiCompletionResult result = completeMetered(new AiCompletionRequest(
                 tenantSlug, "compare", Prompts.COMPARE_SYSTEM, "Quotations (minor units) — " + table, 400, 0.2));
@@ -238,8 +254,8 @@ public class CopilotService {
      * never a quota bypass.
      */
     private AiCompletionResult completeMetered(AiCompletionRequest request) {
-        AiQuotaService.Reservation reservation = quota.reserve(
-                request.tenantId(), request.systemPrompt(), request.userPrompt(), request.maxTokens());
+        AiQuotaService.Reservation reservation =
+                quota.reserve(request.tenantId(), request.systemPrompt(), request.userPrompt(), request.maxTokens());
         AiCompletionResult result;
         try {
             result = provider.complete(request);
@@ -271,8 +287,8 @@ public class CopilotService {
     @Transactional(readOnly = true)
     public Paged<ExtractionView> history(String tenantSlug, int page, int size) {
         try {
-            Page<ExtractionRecord> found = extractions.findByTenantSlugOrderByCreatedAtDesc(
-                    tenantSlug, PageRequest.of(page, size));
+            Page<ExtractionRecord> found =
+                    extractions.findByTenantSlugOrderByCreatedAtDesc(tenantSlug, PageRequest.of(page, size));
             return Paged.of(
                     found.getContent().stream().map(CopilotService::view).toList(),
                     found.getNumber(),
@@ -322,23 +338,25 @@ public class CopilotService {
         }
     }
 
-    public record ChatAnswer(String answer, List<String> citations, String model) {
-    }
+    public record ChatAnswer(String answer, List<String> citations, String model) {}
 
-    public record QuoteInput(String supplier, long amountMinor) {
-    }
+    public record QuoteInput(String supplier, long amountMinor) {}
 
-    public record ItemView(String description, int quantity, long unitPriceMinor) {
-    }
+    public record ItemView(String description, int quantity, long unitPriceMinor) {}
 
-    public record ExtractionView(String id, int schemaVersion, String modelIdentifier, String promptVersion,
-            String input, String title, String priority, List<ItemView> items, String createdRequestId,
-            String createdAt) {
-    }
+    public record ExtractionView(
+            String id,
+            int schemaVersion,
+            String modelIdentifier,
+            String promptVersion,
+            String input,
+            String title,
+            String priority,
+            List<ItemView> items,
+            String createdRequestId,
+            String createdAt) {}
 
-    public record UsageView(long calls, long promptTokens, long completionTokens, List<FeatureUsage> byFeature) {
-    }
+    public record UsageView(long calls, long promptTokens, long completionTokens, List<FeatureUsage> byFeature) {}
 
-    public record FeatureUsage(String feature, long calls, long promptTokens, long completionTokens) {
-    }
+    public record FeatureUsage(String feature, long calls, long promptTokens, long completionTokens) {}
 }

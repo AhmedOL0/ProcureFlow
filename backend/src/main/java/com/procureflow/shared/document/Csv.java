@@ -1,15 +1,15 @@
 package com.procureflow.shared.document;
 
-import com.fasterxml.jackson.databind.MappingIterator;
-import com.fasterxml.jackson.dataformat.csv.CsvMapper;
-import com.fasterxml.jackson.dataformat.csv.CsvSchema;
 import com.procureflow.shared.web.ApiException;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.MappingIterator;
+import tools.jackson.dataformat.csv.CsvMapper;
+import tools.jackson.dataformat.csv.CsvSchema;
 
 /**
  * RFC-4180 CSV reader for imports: header-aware, quoted commas and quoted
@@ -19,8 +19,7 @@ import java.util.Map;
  */
 public final class Csv {
 
-    private Csv() {
-    }
+    private Csv() {}
 
     public static Table parse(byte[] content) {
         CsvMapper mapper = new CsvMapper();
@@ -35,8 +34,7 @@ public final class Csv {
                 }
                 if (records.size() >= Upload.MAX_IMPORT_ROWS) {
                     throw ApiException.badRequest(
-                            "TOO_MANY_ROWS",
-                            "Import is limited to " + Upload.MAX_IMPORT_ROWS + " rows per file");
+                            "TOO_MANY_ROWS", "Import is limited to " + Upload.MAX_IMPORT_ROWS + " rows per file");
                 }
                 records.add(normalize(record));
             }
@@ -47,7 +45,7 @@ public final class Csv {
             return new Table(headers, records);
         } catch (ApiException e) {
             throw e;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw ApiException.badRequest("MALFORMED_FILE", "CSV file could not be parsed");
         }
     }

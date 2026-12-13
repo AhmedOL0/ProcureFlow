@@ -16,7 +16,7 @@
 - Keep API contracts explicit and `docs/` synchronized with the code in
   the same change.
 
-## Backend (Java 21 + Spring Boot)
+## Backend (Java 25 + Spring Boot 4.1)
 
 - Module layout `domain/application/infrastructure/api`; dependency
   policy in `architecture.md` (ArchUnit gates it — do not weaken the rules

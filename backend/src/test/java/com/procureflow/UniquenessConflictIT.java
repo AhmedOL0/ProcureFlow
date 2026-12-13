@@ -17,13 +17,13 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Uniqueness races answer an actionable 409, never a 500: categories,
@@ -34,7 +34,7 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -42,15 +42,15 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
     @Test
     void throttlePurgeHasItsOwnIndex() {
         Integer index = jdbc.queryForObject(
-                "select count(*) from pg_indexes where indexname = 'ix_auth_throttle_requested_at'",
-                Integer.class);
+                "select count(*) from pg_indexes where indexname = 'ix_auth_throttle_requested_at'", Integer.class);
         assertEquals(1, index);
     }
 
     @Test
     void duplicateCategoryIsAClientConflict() {
         Fixture admin = provision(uniqueSlug("acme"));
-        assertEquals(HttpStatus.CREATED, createCategory(admin.token(), "Hardware").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, createCategory(admin.token(), "Hardware").getStatusCode());
         ResponseEntity<Map> again = createCategory(admin.token(), "Hardware");
         assertEquals(HttpStatus.CONFLICT, again.getStatusCode());
         assertCode(again, "CATEGORY_EXISTS");
@@ -59,7 +59,9 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
     @Test
     void duplicateDepartmentIsAClientConflict() {
         Fixture admin = provision(uniqueSlug("acme"));
-        assertEquals(HttpStatus.CREATED, createDepartment(admin.token(), "Engineering").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED,
+                createDepartment(admin.token(), "Engineering").getStatusCode());
         ResponseEntity<Map> again = createDepartment(admin.token(), "Engineering");
         assertEquals(HttpStatus.CONFLICT, again.getStatusCode());
         assertCode(again, "DEPARTMENT_EXISTS");
@@ -128,10 +130,14 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
                         "/api/v1/auth/register",
                         HttpMethod.POST,
                         new HttpEntity<>(Map.of(
-                                "email", "boss-" + UUID.randomUUID() + "@" + slug + ".test",
-                                "password", "correct-horse-123",
-                                "tenantSlug", slug,
-                                "tenantName", "Workspace " + slug)),
+                                "email",
+                                "boss-" + UUID.randomUUID() + "@" + slug + ".test",
+                                "password",
+                                "correct-horse-123",
+                                "tenantSlug",
+                                slug,
+                                "tenantName",
+                                "Workspace " + slug)),
                         Map.class);
             };
             Future<ResponseEntity<Map>> first = pool.submit(attempt);
@@ -158,10 +164,14 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -187,6 +197,5 @@ class UniquenessConflictIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

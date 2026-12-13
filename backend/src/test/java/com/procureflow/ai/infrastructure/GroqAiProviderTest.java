@@ -3,7 +3,6 @@ package com.procureflow.ai.infrastructure;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.ai.application.AiCompletionRequest;
 import com.procureflow.ai.application.AiCompletionResult;
 import com.procureflow.shared.web.ApiException;
@@ -20,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Provider transport against a loopback stub: one retry on 429/5xx, then an
@@ -42,9 +42,7 @@ class GroqAiProviderTest {
         server.createContext("/", exchange -> {
             hits.incrementAndGet();
             Integer status = script.poll();
-            byte[] body = status != null && status == 200
-                    ? SUCCESS.getBytes(StandardCharsets.UTF_8)
-                    : new byte[0];
+            byte[] body = status != null && status == 200 ? SUCCESS.getBytes(StandardCharsets.UTF_8) : new byte[0];
             exchange.getResponseHeaders().set("Content-Type", "application/json");
             exchange.sendResponseHeaders(status == null ? 500 : status, body.length);
             try (OutputStream out = exchange.getResponseBody()) {
@@ -105,7 +103,8 @@ class GroqAiProviderTest {
 
     private GroqAiProvider provider() {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort() + "/chat";
-        return new GroqAiProvider("key", "model", new ObjectMapper(), RestClient.builder().build(), endpoint);
+        return new GroqAiProvider(
+                "key", "model", new ObjectMapper(), RestClient.builder().build(), endpoint);
     }
 
     private static AiCompletionRequest request() {

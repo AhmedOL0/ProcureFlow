@@ -1,7 +1,5 @@
 package com.procureflow.ai.infrastructure;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.ai.application.AiCompletionRequest;
 import com.procureflow.ai.application.AiCompletionResult;
 import com.procureflow.ai.application.AiProvider;
@@ -17,6 +15,8 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Groq adapter behind the {@link AiProvider} port: the only place provider
@@ -72,9 +72,10 @@ public class GroqAiProvider implements AiProvider {
         }
         Map<String, Object> body = Map.of(
                 "model", model,
-                "messages", List.of(
-                        Map.of("role", "system", "content", request.systemPrompt()),
-                        Map.of("role", "user", "content", request.userPrompt())),
+                "messages",
+                        List.of(
+                                Map.of("role", "system", "content", request.systemPrompt()),
+                                Map.of("role", "user", "content", request.userPrompt())),
                 "max_tokens", request.maxTokens(),
                 "temperature", request.temperature());
         try {
@@ -115,13 +116,17 @@ public class GroqAiProvider implements AiProvider {
         } catch (Exception e) {
             throw ApiException.badGateway("PROVIDER_MALFORMED", "The AI provider answer was unreadable");
         }
-        String text = root.path("choices").path(0).path("message").path("content").asText(null);
+        String text =
+                root.path("choices").path(0).path("message").path("content").asText(null);
         if (text == null || text.isBlank()) {
             throw ApiException.badGateway("PROVIDER_EMPTY", "The AI provider returned nothing usable");
         }
         JsonNode usage = root.path("usage");
         return new AiCompletionResult(
-                text, model, usage.path("prompt_tokens").asInt(0), usage.path("completion_tokens").asInt(0));
+                text,
+                model,
+                usage.path("prompt_tokens").asInt(0),
+                usage.path("completion_tokens").asInt(0));
     }
 
     private static boolean isRetryable(HttpStatusCodeException e) {
