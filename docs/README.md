@@ -65,7 +65,7 @@ Screenshots are documentation, not a substitute for running the stack.
 
 The project is a **release candidate**, not a production release. The
 `v0.1.0` tag is annotated as a release candidate and the release
-checklist is unsigned. Current main is post-tag hardening and stack
-modernization (Java 25 LTS, Spring Boot 4.1), not a new release
+checklist is unsigned. Current main has completed post-tag hardening and
+the Java 25 LTS / Spring Boot 4.1 migration, but it is not a new release
 candidate and not a signed release. Documentation must keep that
 distinction.

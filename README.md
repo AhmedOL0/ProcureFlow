@@ -9,9 +9,10 @@ requests. One backend serves many tenants; tenant data never crosses tenant
 boundaries.
 
 > Status: **v0.1.0 release candidate, unsigned (tagged 29 November 2026).**
-> Current work on main is post-tag hardening and the Java 25 LTS /
-> Spring Boot 4.1 migration; it is not release signing, and no newer
-> candidate or tag exists. The Angular frontend
+> Main now runs on Java 25 LTS and Spring Boot 4.1.3 and carries the
+> post-tag hardening recorded in `CHANGELOG.md`. That is maintenance,
+> not release signing: no newer candidate or tag exists and the v0.1.0
+> checklist remains unsigned. The Angular frontend
 > covers the page map end to end (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
 > the backend carries 247 integration tests plus 90 unit/ArchUnit tests,
