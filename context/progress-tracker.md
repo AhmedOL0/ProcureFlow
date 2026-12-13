@@ -42,6 +42,7 @@ accepted as external presentation tasks, not delivery blockers.
   JaCoCo floors met, Checkstyle and Spotless clean; frontend 85 Vitest +
   116 Playwright, build clean; contract regeneration produced no diff;
   backend image builds.
+- Landed as PR #115 on main (`ee4ed20`); all main workflows green.
 
 ### Dependency batch (2026-12-13)
 
