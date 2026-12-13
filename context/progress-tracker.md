@@ -4,7 +4,7 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The backend now runs on Java 25 LTS and Spring Boot 4.1.3. The tag is annotated as a release candidate and the release checklist is unsigned. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
+**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The backend now runs on Java 25 LTS and Spring Boot 4.1.3. The tag is annotated as a release candidate and the release checklist is unsigned; no newer candidate is being prepared. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
 close the release package: CI builds both images
 and validates compose, Terraform, Checkstyle/Spotless and Prettier;
 Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
