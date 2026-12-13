@@ -80,7 +80,7 @@ public final class AiValidator {
     }
 
     private static String text(JsonNode node, String field) {
-        return node.has(field) && node.get(field).isTextual() ? node.get(field).asText() : null;
+        return node.has(field) && node.get(field).isString() ? node.get(field).asString() : null;
     }
 
     public record DraftRequest(String title, String priority, List<DraftItem> items) {}

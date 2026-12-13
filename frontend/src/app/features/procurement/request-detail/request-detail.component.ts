@@ -6,19 +6,27 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { catchError, forkJoin, of } from 'rxjs';
+import { forkJoin } from 'rxjs';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { Budget, BudgetContextService } from '../budget.service';
 import type { I18nKey } from '../../../core/i18n/en';
 import { LanguageService } from '../../../core/i18n/language.service';
-import { ConfirmDialogComponent, ConfirmDialogData } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+} from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { ErrorStateComponent } from '../../../shared/components/error-state/error-state.component';
 import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { FileText, Pencil, Plus, Trash2 } from '../../../shared/icons';
-import { ApiFailure, fallbackMessage, parseApiFailure, userMessageFor } from '../../../shared/utils/api-errors';
+import {
+  ApiFailure,
+  fallbackMessage,
+  parseApiFailure,
+  userMessageFor,
+} from '../../../shared/utils/api-errors';
 import { getDefaultLanguage } from '../../../core/i18n/language.service';
 import { runDownload } from '../../../shared/utils/download';
 import { formatMinor } from '../../../shared/utils/money';
@@ -31,9 +39,21 @@ import {
   PurchaseRequest,
   RequestItem,
 } from '../procurement.service';
-import { DecideDialogComponent, DecideDialogData, DecideDialogResult } from '../dialogs/decide.dialog';
-import { RequestItemDialogComponent, RequestItemDialogData, RequestItemDialogResult } from '../dialogs/request-item.dialog';
-import { RequestFormDialogComponent, RequestFormData, RequestFormResult } from '../dialogs/request-form.dialog';
+import {
+  DecideDialogComponent,
+  DecideDialogData,
+  DecideDialogResult,
+} from '../dialogs/decide.dialog';
+import {
+  RequestItemDialogComponent,
+  RequestItemDialogData,
+  RequestItemDialogResult,
+} from '../dialogs/request-item.dialog';
+import {
+  RequestFormDialogComponent,
+  RequestFormData,
+  RequestFormResult,
+} from '../dialogs/request-form.dialog';
 
 /**
  * Request file: the draft → submit → decide story on one screen. Items are
@@ -46,8 +66,15 @@ import { RequestFormDialogComponent, RequestFormData, RequestFormResult } from '
   selector: 'app-request-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, MatButtonModule, MatProgressSpinnerModule, MatSnackBarModule, LucideAngularModule,
-    PageHeaderComponent, StatusBadgeComponent, EmptyStateComponent, ErrorStateComponent,
+    RouterLink,
+    MatButtonModule,
+    MatProgressSpinnerModule,
+    MatSnackBarModule,
+    LucideAngularModule,
+    PageHeaderComponent,
+    StatusBadgeComponent,
+    EmptyStateComponent,
+    ErrorStateComponent,
   ],
   templateUrl: './request-detail.component.html',
   styleUrl: './request-detail.component.scss',
@@ -87,7 +114,8 @@ export class RequestDetailComponent {
     return (
       !!request &&
       request.status === 'DRAFT' &&
-      (!!user && (user.id === request.requesterId || this.auth.hasAuthority('tenant:admin')))
+      !!user &&
+      (user.id === request.requesterId || this.auth.hasAuthority('tenant:admin'))
     );
   });
   protected readonly canDecide = computed(() => {
@@ -97,7 +125,9 @@ export class RequestDetailComponent {
       // Four-eyes: the backend rejects self-approval, so never offer it.
       return false;
     }
-    return this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('procurement:request');
+    return (
+      this.auth.hasAuthority('procurement:approve') || this.auth.hasAuthority('procurement:request')
+    );
   });
   protected readonly supplierNameFor = computed(() => {
     const names = this.supplierNames();
@@ -168,7 +198,12 @@ export class RequestDetailComponent {
   reload(): void {
     const id = this.requestId();
     if (!id) {
-      this.failure.set({ status: 404, code: null, message: fallbackMessage(404, getDefaultLanguage()), details: {} });
+      this.failure.set({
+        status: 404,
+        code: null,
+        message: fallbackMessage(404, getDefaultLanguage()),
+        details: {},
+      });
       this.loading.set(false);
       return;
     }
@@ -276,10 +311,11 @@ export class RequestDetailComponent {
     if (!current) {
       return;
     }
-    const dialog = this.dialogs.open<RequestFormDialogComponent, RequestFormData, RequestFormResult>(
+    const dialog = this.dialogs.open<
       RequestFormDialogComponent,
-      { width: '480px', data: { mode: 'edit', request: current } },
-    );
+      RequestFormData,
+      RequestFormResult
+    >(RequestFormDialogComponent, { width: '480px', data: { mode: 'edit', request: current } });
     dialog.afterClosed().subscribe((saved) => {
       if (saved) {
         this.reload();
@@ -292,14 +328,17 @@ export class RequestDetailComponent {
     if (!current?.id) {
       return;
     }
-    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(ConfirmDialogComponent, {
-      width: '400px',
-      data: {
-        title: this.lang.tx('req.deleteTitle', { title: current.title ?? '' }),
-        message: this.lang.t('req.deleteMsg'),
-        confirmLabel: this.lang.t('req.deleteConfirm'),
+    const dialog = this.dialogs.open<ConfirmDialogComponent, ConfirmDialogData, boolean>(
+      ConfirmDialogComponent,
+      {
+        width: '400px',
+        data: {
+          title: this.lang.tx('req.deleteTitle', { title: current.title ?? '' }),
+          message: this.lang.t('req.deleteMsg'),
+          confirmLabel: this.lang.t('req.deleteConfirm'),
+        },
       },
-    });
+    );
     dialog.afterClosed().subscribe((confirmed) => {
       if (confirmed === true && current.id) {
         this.requests.remove(current.id).subscribe({
@@ -414,10 +453,14 @@ export class RequestDetailComponent {
     if (!current?.id) {
       return;
     }
-    const dialog = this.dialogs.open<RequestItemDialogComponent, RequestItemDialogData, RequestItemDialogResult>(
+    const dialog = this.dialogs.open<
       RequestItemDialogComponent,
-      { width: '520px', data: { requestId: current.id, item, currency: current.currency ?? 'MAD' } },
-    );
+      RequestItemDialogData,
+      RequestItemDialogResult
+    >(RequestItemDialogComponent, {
+      width: '520px',
+      data: { requestId: current.id, item, currency: current.currency ?? 'MAD' },
+    });
     dialog.afterClosed().subscribe((saved) => {
       if (saved) {
         this.reload();

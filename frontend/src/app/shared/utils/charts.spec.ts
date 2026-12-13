@@ -43,15 +43,19 @@ describe('charts', () => {
       true,
     );
     expect(option.animation).toBe(true);
-    const series = option.series as { name: string; data: number[]; itemStyle: { color: string } }[];
+    const series = option['series'] as {
+      name: string;
+      data: number[];
+      itemStyle: { color: string };
+    }[];
     expect(series.map((row) => row.name)).toEqual(['Ordered', 'Invoiced', 'Paid']);
     expect(series[0].data).toEqual([1_020_000]);
     expect(series[0].itemStyle.color).toBe('navy');
     expect(series[2].itemStyle.color).toBe('copper');
-    const yAxis = option.yAxis as { max: number; interval: number };
+    const yAxis = option['yAxis'] as { max: number; interval: number };
     expect(yAxis.max).toBe(2_000_000);
     expect(yAxis.interval).toBe(500_000);
-    const xAxis = option.xAxis as { data: string[] };
+    const xAxis = option['xAxis'] as { data: string[] };
     expect(xAxis.data).toEqual(['2026-05']);
   });
 
@@ -62,8 +66,14 @@ describe('charts', () => {
 
   it('escapes user labels in HTML tooltips', () => {
     const payload = '<img src=x onerror=alert(1)>';
-    const option = buildDonutOption([{ label: payload, value: 100 }], ['navy'], 'card', 'MAD', true);
-    const tooltip = option.tooltip as { formatter: (params: unknown) => string };
+    const option = buildDonutOption(
+      [{ label: payload, value: 100 }],
+      ['navy'],
+      'card',
+      'MAD',
+      true,
+    );
+    const tooltip = option['tooltip'] as { formatter: (params: unknown) => string };
     const html = tooltip.formatter({ marker: '', name: payload, value: 100 });
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;img');
@@ -81,21 +91,31 @@ describe('charts', () => {
       'MAD',
       true,
     );
-    const series = option.series as {
+    const series = option['series'] as {
       data: { name: string; value: number; itemStyle: { color: string; borderColor: string } }[];
     }[];
     expect(series).toHaveLength(1);
     expect(series[0].data.map((row) => row.name)).toEqual(['Hardware', 'Office']);
-    expect(series[0].data[0].itemStyle).toEqual({ color: 'navy', borderColor: 'card', borderWidth: 2 });
+    expect(series[0].data[0].itemStyle).toEqual({
+      color: 'navy',
+      borderColor: 'card',
+      borderWidth: 2,
+    });
     expect(series[0].data[1].itemStyle.color).toBe('viridian');
     // The center total renders as HTML in DonutChartComponent, never as
     // an ECharts title (the canvas title box drifted over the ring).
-    expect(option.title).toBeUndefined();
+    expect(option['title']).toBeUndefined();
   });
 
   it('keeps the ring clear for the HTML center total', () => {
-    const option = buildDonutOption([{ label: 'Hardware', value: 4_245_000 }], ['navy'], 'card', 'MAD', true);
-    const series = option.series as { radius: [string, string] }[];
+    const option = buildDonutOption(
+      [{ label: 'Hardware', value: 4_245_000 }],
+      ['navy'],
+      'card',
+      'MAD',
+      true,
+    );
+    const series = option['series'] as { radius: [string, string] }[];
     // Wide hole so long MAD totals never touch the ring.
     expect(series[0].radius).toEqual(['64%', '78%']);
   });

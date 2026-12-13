@@ -7,7 +7,6 @@ import { components } from '../../../lib/api-types.gen';
 import { Download, toDownload } from '../../shared/utils/download';
 
 export type Invoice = components['schemas']['InvoiceResponse'];
-export type InvoiceMatchLine = components['schemas']['MatchLineResponse'];
 
 export interface InvoicePage {
   rows: Invoice[];
@@ -47,7 +46,11 @@ export class InvoiceService {
     return this.http.get<Invoice>(`${this.base}/invoices/${id}`);
   }
 
-  create(orderId: string, number: string, lines: { orderItemId: string; quantity: number }[]): Observable<Invoice> {
+  create(
+    orderId: string,
+    number: string,
+    lines: { orderItemId: string; quantity: number }[],
+  ): Observable<Invoice> {
     return this.http.post<Invoice>(`${this.base}/invoices`, { orderId, number, lines });
   }
 

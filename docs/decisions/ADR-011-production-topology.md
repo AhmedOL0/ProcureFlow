@@ -3,8 +3,6 @@
 - Status: Reference implemented 2026-10-14 (`docker-compose.prod.yml` +
   `infrastructure/prod/`); managed-Postgres path still recommended for
   shared data. Nothing applied to real infrastructure.
-
-- Status: Reference implemented (see 2026-10-14 update at the end); the managed-DB recommendation below still stands for shared data.
 - Context: ProcureFlow runs local/demo only today — compose with a single
   `pgdata` volume, a local-only backup sidecar (dump + one canary restore
   drilled), empty Terraform, no TLS/proxy, secrets in an env file, no

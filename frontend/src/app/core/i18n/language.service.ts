@@ -20,7 +20,7 @@ export function getDefaultLanguage(): Language {
   return defaultLanguage;
 }
 
-export function setDefaultLanguage(lang: Language): void {
+function setDefaultLanguage(lang: Language): void {
   defaultLanguage = lang;
 }
 

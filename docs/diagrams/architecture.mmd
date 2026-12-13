@@ -23,8 +23,8 @@ flowchart TB
   SPA --> TLS --> NGINX
   NGINX --> API
   API --> MODS
-  MODS --> EV --> RMQ
+  MODS --> EV
   MODS --> PG
-  API --> REDIS
+  MODS --> MONGO
   MODS --> EXT
   API --> OBS

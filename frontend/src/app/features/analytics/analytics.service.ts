@@ -13,7 +13,6 @@ export type ApprovalKpi = components['schemas']['ApprovalKpiResponse'];
 export type AiUsage = components['schemas']['UsageResponse'];
 
 export { toSpendCategories } from './spend-categories';
-export type { SpendCategory } from './spend-categories';
 
 /**
  * Read-only analytics over real aggregates. All three KPI endpoints need

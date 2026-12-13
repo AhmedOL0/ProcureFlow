@@ -7,7 +7,7 @@ export function fakeJwt(authorities: string[]): string {
   return `${b64({ alg: 'HS512' })}.${b64({ authorities })}.sig`;
 }
 
-export const ME = {
+const ME = {
   id: 'u-admin',
   email: 'boss@acme.test',
   firstName: '',

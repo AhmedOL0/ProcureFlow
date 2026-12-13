@@ -7,7 +7,6 @@ import { components } from '../../../lib/api-types.gen';
 
 export type ChatAnswer = components['schemas']['ChatResponse'];
 export type RequestDraft = components['schemas']['DraftResponse'];
-export type DraftItem = components['schemas']['DraftItemResponse'];
 export type Extraction = components['schemas']['ExtractionResponse'];
 export type ExtractionCreation = components['schemas']['ExtractionRequestResponse'];
 
