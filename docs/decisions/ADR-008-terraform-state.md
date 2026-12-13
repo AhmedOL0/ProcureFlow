@@ -1,6 +1,9 @@
 # ADR-008: Terraform state backend and provider floor
 
-Date: 2026-10-09. Status: accepted (design only — no resources applied yet).
+Date: 2026-10-09. Status: superseded in part by ADR-011. The AWS provider
+floor below is historical; the implemented reference target is Hetzner
+Cloud (`infrastructure/terraform`), and Redis/RabbitMQ are no longer part
+of the topology. The S3-compatible state decision still applies.
 
 ## Context
 

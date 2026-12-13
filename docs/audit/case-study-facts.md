@@ -11,7 +11,7 @@ This file is the source for the portfolio case study. Each claim must be backed 
 | Backend on Java 25 LTS and Spring Boot 4.1.3. | `backend/pom.xml` parent and `java.version`; `backend/Dockerfile` Temurin 25; `.github/workflows/backend-ci.yml`. |
 | 247 integration tests + 90 unit/ArchUnit tests. | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/49129229914); `backend/src/test/java/com/procureflow/`. |
 | 85 Vitest tests + 116 Playwright tests. | [Frontend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/49114387161); `frontend/src/**/*.spec.ts`; `frontend/e2e/`. |
-| Last JaCoCo run: 90.7% line, 70.7% branch. Floors 0.70 line / 0.40 branch. | [Backend CI run artifact](https://github.com/AhmedOL0/ProcureFlow/actions/runs/49129229914); `backend/target/site/jacoco/jacoco.csv`; `backend/pom.xml` JaCoCo configuration. |
+| Last JaCoCo run: 90.6% line, 70.7% branch. Floors 0.70 line / 0.40 branch. | [Backend CI run artifact](https://github.com/AhmedOL0/ProcureFlow/actions/runs/49129229914); `backend/target/site/jacoco/jacoco.csv`; `backend/pom.xml` JaCoCo configuration. |
 | Cross-tenant access returns 404, never 403. | [TenantIsolationIT.java](https://github.com/AhmedOL0/ProcureFlow/blob/main/backend/src/test/java/com/procureflow/TenantIsolationIT.java); [AuthorizationMatrixIT.java](https://github.com/AhmedOL0/ProcureFlow/blob/main/backend/src/test/java/com/procureflow/AuthorizationMatrixIT.java). |
 | Money invariants: order vs cancel lock, idempotency, atomic budget reservation, 409 on overspend. | `OrderIT.java`, `BudgetIT.java`, `ApprovalIT.java`; [security and tenancy](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/architecture/security.md). |
 | Audit is a transactional outbox with after-commit delivery, retry and alerts. | `AuditOutboxRelay`, `V23__audit_outbox.sql`, `AuditOutboxIT`, [ADR-014](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/decisions/ADR-014-transactional-audit-outbox.md), `infrastructure/monitoring/prometheus/alerts.yml`. |
@@ -63,6 +63,6 @@ If AI was used as an assistant, the honest wording is: “I used AI as a coding 
 
 1. Solo project, active since 2026-10-08, 340+ non-Dependabot commits.
 2. 12 modules, 118 endpoints, 35 JPA entities, 23 migrations.
-3. 247 integration + 90 unit/ArchUnit tests, 90.7% line / 70.7% branch, 85 Vitest, 116 Playwright.
+3. 247 integration + 90 unit/ArchUnit tests, 90.6% line / 70.7% branch, 85 Vitest, 116 Playwright.
 4. Tenant isolation 404, money locks, idempotency, race tests, transactional audit outbox.
 5. v0.1.0 release candidate, checksummed archive, green CI.

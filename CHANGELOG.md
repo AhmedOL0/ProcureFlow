@@ -22,6 +22,10 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Clean-code pass: removed unused frontend icon and type exports,
+  duplicate theme E2E stubs and deprecated Jackson aliases; enabled
+  `noUnusedLocals`/`noUnusedParameters`; corrected the architecture
+  diagram and ADR-008 status.
 - Backend migrated to Java 25 LTS and Spring Boot 4.1.3, with Spring
   Framework 7, Security 7, Hibernate 7, Jackson 3, Flyway 12,
   Testcontainers 2 and JUnit 6. Jackson 3 keeps Jackson 2 defaults during

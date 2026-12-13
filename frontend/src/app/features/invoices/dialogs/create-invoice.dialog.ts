@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -19,13 +19,23 @@ const PAGE_SIZE = 50;
 /** Book an invoice against a sent order's lines. Over-invoicing is rejected. */
 @Component({
   selector: 'app-create-invoice-dialog',
-  imports: [ReactiveFormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule],
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatProgressSpinnerModule,
+  ],
   templateUrl: './create-invoice.dialog.html',
 })
 export class CreateInvoiceDialogComponent {
   private readonly invoices = inject(InvoiceService);
   private readonly orders = inject(OrderService);
-  private readonly dialog = inject(MatDialogRef<CreateInvoiceDialogComponent, CreateInvoiceDialogResult>);
+  private readonly dialog = inject(
+    MatDialogRef<CreateInvoiceDialogComponent, CreateInvoiceDialogResult>,
+  );
   protected readonly lang = inject(LanguageService);
 
   readonly orderControl = new FormControl<string>('', {
@@ -98,20 +108,25 @@ export class CreateInvoiceDialogComponent {
     }
     const lines = this.quantities()
       .filter((row) => row.control.value > 0 && row.line.id)
-      .map((row) => ({ orderItemId: row.line.id as string, quantity: Math.floor(row.control.value) }));
+      .map((row) => ({
+        orderItemId: row.line.id as string,
+        quantity: Math.floor(row.control.value),
+      }));
     if (lines.length === 0) {
       this.failure.set(this.lang.t('inv.needLines'));
       return;
     }
     this.busy.set(true);
     this.failure.set(null);
-    this.invoices.create(this.orderControl.value, this.numberControl.value.trim(), lines).subscribe({
-      next: (invoice) => this.dialog.close({ id: invoice.id ?? null }),
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.failure.set(userMessageFor(parseApiFailure(error)));
-      },
-    });
+    this.invoices
+      .create(this.orderControl.value, this.numberControl.value.trim(), lines)
+      .subscribe({
+        next: (invoice) => this.dialog.close({ id: invoice.id ?? null }),
+        error: (error: unknown) => {
+          this.busy.set(false);
+          this.failure.set(userMessageFor(parseApiFailure(error)));
+        },
+      });
   }
 }
 

@@ -73,11 +73,7 @@ export function formatAxisMinor(minor: number | null | undefined): string {
   return `${Math.round(major * 10) / 10}`;
 }
 
-const SPEND_SERIES = [
-  { key: 'ordered' },
-  { key: 'invoiced' },
-  { key: 'paid' },
-] as const;
+const SPEND_SERIES = [{ key: 'ordered' }, { key: 'invoiced' }, { key: 'paid' }] as const;
 
 export interface SpendLabels {
   ordered: string;
@@ -111,14 +107,22 @@ export function buildSpendOption(
       data: points.map((point) => point.period),
       axisLine: { lineStyle: { color: theme.grid } },
       axisTick: { show: false },
-      axisLabel: { color: theme.text, fontSize: 11, interval: Math.max(0, Math.ceil(points.length / 8) - 1) },
+      axisLabel: {
+        color: theme.text,
+        fontSize: 11,
+        interval: Math.max(0, Math.ceil(points.length / 8) - 1),
+      },
     },
     yAxis: {
       type: 'value',
       max: top,
       interval: top / 4,
       splitLine: { lineStyle: { color: theme.grid } },
-      axisLabel: { color: theme.text, fontSize: 11, formatter: (value: number) => formatAxisMinor(value) },
+      axisLabel: {
+        color: theme.text,
+        fontSize: 11,
+        formatter: (value: number) => formatAxisMinor(value),
+      },
     },
     tooltip: {
       trigger: 'axis',
@@ -176,14 +180,18 @@ export function buildDonutOption(
         data: slices.map((slice, index) => ({
           name: slice.label,
           value: Math.max(0, slice.value),
-          itemStyle: { color: palette[index % palette.length], borderColor: surface, borderWidth: 2 },
+          itemStyle: {
+            color: palette[index % palette.length],
+            borderColor: surface,
+            borderWidth: 2,
+          },
         })),
       },
     ],
   };
 }
 
-export interface DonutArc {
+interface DonutArc {
   /** Start offset as a fraction of the full ring. */
   start: number;
   /** Arc length as a fraction of the full ring. */
@@ -191,9 +199,10 @@ export interface DonutArc {
 }
 
 /** Start/length fractions per value, in order; zero and negative values take no arc. */
-export function donutArcs(values: number[]): DonutArc[] {
+function donutArcs(values: number[]): DonutArc[] {
   const total = values.reduce(
-    (acc, value) => acc + (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0),
+    (acc, value) =>
+      acc + (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0),
     0,
   );
   if (total <= 0) {
@@ -201,7 +210,8 @@ export function donutArcs(values: number[]): DonutArc[] {
   }
   let cursor = 0;
   return values.map((value) => {
-    const length = typeof value === 'number' && Number.isFinite(value) && value > 0 ? value / total : 0;
+    const length =
+      typeof value === 'number' && Number.isFinite(value) && value > 0 ? value / total : 0;
     const arc = { start: cursor, length };
     cursor += length;
     return arc;
@@ -217,8 +227,10 @@ export function segmentAt(values: number[], dx: number, dy: number): number | nu
   if (!Number.isFinite(dx) || !Number.isFinite(dy) || (dx === 0 && dy === 0)) {
     return null;
   }
-  const turn = ((Math.atan2(dx, -dy) / (2 * Math.PI)) % 1 + 1) % 1;
+  const turn = (((Math.atan2(dx, -dy) / (2 * Math.PI)) % 1) + 1) % 1;
   const arcs = donutArcs(values);
-  const hit = arcs.findIndex((arc) => arc.length > 0 && turn >= arc.start && turn < arc.start + arc.length);
+  const hit = arcs.findIndex(
+    (arc) => arc.length > 0 && turn >= arc.start && turn < arc.start + arc.length,
+  );
   return hit >= 0 ? hit : null;
 }

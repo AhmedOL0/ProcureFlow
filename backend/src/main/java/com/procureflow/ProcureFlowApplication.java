@@ -2,6 +2,7 @@ package com.procureflow;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
@@ -11,7 +12,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * audit outbox retry sweep); every read and write path also handles its own
  * case lazily.
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = UserDetailsServiceAutoConfiguration.class)
 @EnableScheduling
 public class ProcureFlowApplication {
 

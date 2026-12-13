@@ -13,7 +13,7 @@ type UserResponse = components['schemas']['UserResponse'];
 type LoginRequest = components['schemas']['LoginRequest'];
 type RegisterRequest = components['schemas']['RegisterRequest'];
 
-export interface ApiError {
+interface ApiError {
   code?: string;
   message?: string;
 }

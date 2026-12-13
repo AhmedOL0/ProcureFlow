@@ -117,7 +117,7 @@ public class GroqAiProvider implements AiProvider {
             throw ApiException.badGateway("PROVIDER_MALFORMED", "The AI provider answer was unreadable");
         }
         String text =
-                root.path("choices").path(0).path("message").path("content").asText(null);
+                root.path("choices").path(0).path("message").path("content").asString(null);
         if (text == null || text.isBlank()) {
             throw ApiException.badGateway("PROVIDER_EMPTY", "The AI provider returned nothing usable");
         }

@@ -23,6 +23,20 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Clean-code and architecture hygiene (2026-12-13)
+
+- Frontend: removed unused icon exports, unused exported types and the
+  duplicate theme E2E stubs; enabled `noUnusedLocals` and
+  `noUnusedParameters`, and fixed the spec index-signature type errors.
+- Backend: replaced the deprecated Jackson `isTextual`/`asText` aliases;
+  the source now compiles without deprecation warnings.
+- Docs and design: refreshed the architecture diagram (no Redis/RabbitMQ),
+  marked ADR-008 as superseded in part by the Hetzner/ADR-011 target, and
+  cleaned the `.env.example` copy.
+- Gates: backend 247 IT + 90 unit/ArchUnit, 90.6% line / 70.7% branch,
+  Checkstyle and Spotless clean; frontend 85 Vitest + 116 Playwright,
+  build clean; strict unused checks and Prettier clean.
+
 ### Java 25 LTS and Spring Boot 4.1 migration (2026-12-13)
 
 - Backend moved to Java 25 LTS and Spring Boot 4.1.3 (Spring Framework 7,

@@ -35,7 +35,7 @@ import { ApiFailure, parseApiFailure, userMessageFor } from '../../../shared/uti
 import { runDownload } from '../../../shared/utils/download';
 import { formatDecimal } from '../../../shared/utils/format';
 import { enrichSuppliers, initialsFor, SupplierRow } from '../supplier-rows';
-import { Supplier, SupplierCategory, SuppliersService } from '../suppliers.service';
+import { SupplierCategory, SuppliersService } from '../suppliers.service';
 import {
   SupplierFormDialogComponent,
   SupplierFormData,
@@ -397,5 +397,3 @@ function compareRows(sort: Sort): (a: SupplierRow, b: SupplierRow) => number {
     return rowText(a, sort.active).localeCompare(rowText(b, sort.active)) * direction;
   };
 }
-
-export type { Supplier };
