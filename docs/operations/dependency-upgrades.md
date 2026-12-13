@@ -26,6 +26,11 @@ planned migration with its own PR.
   updates remain visible, except the backend Maven image: its tag also
   selects a JDK (3.10 + Temurin 27 was proposed), so it is ignored and
   updated manually with the Java toolchain.
+- **Maven wrapper versus builder image.** The wrapper is 3.10.3. The
+  backend builder image remains `maven:3.9.11-eclipse-temurin-21` because
+  Docker Hub has no 3.10.3 Temurin 21 tag yet. The image build uses the
+  bundled Maven and never runs the wrapper, so this is a temporary
+  build-tool skew; align both when the image is published.
 - **GitHub Actions majors.** Action majors may change inputs or Node
   runtime; they land with a workflow review.
 
@@ -58,7 +63,7 @@ exact, not ranges:
 | Node | 24.x | Angular 21 CLI and CI |
 | Angular | 21.x | Node/CLI alignment |
 | Java | 21 | Spring Boot 3.5 line |
-| Maven | 3.9.11 | wrapper and backend builder image aligned; image builds use the bundled Maven, not a wrapper download |
+| Maven | 3.10.3 wrapper / 3.9.11 builder | wrapper downloads 3.10.3; image builds use the pinned builder until a 3.10.3 Temurin 21 tag exists |
 | Spring Boot | 3.5.x | Boot 4 is a planned migration |
 | PostgreSQL | 16 | Flyway chain and Testcontainers |
 | MongoDB | 8.0 | derived extraction history |

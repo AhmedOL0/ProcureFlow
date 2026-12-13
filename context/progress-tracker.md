@@ -23,6 +23,15 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Dependency batch (2026-12-13)
+
+- Merged Dependabot #110-#113: Angular CLI/build 21.2.32, Maven wrapper
+  3.10.3, and refreshed Node and nginx image digests. Main CI is green for
+  backend, frontend, contract, infrastructure and security.
+- The standard wrapper now requires `JAVA_HOME` on Windows; README and
+  AGENTS document it. The backend builder image stays on Maven 3.9.11
+  until a 3.10.3 Temurin 21 tag exists, recorded in the dependency policy.
+
 ### Documentation consistency and current screenshots (2026-12-08)
 
 - Added `docs/README.md` as the documentation map and marked

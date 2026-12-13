@@ -22,6 +22,8 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Maven wrapper 3.10.3, Angular CLI/build 21.2.32, and refreshed Node and
+  nginx image digests from the December Dependabot batch (#110-#113).
 - README, portfolio brief and case-study facts carry the current
   247/90/85/116 test counts, 90.7% line / 70.8% branch coverage and
   refreshed December 2026 screenshots. The historical enterprise-readiness

@@ -146,9 +146,11 @@ ProcureFlow/
   failsafe (not surefire) runs `*IT` classes.
 
 ### Maven wrapper
-- Hand-rolled `mvnw`/`mvnw.cmd` invoke
-  `org.apache.maven.wrapper.MavenWrapperMain` with
-  `-Dmaven.multiModuleProjectDirectory` (the jar has no Main-Class).
+- The standard Apache Maven Wrapper 3.3.4 scripts (`mvnw`/`mvnw.cmd`)
+  invoke `org.apache.maven.wrapper.MavenWrapperMain` and download the
+  distribution declared in `maven-wrapper.properties` (3.10.3 today).
+- On Windows the script requires `JAVA_HOME`; `java` on `PATH` alone is
+  not enough. Set `JAVA_HOME` to the JDK 21 root before `.\mvnw.cmd`.
 - The exec bit doesn't survive Windows: set it with
   `git update-index --chmod=+x backend/mvnw` (must show `100755`).
 
@@ -218,7 +220,8 @@ ProcureFlow/
 ## Gotcha Index (earned the hard way)
 
 1. CLI 22 ≠ Node 24.14 → Angular 21 pinned.
-2. Wrapper jar has no `Main-Class` → invoke `MavenWrapperMain` explicitly.
+2. Maven Wrapper 3.3.4 needs `JAVA_HOME` on Windows; `java` on `PATH`
+   alone fails before Maven starts.
 3. `spring-boot-starter-flyway` doesn't exist → `flyway-core`.
 4. JaCoCo version isn't Boot-managed → pin it.
 5. `@ServiceConnection` needs `spring-boot-testcontainers`.
@@ -263,8 +266,10 @@ ProcureFlow/
     silently fails.
 26. Docker builds use the Maven in the pinned builder image; the wrapper
     downloads its distribution from Maven Central and has failed on HTTP
-    429. Keep `backend/.mvn/wrapper/maven-wrapper.properties` aligned with
-    the builder image version, but do not run `./mvnw` inside the Dockerfile.
+    429. The wrapper is now Maven 3.10.3 while the builder image remains
+    `maven:3.9.11-eclipse-temurin-21` until a 3.10.3 Temurin 21 image is
+    published. Re-check that alignment before the next wrapper bump, and
+    do not run `./mvnw` inside the Dockerfile.
 27. Hibernate skips the flush in a `readOnly=true` transaction: an audit
     outbox row written from a document/export path would vanish on commit.
     `AuditService` writes those rows in a short `REQUIRES_NEW` side

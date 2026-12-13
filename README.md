@@ -95,7 +95,8 @@ port with validated, KPI-cited outputs instead of a chat widget stapled on.
 
 ## Local development
 
-Prerequisites: JDK 21, Node 24, Docker.
+Prerequisites: JDK 21 with `JAVA_HOME` set (the standard Maven wrapper
+requires it), Node 24, Docker.
 
 ```bash
 cp .env.example .env   # then fill in POSTGRES_PASSWORD, JWT_SECRET (≥64 chars), ...
