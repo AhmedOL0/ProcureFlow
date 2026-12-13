@@ -36,6 +36,7 @@ accepted as external presentation tasks, not delivery blockers.
 - Gates: backend 247 IT + 90 unit/ArchUnit, 90.6% line / 70.7% branch,
   Checkstyle and Spotless clean; frontend 85 Vitest + 116 Playwright,
   build clean; strict unused checks and Prettier clean.
+- Landed as PR #118 on main (`c385916`); all main workflows green.
 
 ### Java 25 LTS and Spring Boot 4.1 migration (2026-12-13)
 
