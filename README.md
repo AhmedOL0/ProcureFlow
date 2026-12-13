@@ -1,18 +1,15 @@
 # ProcureFlow
 
-**AI-powered multi-tenant B2B procurement and supplier management SaaS.**
+Multi-tenant procurement and supplier management, built as one Spring Boot API and one Angular app.
 
-ProcureFlow helps buying organizations run the full procure-to-pay flow in one
-place: suppliers, purchase requests, approval workflows, budgets, purchase
-orders and invoices, with an AI copilot that explains spend and drafts
-requests. One backend serves many tenants; tenant data never crosses tenant
-boundaries.
+A buying team uses ProcureFlow to raise a request, get it approved against a real budget, order from a supplier, receive the goods, and match the invoice before payment. The AI copilot explains spend and drafts requests from plain text. One backend serves many tenants, and tenant data never crosses the boundary.
 
 > Status: **v0.1.0 release candidate, unsigned (tagged 29 November 2026).**
-> Current work on main is post-tag hardening and the Java 25 LTS /
-> Spring Boot 4.1 migration; it is not release signing, and no newer
-> candidate or tag exists. The Angular frontend
-> covers the page map end to end (dashboard, workspace, procurement,
+> Main now runs on Java 25 LTS and Spring Boot 4.1.3 and carries the
+> post-tag hardening recorded in `CHANGELOG.md`. That is maintenance,
+> not release signing: no newer candidate or tag exists and the v0.1.0
+> checklist remains unsigned. The Angular frontend
+> covers every main screen (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
 > the backend carries 247 integration tests plus 90 unit/ArchUnit tests,
 > and the frontend carries 85 Vitest tests plus 116 Playwright runs
@@ -31,9 +28,20 @@ performance lives in people's heads. ProcureFlow makes every step explicit
 and auditable: request → budget reservation → approval → order → invoice,
 with AI assistance where judgment is needed.
 
+## About this project
+
+This is a portfolio project, not a company. I built it to work through the
+parts of B2B procurement that are easy to skip in a demo: reserving budget
+before approval, refusing self-approval, matching an invoice to its receipt
+and order, keeping tenant data isolated, making money mutations idempotent,
+and writing an audit trail that survives a failed relay.
+
+The tests, ADRs and remediation report are there so you can check the claims
+instead of taking the README's word for it.
+
 ## Target users
 
-Six seeded roles compose the personas (see `docs/architecture/security.md`
+Six seeded roles cover the personas (see `docs/architecture/security.md`
 for the permission matrix):
 
 - **Requesters** (`MEMBER`): raise purchase requests and track them.
@@ -74,14 +82,14 @@ analytics, ai.
 - `docs/decisions/`: ADRs (001 modular monolith through 014 transactional audit outbox)
 - `docs/README.md`: the full documentation map (architecture, API, security, testing, operations, audit)
 
-Key trade-offs, not slogans: a modular monolith (one deployable, strict
-module boundaries) over microservices. The team is small and distributed
-transactions would buy nothing. Body-carried refresh tokens over HttpOnly
-cookies for the SPA today (ADR-013 records the accepted risk and the
-deferred cookie variant; refresh theft detection is implemented).
-Server-computed analytics over client aggregation
-(the UI never totals money it did not fetch in full). AI behind a provider
-port with validated, KPI-cited outputs instead of a chat widget stapled on.
+The shape is deliberate. A modular monolith keeps one deployable and one
+transaction boundary while ArchUnit enforces the module edges.
+Microservices would add network failure modes and distributed transactions
+without a measured need. Refresh tokens travel in the response body because
+the SPA has no BFF or cookie-issuing edge; ADR-013 records the accepted risk
+and the deferred cookie variant. Analytics are computed server-side, so the
+UI never totals money it did not fetch in full. The AI layer is a port with
+validated, cited outputs, not a chat box that bypasses the domain.
 
 ## Technology stack
 
@@ -146,20 +154,20 @@ Angular types are generated from the live contract: boot the backend on
 | AI copilot | `/ai/...` | KPI-cited chat, spend explanations, request extraction, extraction history, quotation comparison (metered, `ai:use`) |
 | Frontend | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/dashboard`, `/workspace`, `/suppliers`, `/requests`, `/requests/mine`, `/approvals`, `/orders`, `/invoices`, `/budgets`, `/analytics`, `/copilot`, `/notifications`, `/settings`, `/admin`, `/admin/users`, `/admin/departments`, `/admin/workflows`, `/admin/audit` | Session shell + every workflow screen, all API-backed |
 
-Current contract truths: directory listings return `Paged` envelopes
+Contract details worth knowing: directory listings return `Paged` envelopes
 (`page/size` with `{ content, page, size, totalElements, totalPages }`,
-size 1-100); secondary admin lists are bounded by write caps (100 open
-invites, 100 active delegations, 50 approval lanes, 20 steps per lane);
-`Idempotency-Key` is enforced on creation endpoints, scoped
-to tenant + requester; invoice payments and goods receipts carry a
-per-tenant `clientReference` and replay instead of double-booking; a
-foreign `DRAFT` request answers 404 to anyone but its requester and tenant
-admins; there is no `/api/v2`; the error envelope carries `timestamp`.
+size 1-100). Admin lists that can grow are capped at the write boundary:
+100 open invites, 100 active delegations, 50 approval lanes, 20 steps per
+lane. Creation endpoints require `Idempotency-Key`, scoped to tenant and
+requester. Payments and receipts carry a per-tenant `clientReference` and
+replay instead of double-booking. A foreign `DRAFT` request answers 404 to
+anyone but its requester and tenant admins. There is no `/api/v2`, and error
+responses include a `timestamp`.
 
 ## Testing strategy
 
-Full picture in `docs/testing/strategy.md`. Local gates (must pass before
-every push):
+Full picture in `docs/testing/strategy.md`. These are the gates I run before
+pushing:
 
 - Backend: `cd backend && ./mvnw verify`: 247 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
@@ -191,10 +199,10 @@ quotation comparison, plus a per-tenant usage endpoint. Answers render as
 text with citations and model tags; the UI cancels in-flight calls and
 never presents model output as verified fact.
 
-Limits, stated plainly: AI has a monthly per-tenant token cap (default
-1M, `AI_MONTHLY_TOKEN_CAP`) with one retry on provider 429/5xx; login,
-register and refresh are throttled per account/IP; email-link reset needs
-SMTP credentials or it stays in log-mode.
+Limits: AI has a monthly per-tenant token cap (default 1M,
+`AI_MONTHLY_TOKEN_CAP`) with one retry on provider 429/5xx. Login, register
+and refresh are throttled per account/IP. Email-link reset needs SMTP
+credentials or it stays in log-mode.
 
 ## Security
 
@@ -245,10 +253,9 @@ what to try per persona, and the reset procedure.
 
 ## Project management
 
-`docs/project-management/` holds `epics.md`, `initial-backlog.md` and
-`sprint-plan.md` (the phased plan through v0.1.0).
-`docs/portfolio/portfolio-brief.md` is the verified source for the public
-portfolio and CV entry.
+`docs/project-management/` has the epics, backlog and sprint plan through
+v0.1.0. `docs/portfolio/portfolio-brief.md` is the verified source for the
+public portfolio and CV entry.
 
 ## Known limitations
 
@@ -261,7 +268,7 @@ portfolio and CV entry.
   and reads header-only projections; no full order or invoice entity set
   is loaded on the aggregate path.
 - Directory listings are paged server-side; secondary admin lists are
-  capped at the write boundary (see the contract truths above). No
+  capped at the write boundary (see the contract details above). No
   `/api/v2`. Login, register, refresh, reset and AI usage are
   rate-limited/capped (see above).
 - Frontend bundle ~432 kB initial raw / ~115 kB transfer across lazy
