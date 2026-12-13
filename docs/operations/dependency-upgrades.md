@@ -13,11 +13,11 @@ planned migration with its own PR.
   produces peer-dependency and compiler failures. Plan Node plus CLI plus
   core plus Material as one change, then regenerate the lockfile and rerun
   Vitest/Playwright before merging.
-- **Spring Boot 3.5 -> 4.2.** Boot 4 brings Spring Framework 7, Security 7,
-  Hibernate 7 and a different Testcontainers BOM. It is a code migration
-  (security DSL, test slices, dependency management), not a version bump.
-  The current Testcontainers 1.x direct dependencies fail POM resolution
-  under the Boot 4 BOM.
+- **Spring Boot 3.5 -> 4.1 (completed December 2026).** Boot 4 brings
+  Spring Framework 7, Security 7, Hibernate 7, Jackson 3, JUnit 6 and
+  Testcontainers 2. The migration moved the code, tests and build
+  together; future Boot 4.x minors are normal updates. Boot 3.5 reached
+  the end of open-source support on 30 June 2026.
 - **Flyway.** `flyway-core` is managed by Spring Boot; the
   `flyway-database-postgresql` module must match that exact version, so
   Dependabot ignores it entirely. It moves with the Boot upgrade.
@@ -27,10 +27,10 @@ planned migration with its own PR.
   selects a JDK (3.10 + Temurin 27 was proposed), so it is ignored and
   updated manually with the Java toolchain.
 - **Maven wrapper versus builder image.** The wrapper is 3.10.3. The
-  backend builder image remains `maven:3.9.11-eclipse-temurin-21` because
-  Docker Hub has no 3.10.3 Temurin 21 tag yet. The image build uses the
-  bundled Maven and never runs the wrapper, so this is a temporary
-  build-tool skew; align both when the image is published.
+  backend builder image is `maven:3.10-eclipse-temurin-25`, which carries
+  Maven 3.10.2 today. The image build uses the bundled Maven and never
+  runs the wrapper; bump the pinned digest when the 3.10.3 image is
+  published.
 - **GitHub Actions majors.** Action majors may change inputs or Node
   runtime; they land with a workflow review.
 
@@ -62,8 +62,11 @@ exact, not ranges:
 |---|---|---|
 | Node | 24.x | Angular 21 CLI and CI |
 | Angular | 21.x | Node/CLI alignment |
-| Java | 21 | Spring Boot 3.5 line |
-| Maven | 3.10.3 wrapper / 3.9.11 builder | wrapper downloads 3.10.3; image builds use the pinned builder until a 3.10.3 Temurin 21 tag exists |
-| Spring Boot | 3.5.x | Boot 4 is a planned migration |
+| Java | 25 LTS | Spring Boot 4.1 line |
+| Maven | 3.10.3 wrapper / 3.10.2 builder | wrapper downloads 3.10.3; builder image carries 3.10.2 until its digest moves |
+| Spring Boot | 4.1.x | current stable line; Boot 4.2 is newer but younger |
+| Jackson | 3.1.x | Boot 4 default; Jackson 2 defaults kept during the transition |
+| Testcontainers | 2.0.x | Boot 4 BOM and the `testcontainers-*` artifacts |
+| JUnit | 6.0.x | Boot 4 BOM |
 | PostgreSQL | 16 | Flyway chain and Testcontainers |
 | MongoDB | 8.0 | derived extraction history |

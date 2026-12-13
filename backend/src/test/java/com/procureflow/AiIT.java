@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -22,10 +23,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Procurement copilot behind the test-double provider: KPI-cited answers,
@@ -36,7 +35,7 @@ class AiIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -46,17 +45,15 @@ class AiIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         FakeAiProvider.resetTransactionProbe();
 
-        ResponseEntity<Map> answer = post(
-                "/api/v1/ai/chat", admin.token(), Map.of("question", "How much did we order?"), Map.class);
+        ResponseEntity<Map> answer =
+                post("/api/v1/ai/chat", admin.token(), Map.of("question", "How much did we order?"), Map.class);
         assertEquals(HttpStatus.OK, answer.getStatusCode());
         assertNotNull(answer.getBody());
         assertTrue(answer.getBody().get("answer").toString().contains("Workspace answer"));
         assertNotNull(answer.getBody().get("citations"));
         assertEquals(4, ((List<?>) answer.getBody().get("citations")).size());
         assertEquals("fake-test", answer.getBody().get("model"));
-        assertFalse(
-                FakeAiProvider.LAST_CALL_IN_TRANSACTION.get(),
-                "provider must be called with no transaction open");
+        assertFalse(FakeAiProvider.LAST_CALL_IN_TRANSACTION.get(), "provider must be called with no transaction open");
 
         ResponseEntity<Map> usage = get("/api/v1/ai/usage", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, usage.getStatusCode());
@@ -68,14 +65,15 @@ class AiIT extends AbstractIntegrationTest {
     void extractParsesDraft() {
         Fixture admin = provision(uniqueSlug("acme"));
 
-        ResponseEntity<Map> draft = post(
-                "/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
+        ResponseEntity<Map> draft =
+                post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         assertEquals(HttpStatus.OK, draft.getStatusCode());
         assertNotNull(draft.getBody());
         assertEquals("Laptops", draft.getBody().get("title"));
         assertEquals("HIGH", draft.getBody().get("priority"));
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> items = (List<Map<String, Object>>) draft.getBody().get("items");
+        List<Map<String, Object>> items =
+                (List<Map<String, Object>>) draft.getBody().get("items");
         assertNotNull(items);
         assertEquals(1, items.size());
         assertEquals("ThinkPad", items.get(0).get("description"));
@@ -88,16 +86,21 @@ class AiIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                post("/api/v1/ai/compare-quotations", admin.token(),
-                        Map.of("quotes", List.of(Map.of("supplier", "Solo", "amountMinor", 100))), Map.class)
+                post(
+                                "/api/v1/ai/compare-quotations",
+                                admin.token(),
+                                Map.of("quotes", List.of(Map.of("supplier", "Solo", "amountMinor", 100))),
+                                Map.class)
                         .getStatusCode());
 
         ResponseEntity<Map> compared = post(
                 "/api/v1/ai/compare-quotations",
                 admin.token(),
-                Map.of("quotes", List.of(
-                        Map.of("supplier", "Acme", "amountMinor", 179800),
-                        Map.of("supplier", "Globex", "amountMinor", 165000))),
+                Map.of(
+                        "quotes",
+                        List.of(
+                                Map.of("supplier", "Acme", "amountMinor", 179800),
+                                Map.of("supplier", "Globex", "amountMinor", 165000))),
                 Map.class);
         assertEquals(HttpStatus.OK, compared.getStatusCode());
         assertNotNull(compared.getBody());
@@ -110,7 +113,8 @@ class AiIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/ai/explain-spend", admin.token(), Map.of(), Map.class).getStatusCode());
+                post("/api/v1/ai/explain-spend", admin.token(), Map.of(), Map.class)
+                        .getStatusCode());
 
         String month = YearMonth.now(ZoneOffset.UTC).toString();
         ResponseEntity<Map> usage = get("/api/v1/ai/usage?period=" + month, admin.token(), Map.class);
@@ -131,7 +135,8 @@ class AiIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/ai/chat", worker.token(), Map.of("question", "Hi?"), String.class).getStatusCode());
+                post("/api/v1/ai/chat", worker.token(), Map.of("question", "Hi?"), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -150,10 +155,14 @@ class AiIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -161,15 +170,18 @@ class AiIT extends AbstractIntegrationTest {
     }
 
     private Fixture join(Fixture admin) {
-        String email =
-                "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
+        String email = "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -200,6 +212,5 @@ class AiIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

@@ -112,9 +112,11 @@ security gap, P2 is a quality or operational gap.
 The numbers above are the release-time record. Main has since added the
 transactional audit outbox (ADR-014), the SMTP notification transport,
 analytics projections, the demo seed contract test and the UI hardening.
-Current gates:
+The backend also moved to Java 25 LTS and Spring Boot 4.1.3 (Spring
+Framework 7, Security 7, Hibernate 7, Jackson 3, Flyway 12,
+Testcontainers 2, JUnit 6). Current gates:
 
-- Backend: 247 integration tests + 90 unit/ArchUnit, 90.7% line / 70.8%
+- Backend: 247 integration tests + 90 unit/ArchUnit, 90.7% line / 70.7%
   branch, JaCoCo floors met.
 - Frontend: 85 Vitest, 116 Playwright runs, production build clean.
 - Demo: `DemoSeederIT` pins every seeded surface so the walkthrough cannot

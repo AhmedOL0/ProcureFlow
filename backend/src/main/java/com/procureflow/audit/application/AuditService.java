@@ -1,6 +1,5 @@
 package com.procureflow.audit.application;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.audit.domain.AuditEvent;
 import com.procureflow.audit.domain.AuditOutboxEvent;
 import com.procureflow.audit.infrastructure.AuditEventRepository;
@@ -25,6 +24,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Append-only audit trail. Producers publish {@link AuditTrailLogged} inside
@@ -159,7 +159,7 @@ public class AuditService {
         }
         try {
             return json.writeValueAsString(redacted(payload));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             log.error("Audit payload is not serializable; storing the event without snapshots", e);
             return null;
         }

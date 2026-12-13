@@ -20,8 +20,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Supplier invoices: booked only on sent orders, a 3-way-match-lite that
@@ -32,15 +32,15 @@ class InvoiceIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void invoiceFromSentOrderCarriesMatch() {
         Fixture admin = provision(uniqueSlug("acme"));
         Flow flow = sentOrder(admin.token());
 
-        ResponseEntity<Map> created =
-                invoice(admin.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 2)));
+        ResponseEntity<Map> created = invoice(
+                admin.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 2)));
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         assertEquals("UNPAID", created.getBody().get("status"));
@@ -93,7 +93,11 @@ class InvoiceIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.CONFLICT,
-                invoice(admin.token(), order, "INV-001", List.of(Map.of("orderItemId", line(admin.token(), order), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                order,
+                                "INV-001",
+                                List.of(Map.of("orderItemId", line(admin.token(), order), "quantity", 1)))
                         .getStatusCode());
     }
 
@@ -104,15 +108,27 @@ class InvoiceIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.CREATED,
-                invoice(admin.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                flow.order(),
+                                "INV-001",
+                                List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
                         .getStatusCode());
         assertEquals(
                 HttpStatus.CREATED,
-                invoice(admin.token(), flow.order(), "INV-002", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                flow.order(),
+                                "INV-002",
+                                List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
                         .getStatusCode());
         assertEquals(
                 HttpStatus.CONFLICT,
-                invoice(admin.token(), flow.order(), "INV-003", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                flow.order(),
+                                "INV-003",
+                                List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
                         .getStatusCode());
     }
 
@@ -130,8 +146,7 @@ class InvoiceIT extends AbstractIntegrationTest {
                 "/api/v1/invoices/" + invoice + "/payments",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of("amountMinor", 1, "clientReference", "pay-" + UUID.randomUUID()),
-                        bearer(admin.token())),
+                        Map.of("amountMinor", 1, "clientReference", "pay-" + UUID.randomUUID()), bearer(admin.token())),
                 Map.class);
         assertEquals(HttpStatus.CONFLICT, overpaid.getStatusCode());
     }
@@ -141,8 +156,7 @@ class InvoiceIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         Flow flow = sentOrder(admin.token());
         UUID invoice = invoiceId(
-                admin.token(), flow.order(), "INV-001",
-                List.of(Map.of("orderItemId", flow.line(), "quantity", 2)));
+                admin.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 2)));
         String reference = "pay-" + UUID.randomUUID();
 
         Map<String, Object> first = pay(admin.token(), invoice, 50000L, reference);
@@ -160,15 +174,23 @@ class InvoiceIT extends AbstractIntegrationTest {
         Flow firstFlow = sentOrder(admin.token());
         Flow secondFlow = sentOrder(admin.token());
         UUID first = invoiceId(
-                admin.token(), firstFlow.order(), "INV-001",
+                admin.token(),
+                firstFlow.order(),
+                "INV-001",
                 List.of(Map.of("orderItemId", firstFlow.line(), "quantity", 1)));
         UUID second = invoiceId(
-                admin.token(), secondFlow.order(), "INV-002",
+                admin.token(),
+                secondFlow.order(),
+                "INV-002",
                 List.of(Map.of("orderItemId", secondFlow.line(), "quantity", 1)));
         String reference = "pay-" + UUID.randomUUID();
 
-        assertEquals(HttpStatus.OK, payResponse(admin.token(), first, 1000L, reference).getStatusCode());
-        assertEquals(HttpStatus.CONFLICT, payResponse(admin.token(), second, 1000L, reference).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                payResponse(admin.token(), first, 1000L, reference).getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                payResponse(admin.token(), second, 1000L, reference).getStatusCode());
     }
 
     @Test
@@ -180,11 +202,19 @@ class InvoiceIT extends AbstractIntegrationTest {
         invoiceId(admin.token(), first.order(), "INV-001", List.of(Map.of("orderItemId", first.line(), "quantity", 1)));
         assertEquals(
                 HttpStatus.CONFLICT,
-                invoice(admin.token(), second.order(), "INV-001", List.of(Map.of("orderItemId", second.line(), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                second.order(),
+                                "INV-001",
+                                List.of(Map.of("orderItemId", second.line(), "quantity", 1)))
                         .getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                invoice(admin.token(), first.order(), "INV-002", List.of(Map.of("orderItemId", second.line(), "quantity", 1)))
+                invoice(
+                                admin.token(),
+                                first.order(),
+                                "INV-002",
+                                List.of(Map.of("orderItemId", second.line(), "quantity", 1)))
                         .getStatusCode());
     }
 
@@ -231,9 +261,8 @@ class InvoiceIT extends AbstractIntegrationTest {
 
             var statusA = attemptA.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = attemptB.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
+            assertTrue((statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
 
             ResponseEntity<Map> list = get("/api/v1/invoices", admin.token(), Map.class);
             assertEquals(HttpStatus.OK, list.getStatusCode());
@@ -269,9 +298,8 @@ class InvoiceIT extends AbstractIntegrationTest {
 
             var statusA = attemptA.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = attemptB.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.OK && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.OK));
+            assertTrue((statusA == HttpStatus.OK && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.OK));
 
             ResponseEntity<Map> fetched = get("/api/v1/invoices/" + invoice, admin.token(), Map.class);
             assertEquals(HttpStatus.OK, fetched.getStatusCode());
@@ -288,12 +316,13 @@ class InvoiceIT extends AbstractIntegrationTest {
         Fixture tenantA = provision(uniqueSlug("acme"));
         Fixture tenantB = provision(uniqueSlug("globex"));
         Flow flow = sentOrder(tenantA.token());
-        UUID invoice =
-                invoiceId(tenantA.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)));
+        UUID invoice = invoiceId(
+                tenantA.token(), flow.order(), "INV-001", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)));
 
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/invoices/" + invoice, tenantB.token(), String.class).getStatusCode());
+                get("/api/v1/invoices/" + invoice, tenantB.token(), String.class)
+                        .getStatusCode());
         ResponseEntity<Map> list = get("/api/v1/invoices", tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
@@ -302,7 +331,11 @@ class InvoiceIT extends AbstractIntegrationTest {
         UUID ownOrder = sentOrder(tenantB.token()).order();
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                invoice(tenantB.token(), flow.order(), "INV-9", List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
+                invoice(
+                                tenantB.token(),
+                                flow.order(),
+                                "INV-9",
+                                List.of(Map.of("orderItemId", flow.line(), "quantity", 1)))
                         .getStatusCode());
         assertNotNull(ownOrder);
     }
@@ -321,10 +354,14 @@ class InvoiceIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -333,10 +370,7 @@ class InvoiceIT extends AbstractIntegrationTest {
 
     private UUID supplier(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/suppliers",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", name), bearer(token)),
-                Map.class);
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
@@ -349,8 +383,10 @@ class InvoiceIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(Map.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -361,7 +397,8 @@ class InvoiceIT extends AbstractIntegrationTest {
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", requester, Map.of(), Map.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.CREATED,
                 rest.exchange(
@@ -385,9 +422,14 @@ class InvoiceIT extends AbstractIntegrationTest {
     }
 
     private Flow sentOrder(String token) {
-        UUID order = order(token, approved(token), supplier(token, "Acme-" + UUID.randomUUID().toString().substring(0, 6)));
+        UUID order = order(
+                token,
+                approved(token),
+                supplier(token, "Acme-" + UUID.randomUUID().toString().substring(0, 6)));
         assertEquals(
-                HttpStatus.OK, post("/api/v1/purchase-orders/" + order + "/send", token, Map.of(), Map.class).getStatusCode());
+                HttpStatus.OK,
+                post("/api/v1/purchase-orders/" + order + "/send", token, Map.of(), Map.class)
+                        .getStatusCode());
         return new Flow(order, line(token, order));
     }
 
@@ -396,7 +438,8 @@ class InvoiceIT extends AbstractIntegrationTest {
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, token, Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         assertNotNull(lines);
         return UUID.fromString(lines.get(0).get("id").toString());
     }
@@ -407,8 +450,10 @@ class InvoiceIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "clientReference", "rcv-" + UUID.randomUUID(),
-                                "lines", List.of(Map.of("itemId", line, "quantity", qty))),
+                                "clientReference",
+                                "rcv-" + UUID.randomUUID(),
+                                "lines",
+                                List.of(Map.of("itemId", line, "quantity", qty))),
                         bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.OK, response.getStatusCode());
@@ -444,8 +489,7 @@ class InvoiceIT extends AbstractIntegrationTest {
         return rest.exchange(
                 "/api/v1/invoices/" + invoice + "/payments",
                 HttpMethod.POST,
-                new HttpEntity<>(
-                        Map.of("amountMinor", amount, "clientReference", reference), bearer(token)),
+                new HttpEntity<>(Map.of("amountMinor", amount, "clientReference", reference), bearer(token)),
                 Map.class);
     }
 
@@ -459,9 +503,7 @@ class InvoiceIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 
-    private record Flow(UUID order, UUID line) {
-    }
+    private record Flow(UUID order, UUID line) {}
 }

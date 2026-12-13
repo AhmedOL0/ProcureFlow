@@ -23,8 +23,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Budget pots and in-transaction reservation: approving holds the total,
@@ -36,7 +36,7 @@ class BudgetIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void approveReservesBudget() {
@@ -44,7 +44,8 @@ class BudgetIT extends AbstractIntegrationTest {
         UUID budget = createBudget(admin.token(), "Ops", currentPeriod(), 500000L, "MAD");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
 
         ResponseEntity<Map> fetched = get("/api/v1/budgets/" + budget, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
@@ -64,7 +65,8 @@ class BudgetIT extends AbstractIntegrationTest {
         createBudget(admin.token(), "Ops", currentPeriod(), 100000L, "MAD");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
 
         ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + request, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
@@ -73,7 +75,8 @@ class BudgetIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/approvals/decisions?requestId=" + request, admin.token(), String.class).getStatusCode());
+                get("/api/v1/approvals/decisions?requestId=" + request, admin.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -81,7 +84,8 @@ class BudgetIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
     }
 
     @Test
@@ -90,7 +94,8 @@ class BudgetIT extends AbstractIntegrationTest {
         UUID budget = createBudget(admin.token(), "Ops", currentPeriod(), 500000L, "MAD");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "REJECTED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(admin.token(), request, "REJECTED").getStatusCode());
         assertEquals(0L, reserved(admin.token(), budget));
     }
 
@@ -100,11 +105,12 @@ class BudgetIT extends AbstractIntegrationTest {
         UUID budget = createBudget(admin.token(), "Ops", currentPeriod(), 500000L, "MAD");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
         assertEquals(179800L, reserved(admin.token(), budget));
 
-        ResponseEntity<Map> cancelled = post(
-                "/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
+        ResponseEntity<Map> cancelled =
+                post("/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
         assertEquals(HttpStatus.OK, cancelled.getStatusCode());
         assertEquals(0L, reserved(admin.token(), budget));
     }
@@ -124,9 +130,8 @@ class BudgetIT extends AbstractIntegrationTest {
 
             var statusA = a.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = b.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
+            assertTrue((statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
             assertEquals(179800L, reserved(admin.token(), budget));
         } finally {
             pool.shutdownNow();
@@ -144,11 +149,7 @@ class BudgetIT extends AbstractIntegrationTest {
             Future<ResponseEntity<Map>> approval = pool.submit(decideAfterGate(gate, admin.token(), request));
             Future<ResponseEntity<Map>> cancellation = pool.submit(() -> {
                 gate.await(30, TimeUnit.SECONDS);
-                return post(
-                        "/api/v1/purchase-requests/" + request + "/cancel",
-                        admin.token(),
-                        Map.of(),
-                        Map.class);
+                return post("/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
             });
             gate.countDown();
 
@@ -170,7 +171,8 @@ class BudgetIT extends AbstractIntegrationTest {
         UUID budget = createBudget(tenantA.token(), "Ops", currentPeriod(), 500000L, "MAD");
 
         assertEquals(
-                HttpStatus.NOT_FOUND, get("/api/v1/budgets/" + budget, tenantB.token(), String.class).getStatusCode());
+                HttpStatus.NOT_FOUND,
+                get("/api/v1/budgets/" + budget, tenantB.token(), String.class).getStatusCode());
 
         ResponseEntity<Map> list = get("/api/v1/budgets", tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
@@ -178,7 +180,8 @@ class BudgetIT extends AbstractIntegrationTest {
         assertTrue(((List<?>) list.getBody().get("content")).isEmpty());
 
         UUID foreign = submitted(tenantB.token());
-        assertEquals(HttpStatus.CREATED, decide(tenantB.token(), foreign, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(tenantB.token(), foreign, "APPROVED").getStatusCode());
         assertEquals(0L, reserved(tenantA.token(), budget));
     }
 
@@ -219,9 +222,7 @@ class BudgetIT extends AbstractIntegrationTest {
                         .getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                createBudgetRaw(
-                                admin.token(),
-                                Map.of("name", "Ops", "period", currentPeriod(), "amountMinor", -5))
+                createBudgetRaw(admin.token(), Map.of("name", "Ops", "period", currentPeriod(), "amountMinor", -5))
                         .getStatusCode());
     }
 
@@ -231,7 +232,8 @@ class BudgetIT extends AbstractIntegrationTest {
         createBudget(admin.token(), "Ops", currentPeriod(), 500000L, "EUR");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
     }
 
     @Test
@@ -241,7 +243,8 @@ class BudgetIT extends AbstractIntegrationTest {
         UUID mad = createBudget(admin.token(), "MAD tight", currentPeriod(), 300000L, "MAD");
         UUID request = submitted(admin.token());
 
-        assertEquals(HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CREATED, decide(admin.token(), request, "APPROVED").getStatusCode());
         assertEquals(179800L, reserved(admin.token(), mad));
         assertEquals(0L, reserved(admin.token(), eur));
     }
@@ -264,10 +267,14 @@ class BudgetIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -302,8 +309,8 @@ class BudgetIT extends AbstractIntegrationTest {
         ResponseEntity<byte[]> exported = getBytes("/api/v1/budgets/export.xlsx", admin.token());
         assertEquals(HttpStatus.OK, exported.getStatusCode());
         assertNotNull(exported.getBody());
-        try (org.apache.poi.ss.usermodel.Workbook book = new org.apache.poi.xssf.usermodel.XSSFWorkbook(
-                new java.io.ByteArrayInputStream(exported.getBody()))) {
+        try (org.apache.poi.ss.usermodel.Workbook book =
+                new org.apache.poi.xssf.usermodel.XSSFWorkbook(new java.io.ByteArrayInputStream(exported.getBody()))) {
             var row = book.getSheet("Budgets").getRow(1);
             assertEquals("Ops", row.getCell(0).getStringCellValue());
             assertEquals(5000.0, row.getCell(2).getNumericCellValue());
@@ -313,8 +320,8 @@ class BudgetIT extends AbstractIntegrationTest {
     @Test
     void budgetImportCreatesPots() {
         Fixture admin = provision(uniqueSlug("acme"));
-        String csv = "name,period,amount,currency\nOps," + currentPeriod() + ",50000.00,MAD\nTravel,"
-                + currentPeriod() + ",1200.50,EUR\n";
+        String csv = "name,period,amount,currency\nOps," + currentPeriod() + ",50000.00,MAD\nTravel," + currentPeriod()
+                + ",1200.50,EUR\n";
         ResponseEntity<Map> imported =
                 importFile(admin.token(), "budgets.csv", csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         assertEquals(HttpStatus.OK, imported.getStatusCode());
@@ -341,7 +348,8 @@ class BudgetIT extends AbstractIntegrationTest {
         ResponseEntity<Map> list = get("/api/v1/budgets?size=100", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
-        List<Map<String, Object>> content = (List<Map<String, Object>>) list.getBody().get("content");
+        List<Map<String, Object>> content =
+                (List<Map<String, Object>>) list.getBody().get("content");
         Map<String, Object> row = content.stream()
                 .filter(item -> "Comma".equals(item.get("name")))
                 .findFirst()
@@ -400,7 +408,8 @@ class BudgetIT extends AbstractIntegrationTest {
     private ResponseEntity<Map> importFile(String token, String filename, byte[] content) {
         org.springframework.http.HttpHeaders headers = bearer(token);
         headers.setContentType(org.springframework.http.MediaType.MULTIPART_FORM_DATA);
-        org.springframework.util.MultiValueMap<String, Object> body = new org.springframework.util.LinkedMultiValueMap<>();
+        org.springframework.util.MultiValueMap<String, Object> body =
+                new org.springframework.util.LinkedMultiValueMap<>();
         body.add("file", new org.springframework.core.io.ByteArrayResource(content) {
             @Override
             public String getFilename() {
@@ -423,8 +432,10 @@ class BudgetIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(Map.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -457,6 +468,5 @@ class BudgetIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

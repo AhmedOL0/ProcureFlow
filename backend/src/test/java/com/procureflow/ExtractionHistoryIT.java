@@ -22,9 +22,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.mongodb.MongoDBContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * AI extraction history in MongoDB: validated drafts persist with
@@ -35,7 +35,7 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Container
     static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0");
@@ -43,7 +43,7 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
     @DynamicPropertySource
     static void mongo(DynamicPropertyRegistry registry) {
         registry.add(
-                "spring.data.mongodb.uri",
+                "spring.mongodb.uri",
                 () -> MONGO.getConnectionString() + "/extractions-test?serverSelectionTimeoutMS=2000");
     }
 
@@ -58,8 +58,8 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
     void extractPersistsValidatedDraftAndListsIt() {
         Fixture admin = provision(uniqueSlug("acme"));
 
-        ResponseEntity<Map> draft = post(
-                "/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
+        ResponseEntity<Map> draft =
+                post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         assertEquals(HttpStatus.OK, draft.getStatusCode());
         assertEquals("Laptops", draft.getBody().get("title"));
 
@@ -67,7 +67,8 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.OK, history.getStatusCode());
         assertNotNull(history.getBody());
         assertEquals(1L, ((Number) history.getBody().get("totalElements")).longValue());
-        List<Map<String, Object>> content = (List<Map<String, Object>>) history.getBody().get("content");
+        List<Map<String, Object>> content =
+                (List<Map<String, Object>>) history.getBody().get("content");
         Map<String, Object> row = content.get(0);
         assertEquals("Laptops", row.get("title"));
         assertEquals("fake-test", row.get("modelIdentifier"));
@@ -87,11 +88,13 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
-        String id = ((List<Map<String, Object>>) history.getBody().get("content")).get(0).get("id").toString();
+        String id = ((List<Map<String, Object>>) history.getBody().get("content"))
+                .get(0)
+                .get("id")
+                .toString();
 
         Fixture other = provision(uniqueSlug("globex"));
-        ResponseEntity<Map> foreignList =
-                get("/api/v1/ai/extractions?page=0&size=20", other.token(), Map.class);
+        ResponseEntity<Map> foreignList = get("/api/v1/ai/extractions?page=0&size=20", other.token(), Map.class);
         assertEquals(HttpStatus.OK, foreignList.getStatusCode());
         assertEquals(0L, ((Number) foreignList.getBody().get("totalElements")).longValue());
 
@@ -111,7 +114,8 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         AuthResponse member = joinAsMember(admin, "member@member.test");
         assertEquals(
                 HttpStatus.FORBIDDEN,
-                get("/api/v1/ai/extractions?page=0&size=20", member.accessToken(), Map.class).getStatusCode());
+                get("/api/v1/ai/extractions?page=0&size=20", member.accessToken(), Map.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -120,12 +124,17 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
-        String id = ((List<Map<String, Object>>) history.getBody().get("content")).get(0).get("id").toString();
+        String id = ((List<Map<String, Object>>) history.getBody().get("content"))
+                .get(0)
+                .get("id")
+                .toString();
 
         HttpHeaders headers = bearer(admin.token());
         headers.set("Idempotency-Key", "key-" + UUID.randomUUID());
         ResponseEntity<Map> created = rest.exchange(
-                "/api/v1/ai/extractions/" + id + "/request", HttpMethod.POST, new HttpEntity<>(null, headers),
+                "/api/v1/ai/extractions/" + id + "/request",
+                HttpMethod.POST,
+                new HttpEntity<>(null, headers),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
@@ -148,7 +157,10 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
-        String id = ((List<Map<String, Object>>) history.getBody().get("content")).get(0).get("id").toString();
+        String id = ((List<Map<String, Object>>) history.getBody().get("content"))
+                .get(0)
+                .get("id")
+                .toString();
 
         String key = "key-" + UUID.randomUUID();
         ResponseEntity<Map> first = createFromExtraction(admin.token(), id, key);
@@ -164,13 +176,18 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
-        String id = ((List<Map<String, Object>>) history.getBody().get("content")).get(0).get("id").toString();
+        String id = ((List<Map<String, Object>>) history.getBody().get("content"))
+                .get(0)
+                .get("id")
+                .toString();
 
         Fixture other = provision(uniqueSlug("globex"));
         HttpHeaders headers = bearer(other.token());
         headers.set("Idempotency-Key", "key-" + UUID.randomUUID());
         ResponseEntity<Map> foreign = rest.exchange(
-                "/api/v1/ai/extractions/" + id + "/request", HttpMethod.POST, new HttpEntity<>(null, headers),
+                "/api/v1/ai/extractions/" + id + "/request",
+                HttpMethod.POST,
+                new HttpEntity<>(null, headers),
                 Map.class);
         assertEquals(HttpStatus.NOT_FOUND, foreign.getStatusCode());
     }
@@ -180,7 +197,10 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         Fixture admin = provision(uniqueSlug("acme"));
         post("/api/v1/ai/extract-request", admin.token(), Map.of("question", "20 laptops please"), Map.class);
         ResponseEntity<Map> history = get("/api/v1/ai/extractions?page=0&size=20", admin.token(), Map.class);
-        String id = ((List<Map<String, Object>>) history.getBody().get("content")).get(0).get("id").toString();
+        String id = ((List<Map<String, Object>>) history.getBody().get("content"))
+                .get(0)
+                .get("id")
+                .toString();
 
         // MEMBER carries procurement:request but not ai:use; the endpoint
         // requires both, so the missing one answers 403.
@@ -201,7 +221,9 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         HttpHeaders headers = bearer(token);
         headers.set("Idempotency-Key", key);
         return rest.exchange(
-                "/api/v1/ai/extractions/" + id + "/request", HttpMethod.POST, new HttpEntity<>(null, headers),
+                "/api/v1/ai/extractions/" + id + "/request",
+                HttpMethod.POST,
+                new HttpEntity<>(null, headers),
                 Map.class);
     }
 
@@ -230,10 +252,14 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -262,6 +288,5 @@ class ExtractionHistoryIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

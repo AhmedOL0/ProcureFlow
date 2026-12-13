@@ -3,6 +3,7 @@ package com.procureflow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -21,10 +22,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Event-driven inbox: submitting and deciding a request notifies the
@@ -35,7 +34,7 @@ class NotificationIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -78,8 +77,7 @@ class NotificationIT extends AbstractIntegrationTest {
         assertEquals(1, inbox(worker.token()).size());
         assertTrue(inbox(admin.token()).isEmpty());
 
-        UUID foreign = UUID.fromString(
-                inbox(worker.token()).get(0).get("id").toString());
+        UUID foreign = UUID.fromString(inbox(worker.token()).get(0).get("id").toString());
         ResponseEntity<String> forbidden = rest.exchange(
                 "/api/v1/notifications/" + foreign + "/read",
                 HttpMethod.PATCH,
@@ -120,7 +118,8 @@ class NotificationIT extends AbstractIntegrationTest {
         createBudget(admin.token(), 100000L);
         UUID request = submitted(requester, "Laptops");
 
-        assertEquals(HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT, decide(admin.token(), request, "APPROVED").getStatusCode());
 
         List<Map<String, Object>> rows = inbox(requester);
         assertEquals(1, rows.size());
@@ -135,8 +134,7 @@ class NotificationIT extends AbstractIntegrationTest {
 
         assertTrue(inbox(tenantB.token()).isEmpty());
 
-        UUID foreign = UUID.fromString(
-                inbox(tenantA.token()).get(0).get("id").toString());
+        UUID foreign = UUID.fromString(inbox(tenantA.token()).get(0).get("id").toString());
         assertEquals(
                 HttpStatus.NOT_FOUND,
                 rest.exchange(
@@ -177,7 +175,8 @@ class NotificationIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                get("/api/v1/notifications?size=101", admin.token(), String.class).getStatusCode());
+                get("/api/v1/notifications?size=101", admin.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -196,7 +195,8 @@ class NotificationIT extends AbstractIntegrationTest {
         ResponseEntity<Map> unread = get("/api/v1/notifications?unreadOnly=true", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, unread.getStatusCode());
         assertNotNull(unread.getBody());
-        List<Map<String, Object>> rows = (List<Map<String, Object>>) unread.getBody().get("content");
+        List<Map<String, Object>> rows =
+                (List<Map<String, Object>>) unread.getBody().get("content");
         assertEquals(1, rows.size());
         assertEquals(Boolean.FALSE, rows.get(0).get("read"));
         assertEquals(1L, ((Number) unread.getBody().get("totalElements")).longValue());
@@ -211,10 +211,14 @@ class NotificationIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -222,15 +226,18 @@ class NotificationIT extends AbstractIntegrationTest {
     }
 
     private Fixture join(Fixture admin) {
-        String email =
-                "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
+        String email = "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -263,8 +270,10 @@ class NotificationIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", title,
-                                "items", List.of(Map.of(
+                                "title",
+                                title,
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -273,8 +282,7 @@ class NotificationIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         assertNotNull(created.getBody());
         UUID id = UUID.fromString(created.getBody().get("id").toString());
-        ResponseEntity<Map> submitted =
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class);
+        ResponseEntity<Map> submitted = post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         return id;
     }
@@ -300,10 +308,14 @@ class NotificationIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "name", "Ops",
-                                "period", YearMonth.now(ZoneOffset.UTC).toString(),
-                                "amountMinor", amount,
-                                "currency", "MAD"),
+                                "name",
+                                "Ops",
+                                "period",
+                                YearMonth.now(ZoneOffset.UTC).toString(),
+                                "amountMinor",
+                                amount,
+                                "currency",
+                                "MAD"),
                         bearer(token)),
                 Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
@@ -319,6 +331,5 @@ class NotificationIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

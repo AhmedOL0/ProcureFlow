@@ -59,7 +59,7 @@ for the permission matrix):
 
 ## Architecture
 
-Modular Spring Boot monolith (Java 21) + Angular SPA, PostgreSQL.
+Modular Spring Boot monolith (Java 25 LTS) + Angular SPA, PostgreSQL.
 Business domains own their code vertically
 (`domain / application / infrastructure / api`); ArchUnit tests enforce the
 boundaries in CI. Twelve modules: identity, organization, supplier,
@@ -87,7 +87,7 @@ port with validated, KPI-cited outputs instead of a chat widget stapled on.
 | Layer | Choice |
 |---|---|
 | Frontend | Angular 21, TypeScript, Signals, RxJS, Reactive Forms, Vitest, Playwright |
-| Backend | Java 21, Spring Boot 3.5, Security, Data JPA, Flyway, ArchUnit |
+| Backend | Java 25 LTS, Spring Boot 4.1, Security 7, Hibernate 7, Flyway 12, Jackson 3, ArchUnit |
 | Data | PostgreSQL 16 (Flyway V1-V23, no `ddl-auto=create` in prod), MongoDB 8 (AI extraction history only, derived + TTL) |
 | AI | Groq (`openai/gpt-oss-120b`) behind an `AiProvider` port (backend only; needs `GROQ_API_KEY` + `AI_ENABLED=true`) |
 | Mail | Brevo SMTP behind `MailPort` and `NotificationTransport` (log sink by default; needs `MAIL_*` + `MAIL_PROVIDER=smtp`) |
@@ -95,7 +95,7 @@ port with validated, KPI-cited outputs instead of a chat widget stapled on.
 
 ## Local development
 
-Prerequisites: JDK 21 with `JAVA_HOME` set (the standard Maven wrapper
+Prerequisites: JDK 25 LTS with `JAVA_HOME` set (the standard Maven wrapper
 requires it), Node 24, Docker.
 
 ```bash
@@ -222,7 +222,7 @@ AI token usage is metered per tenant in `ai_usage`. Failures carry
 
 ## CI/CD
 
-`.github/workflows/`: `backend-ci.yml` (verify + JaCoCo artifact),
+`.github/workflows/`: `backend-ci.yml` (JDK 25 verify + JaCoCo artifact),
 `frontend-ci.yml` (build + Vitest + Playwright + changed-file Prettier),
 `contract-ci.yml` (generated API types match the live contract),
 `infrastructure-ci.yml` (Docker image builds, compose, Terraform,

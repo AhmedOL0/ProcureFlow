@@ -1,6 +1,5 @@
 package com.procureflow.identity.infrastructure;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.organization.infrastructure.web.TenantFilter;
 import com.procureflow.shared.web.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,7 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -21,7 +19,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Stateless security chain: no sessions, no CSRF (Bearer tokens are not
@@ -41,15 +41,15 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain filterChain(
-            HttpSecurity http, JwtAuthenticationFilter jwtFilter, ObjectMapper objectMapper) throws Exception {
+    SecurityFilterChain filterChain(HttpSecurity http, JwtAuthenticationFilter jwtFilter, ObjectMapper objectMapper)
+            throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
-                .headers(headers -> headers
-                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                .headers(headers -> headers.httpStrictTransportSecurity(
+                                hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
                         .frameOptions(frame -> frame.deny()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .exceptionHandling(e -> e
-                        .authenticationEntryPoint(jsonEntryPoint(objectMapper, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"))
+                .exceptionHandling(e -> e.authenticationEntryPoint(
+                                jsonEntryPoint(objectMapper, HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED"))
                         .accessDeniedHandler(jsonDeniedHandler(objectMapper)))
                 .authorizeHttpRequests(auth -> auth
                         // CORS preflights carry no credentials by spec; the actual
@@ -100,12 +100,11 @@ public class SecurityConfig {
     }
 
     private AccessDeniedHandler jsonDeniedHandler(ObjectMapper mapper) {
-        return (request, response, ex) ->
-                writeProblem(mapper, response, HttpStatus.FORBIDDEN, "FORBIDDEN");
+        return (request, response, ex) -> writeProblem(mapper, response, HttpStatus.FORBIDDEN, "FORBIDDEN");
     }
 
-    private void writeProblem(
-            ObjectMapper mapper, HttpServletResponse response, HttpStatus status, String code) throws IOException {
+    private void writeProblem(ObjectMapper mapper, HttpServletResponse response, HttpStatus status, String code)
+            throws IOException {
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         mapper.writeValue(response.getOutputStream(), ApiError.of(code, status.getReasonPhrase()));

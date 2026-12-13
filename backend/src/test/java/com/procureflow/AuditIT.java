@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
 
 import com.procureflow.identity.api.AuthResponse;
 import com.procureflow.identity.application.MailPort;
@@ -20,10 +21,8 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
-
-import static org.mockito.Mockito.verify;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Append-only audit trail: decisions, order transitions, invoices and
@@ -34,7 +33,7 @@ class AuditIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -134,8 +133,8 @@ class AuditIT extends AbstractIntegrationTest {
         assertTrue(inviteRows.stream().anyMatch(row -> "INVITE_ISSUED".equals(row.get("action"))));
         assertTrue(inviteRows.stream().anyMatch(row -> "INVITE_REVOKED".equals(row.get("action"))));
 
-        ResponseEntity<Map> supplier = post(
-                "/api/v1/suppliers", admin.token(), Map.of("name", "Audit Parts"), Map.class);
+        ResponseEntity<Map> supplier =
+                post("/api/v1/suppliers", admin.token(), Map.of("name", "Audit Parts"), Map.class);
         assertEquals(HttpStatus.CREATED, supplier.getStatusCode());
         assertNotNull(supplier.getBody());
         UUID supplierId = UUID.fromString(supplier.getBody().get("id").toString());
@@ -158,8 +157,8 @@ class AuditIT extends AbstractIntegrationTest {
         assertTrue(supplierRows.stream().anyMatch(row -> "SUPPLIER_UPDATED".equals(row.get("action"))));
         assertTrue(supplierRows.stream().anyMatch(row -> "SUPPLIER_DELETED".equals(row.get("action"))));
 
-        ResponseEntity<Map> department = post(
-                "/api/v1/departments", admin.token(), Map.of("name", "Audit Ops"), Map.class);
+        ResponseEntity<Map> department =
+                post("/api/v1/departments", admin.token(), Map.of("name", "Audit Ops"), Map.class);
         assertEquals(HttpStatus.CREATED, department.getStatusCode());
         assertNotNull(department.getBody());
         UUID departmentId = UUID.fromString(department.getBody().get("id").toString());
@@ -224,8 +223,10 @@ class AuditIT extends AbstractIntegrationTest {
 
         ResponseEntity<Map> page1 = get("/api/v1/audit-events?size=1&page=1", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, page1.getStatusCode());
-        List<Map<String, Object>> rows0 = (List<Map<String, Object>>) page0.getBody().get("content");
-        List<Map<String, Object>> rows1 = (List<Map<String, Object>>) page1.getBody().get("content");
+        List<Map<String, Object>> rows0 =
+                (List<Map<String, Object>>) page0.getBody().get("content");
+        List<Map<String, Object>> rows1 =
+                (List<Map<String, Object>>) page1.getBody().get("content");
         assertEquals(1, rows1.size());
         assertNotEquals(rows0.get(0).get("id"), rows1.get(0).get("id"));
 
@@ -237,7 +238,8 @@ class AuditIT extends AbstractIntegrationTest {
                 get("/api/v1/audit-events?size=0", admin.token(), String.class).getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                get("/api/v1/audit-events?size=101", admin.token(), String.class).getStatusCode());
+                get("/api/v1/audit-events?size=101", admin.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -276,27 +278,37 @@ class AuditIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         assertNotNull(response.getBody().user());
-        return new Fixture(slug, response.getBody().accessToken(), response.getBody().user().id());
+        return new Fixture(
+                slug,
+                response.getBody().accessToken(),
+                response.getBody().user().id());
     }
 
     private Fixture join(Fixture admin) {
-        String email =
-                "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
+        String email = "worker-" + UUID.randomUUID().toString().substring(0, 8) + "@" + admin.slug() + ".test";
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", admin.slug(),
-                        "inviteToken", inviteToken(admin.token(), email)),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        admin.slug(),
+                        "inviteToken",
+                        inviteToken(admin.token(), email)),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -348,8 +360,10 @@ class AuditIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(Map.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -360,7 +374,8 @@ class AuditIT extends AbstractIntegrationTest {
         UUID id = UUID.fromString(created.getBody().get("id").toString());
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + id + "/submit", token, Map.of(), Map.class)
+                        .getStatusCode());
         return id;
     }
 
@@ -381,10 +396,7 @@ class AuditIT extends AbstractIntegrationTest {
 
     private UUID supplier(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/suppliers",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", name), bearer(token)),
-                Map.class);
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
@@ -405,7 +417,8 @@ class AuditIT extends AbstractIntegrationTest {
         UUID order = order(token, request, supplier);
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-orders/" + order + "/send", token, Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-orders/" + order + "/send", token, Map.of(), Map.class)
+                        .getStatusCode());
         return order;
     }
 
@@ -414,7 +427,8 @@ class AuditIT extends AbstractIntegrationTest {
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, token, Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         assertNotNull(lines);
         return UUID.fromString(lines.get(0).get("id").toString());
     }
@@ -442,9 +456,7 @@ class AuditIT extends AbstractIntegrationTest {
                                 "/api/v1/invoices/" + invoice + "/payments",
                                 HttpMethod.POST,
                                 new HttpEntity<>(
-                                        Map.of(
-                                                "amountMinor", amount,
-                                                "clientReference", "pay-" + UUID.randomUUID()),
+                                        Map.of("amountMinor", amount, "clientReference", "pay-" + UUID.randomUUID()),
                                         bearer(token)),
                                 Map.class)
                         .getStatusCode());
@@ -460,6 +472,5 @@ class AuditIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token, UUID userId) {
-    }
+    private record Fixture(String slug, String token, UUID userId) {}
 }

@@ -1,10 +1,10 @@
 package com.procureflow.ai.application;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.shared.web.ApiException;
 import java.util.ArrayList;
 import java.util.List;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Provider-output validation. Anything the model returns is untrusted until
@@ -83,9 +83,7 @@ public final class AiValidator {
         return node.has(field) && node.get(field).isTextual() ? node.get(field).asText() : null;
     }
 
-    public record DraftRequest(String title, String priority, List<DraftItem> items) {
-    }
+    public record DraftRequest(String title, String priority, List<DraftItem> items) {}
 
-    public record DraftItem(String description, int quantity, long unitPriceMinor) {
-    }
+    public record DraftItem(String description, int quantity, long unitPriceMinor) {}
 }

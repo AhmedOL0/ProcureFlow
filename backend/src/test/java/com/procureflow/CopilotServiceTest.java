@@ -9,7 +9,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.ai.application.AiCompletionRequest;
 import com.procureflow.ai.application.AiCompletionResult;
 import com.procureflow.ai.application.AiProvider;
@@ -31,6 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Copilot with no provider available: every use case answers 503 before
@@ -42,8 +42,15 @@ class CopilotServiceTest {
     @Test
     void chatWithoutProviderBeanIsUnavailable() {
         CopilotService copilot = new CopilotService(
-                emptyProviders(), null, null, mock(ExtractionRecordRepository.class), mock(RequestDrafting.class),
-                null, null, null, null);
+                emptyProviders(),
+                null,
+                null,
+                mock(ExtractionRecordRepository.class),
+                mock(RequestDrafting.class),
+                null,
+                null,
+                null,
+                null);
         assertUnavailable(() -> copilot.chat("acme", "How much?"));
     }
 
@@ -83,13 +90,9 @@ class CopilotServiceTest {
                 singletonProviders(new AiProvider() {
                     @Override
                     public AiCompletionResult complete(AiCompletionRequest request) {
-                        return new AiCompletionResult(
-                                """
+                        return new AiCompletionResult("""
                                 {"title": "Laptops", "priority": "HIGH",
-                                 "items": [{"description": "ThinkPad", "quantity": 20, "unitPriceMinor": 89900}]}""",
-                                "fake-test",
-                                12,
-                                30);
+                                 "items": [{"description": "ThinkPad", "quantity": 20, "unitPriceMinor": 89900}]}""", "fake-test", 12, 30);
                     }
 
                     @Override
@@ -121,14 +124,19 @@ class CopilotServiceTest {
         UUID tenantId = UUID.randomUUID();
         AiUsageRecordRepository usage = mock(AiUsageRecordRepository.class);
         when(usage.aggregateByFeature(tenantId))
-                .thenReturn(List.of(
-                        new Object[] {"copilot", 2L, 30L, 40L},
-                        new Object[] {"extract", 1L, 12L, 30L}));
+                .thenReturn(List.of(new Object[] {"copilot", 2L, 30L, 40L}, new Object[] {"extract", 1L, 12L, 30L}));
         TenantProvisioning tenants = mock(TenantProvisioning.class);
         when(tenants.requireTenantId("acme")).thenReturn(tenantId);
         CopilotService copilot = new CopilotService(
-                emptyProviders(), null, usage, mock(ExtractionRecordRepository.class), mock(RequestDrafting.class),
-                tenants, new ObjectMapper(), null, null);
+                emptyProviders(),
+                null,
+                usage,
+                mock(ExtractionRecordRepository.class),
+                mock(RequestDrafting.class),
+                tenants,
+                new ObjectMapper(),
+                null,
+                null);
 
         CopilotService.UsageView view = copilot.usage("acme", null);
 
@@ -168,7 +176,13 @@ class CopilotServiceTest {
                         return false;
                     }
                 }),
-                null, null, mock(ExtractionRecordRepository.class), mock(RequestDrafting.class), null, null, null,
+                null,
+                null,
+                mock(ExtractionRecordRepository.class),
+                mock(RequestDrafting.class),
+                null,
+                null,
+                null,
                 null);
         assertUnavailable(() -> copilot.extract("acme", "20 laptops"));
     }

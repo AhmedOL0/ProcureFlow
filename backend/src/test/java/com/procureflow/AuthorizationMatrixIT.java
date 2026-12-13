@@ -18,8 +18,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Per-route authorization matrix: a plain MEMBER is denied (403) on every
@@ -32,7 +32,7 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void memberIsDeniedAuthorityRoutesButKeepsAuthenticatedReads() {
@@ -42,56 +42,81 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/suppliers", member, Map.of("name", "Matrix"), String.class).getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                        "/api/v1/purchase-orders",
-                        member,
-                        Map.of("requestId", UUID.randomUUID(), "supplierId", UUID.randomUUID()),
-                        String.class)
-                .getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                        "/api/v1/invoices",
-                        member,
-                        Map.of(
-                                "orderId", UUID.randomUUID(),
-                                "number", "M-1",
-                                "lines", List.of(Map.of("orderItemId", UUID.randomUUID(), "quantity", 1))),
-                        String.class)
-                .getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                        "/api/v1/budgets",
-                        member,
-                        Map.of("name", "Matrix", "period", "2026-10", "amountMinor", 1000),
-                        String.class)
-                .getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                        "/api/v1/departments", member, Map.of("name", "Matrix"), String.class)
-                .getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, post(
-                        "/api/v1/approvals/workflows",
-                        member,
-                        Map.of("name", "Matrix", "minAmountMinor", 0, "escalateAfterDays", 3),
-                        String.class)
-                .getStatusCode());
+                post("/api/v1/suppliers", member, Map.of("name", "Matrix"), String.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/ai/chat", member, Map.of("question", "hi"), String.class).getStatusCode());
-
-        assertEquals(HttpStatus.FORBIDDEN, get("/api/v1/users", member, String.class).getStatusCode());
+                post(
+                                "/api/v1/purchase-orders",
+                                member,
+                                Map.of("requestId", UUID.randomUUID(), "supplierId", UUID.randomUUID()),
+                                String.class)
+                        .getStatusCode());
         assertEquals(
-                HttpStatus.FORBIDDEN, get("/api/v1/audit-events", member, String.class).getStatusCode());
-        assertEquals(HttpStatus.FORBIDDEN, get("/api/v1/budgets", member, String.class).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                post(
+                                "/api/v1/invoices",
+                                member,
+                                Map.of(
+                                        "orderId", UUID.randomUUID(),
+                                        "number", "M-1",
+                                        "lines", List.of(Map.of("orderItemId", UUID.randomUUID(), "quantity", 1))),
+                                String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                post(
+                                "/api/v1/budgets",
+                                member,
+                                Map.of("name", "Matrix", "period", "2026-10", "amountMinor", 1000),
+                                String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                post("/api/v1/departments", member, Map.of("name", "Matrix"), String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                post(
+                                "/api/v1/approvals/workflows",
+                                member,
+                                Map.of("name", "Matrix", "minAmountMinor", 0, "escalateAfterDays", 3),
+                                String.class)
+                        .getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                post("/api/v1/ai/chat", member, Map.of("question", "hi"), String.class)
+                        .getStatusCode());
 
-        assertEquals(HttpStatus.OK, get("/api/v1/suppliers", member, String.class).getStatusCode());
-        assertEquals(HttpStatus.OK, get("/api/v1/tenants/current", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN, get("/api/v1/users", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                get("/api/v1/audit-events", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.FORBIDDEN,
+                get("/api/v1/budgets", member, String.class).getStatusCode());
+
+        assertEquals(
+                HttpStatus.OK, get("/api/v1/suppliers", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/tenants/current", member, String.class).getStatusCode());
         // MEMBER carries analytics:read by design (dashboard KPIs for everyone).
-        assertEquals(HttpStatus.OK, get("/api/v1/analytics/spend", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/analytics/spend", member, String.class).getStatusCode());
 
         // Bulk import needs supplier:write; every export follows its read gate.
-        assertEquals(HttpStatus.FORBIDDEN, importFile(member, "s.csv", "name\nAcme\n").getStatusCode());
-        assertEquals(HttpStatus.OK, get("/api/v1/suppliers/export.xlsx", member, String.class).getStatusCode());
         assertEquals(
-                HttpStatus.OK, get("/api/v1/analytics/spend/report.pdf", member, String.class).getStatusCode());
+                HttpStatus.FORBIDDEN,
+                importFile(member, "s.csv", "name\nAcme\n").getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/suppliers/export.xlsx", member, String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/analytics/spend/report.pdf", member, String.class).getStatusCode());
     }
 
     private ResponseEntity<String> importFile(String token, String filename, String content) {
@@ -105,15 +130,19 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
                 return filename;
             }
         });
-        return rest.exchange("/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+        return rest.exchange(
+                "/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
     }
 
     @Test
     void anonymousCallersAnswerUnauthorized() {
-        assertEquals(HttpStatus.UNAUTHORIZED, rest.getForEntity("/api/v1/suppliers", String.class).getStatusCode());
         assertEquals(
                 HttpStatus.UNAUTHORIZED,
-                post("/api/v1/suppliers", null, Map.of("name", "Matrix"), String.class).getStatusCode());
+                rest.getForEntity("/api/v1/suppliers", String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.UNAUTHORIZED,
+                post("/api/v1/suppliers", null, Map.of("name", "Matrix"), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -121,7 +150,9 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
         String slug = uniqueSlug("matrix");
         AuthResponse admin = register(slug, "boss@" + slug + ".test");
 
-        assertEquals(HttpStatus.OK, get("/api/v1/users", admin.accessToken(), String.class).getStatusCode());
+        assertEquals(
+                HttpStatus.OK,
+                get("/api/v1/users", admin.accessToken(), String.class).getStatusCode());
         assertEquals(
                 HttpStatus.CREATED,
                 post("/api/v1/departments", admin.accessToken(), Map.of("name", "Matrix"), String.class)
@@ -133,9 +164,12 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
                 "/api/v1/users",
                 adminToken,
                 Map.of(
-                        "email", "min@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "roleNames", List.of("MEMBER")),
+                        "email",
+                        "min@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "roleNames",
+                        List.of("MEMBER")),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         ResponseEntity<AuthResponse> login = rest.postForEntity(
@@ -150,10 +184,14 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", email,
-                        "password", "correct-horse-123",
-                        "tenantSlug", tenantSlug,
-                        "tenantName", "Workspace " + tenantSlug),
+                        "email",
+                        email,
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        tenantSlug,
+                        "tenantName",
+                        "Workspace " + tenantSlug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         return response.getBody();

@@ -21,8 +21,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Purchase request lifecycle: idempotent creation (including a real
@@ -33,7 +33,7 @@ class ProcurementIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void createReplaysOnSameKey() {
@@ -48,7 +48,7 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertNotNull(first.getBody());
         assertNotNull(replay.getBody());
         assertEquals(first.getBody().get("id"), replay.getBody().get("id"));
-        assertTrue(replay.getHeaders().containsKey("X-Replay"));
+        assertNotNull(replay.getHeaders().getFirst("X-Replay"));
     }
 
     @Test
@@ -72,7 +72,8 @@ class ProcurementIT extends AbstractIntegrationTest {
                 create(admin.token(), "   ", Map.of("title", "Blank key")).getStatusCode());
         assertEquals(
                 HttpStatus.BAD_REQUEST,
-                create(admin.token(), "k".repeat(101), Map.of("title", "Too long")).getStatusCode());
+                create(admin.token(), "k".repeat(101), Map.of("title", "Too long"))
+                        .getStatusCode());
     }
 
     @Test
@@ -104,29 +105,31 @@ class ProcurementIT extends AbstractIntegrationTest {
                 List.of(Map.of("description", "Mouse", "quantity", 1, "unitPriceMinor", 2500)));
         assertEquals(
                 HttpStatus.OK,
-                post("/api/v1/purchase-requests/" + submitted + "/submit",
-                        owner.accessToken(), Map.of(), Map.class).getStatusCode());
+                post("/api/v1/purchase-requests/" + submitted + "/submit", owner.accessToken(), Map.of(), Map.class)
+                        .getStatusCode());
 
         assertEquals(
                 HttpStatus.OK,
-                get("/api/v1/purchase-requests/" + draft, owner.accessToken(), Map.class).getStatusCode());
+                get("/api/v1/purchase-requests/" + draft, owner.accessToken(), Map.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/purchase-requests/" + draft, other.accessToken(), String.class).getStatusCode());
+                get("/api/v1/purchase-requests/" + draft, other.accessToken(), String.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.OK,
-                get("/api/v1/purchase-requests/" + submitted, other.accessToken(), Map.class).getStatusCode());
+                get("/api/v1/purchase-requests/" + submitted, other.accessToken(), Map.class)
+                        .getStatusCode());
 
-        ResponseEntity<Map> otherList =
-                get("/api/v1/purchase-requests", other.accessToken(), Map.class);
+        ResponseEntity<Map> otherList = get("/api/v1/purchase-requests", other.accessToken(), Map.class);
         assertEquals(HttpStatus.OK, otherList.getStatusCode());
         assertNotNull(otherList.getBody());
-        List<Map<String, Object>> rows = (List<Map<String, Object>>) otherList.getBody().get("content");
+        List<Map<String, Object>> rows =
+                (List<Map<String, Object>>) otherList.getBody().get("content");
         assertEquals(1, rows.size());
         assertEquals(submitted.toString(), rows.get(0).get("id"));
 
-        ResponseEntity<Map> adminList =
-                get("/api/v1/purchase-requests", admin.token(), Map.class);
+        ResponseEntity<Map> adminList = get("/api/v1/purchase-requests", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, adminList.getStatusCode());
         assertNotNull(adminList.getBody());
         assertEquals(2, ((List<?>) adminList.getBody().get("content")).size());
@@ -150,9 +153,8 @@ class ProcurementIT extends AbstractIntegrationTest {
             var statusA = first.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = second.get(60, TimeUnit.SECONDS).getStatusCode();
             assertTrue(statusA.is2xxSuccessful() && statusB.is2xxSuccessful());
-            assertTrue(
-                    (statusA == HttpStatus.CREATED && statusB == HttpStatus.OK)
-                            || (statusA == HttpStatus.OK && statusB == HttpStatus.CREATED));
+            assertTrue((statusA == HttpStatus.CREATED && statusB == HttpStatus.OK)
+                    || (statusA == HttpStatus.OK && statusB == HttpStatus.CREATED));
 
             ResponseEntity<Map> list = get("/api/v1/purchase-requests", admin.token(), Map.class);
             assertEquals(HttpStatus.OK, list.getStatusCode());
@@ -198,11 +200,12 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertEquals(2L, ((Number) page0.getBody().get("totalElements")).longValue());
         assertEquals(2L, ((Number) page0.getBody().get("totalPages")).longValue());
 
-        ResponseEntity<Map> page1 =
-                get("/api/v1/purchase-requests?q=Laptops&size=1&page=1", admin.token(), Map.class);
+        ResponseEntity<Map> page1 = get("/api/v1/purchase-requests?q=Laptops&size=1&page=1", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, page1.getStatusCode());
-        List<Map<String, Object>> rows0 = (List<Map<String, Object>>) page0.getBody().get("content");
-        List<Map<String, Object>> rows1 = (List<Map<String, Object>>) page1.getBody().get("content");
+        List<Map<String, Object>> rows0 =
+                (List<Map<String, Object>>) page0.getBody().get("content");
+        List<Map<String, Object>> rows1 =
+                (List<Map<String, Object>>) page1.getBody().get("content");
         assertEquals(1, rows1.size());
         assertNotEquals(rows0.get(0).get("id"), rows1.get(0).get("id"));
 
@@ -217,8 +220,8 @@ class ProcurementIT extends AbstractIntegrationTest {
 
         UUID id = createId(admin.token(), "Laptops", null);
 
-        ResponseEntity<String> emptySubmit = post(
-                "/api/v1/purchase-requests/" + id + "/submit", admin.token(), Map.of(), String.class);
+        ResponseEntity<String> emptySubmit =
+                post("/api/v1/purchase-requests/" + id + "/submit", admin.token(), Map.of(), String.class);
         assertEquals(HttpStatus.BAD_REQUEST, emptySubmit.getStatusCode());
 
         ResponseEntity<Map> item = post(
@@ -228,8 +231,8 @@ class ProcurementIT extends AbstractIntegrationTest {
                 Map.class);
         assertEquals(HttpStatus.CREATED, item.getStatusCode());
 
-        ResponseEntity<Map> submitted = post(
-                "/api/v1/purchase-requests/" + id + "/submit", admin.token(), Map.of(), Map.class);
+        ResponseEntity<Map> submitted =
+                post("/api/v1/purchase-requests/" + id + "/submit", admin.token(), Map.of(), Map.class);
         assertEquals(HttpStatus.OK, submitted.getStatusCode());
         assertNotNull(submitted.getBody());
         assertEquals("SUBMITTED", submitted.getBody().get("status"));
@@ -243,8 +246,8 @@ class ProcurementIT extends AbstractIntegrationTest {
                 String.class);
         assertEquals(HttpStatus.CONFLICT, editAfterSubmit.getStatusCode());
 
-        ResponseEntity<Map> cancelled = post(
-                "/api/v1/purchase-requests/" + id + "/cancel", admin.token(), Map.of(), Map.class);
+        ResponseEntity<Map> cancelled =
+                post("/api/v1/purchase-requests/" + id + "/cancel", admin.token(), Map.of(), Map.class);
         assertEquals(HttpStatus.OK, cancelled.getStatusCode());
         assertNotNull(cancelled.getBody());
         assertEquals("CANCELLED", cancelled.getBody().get("status"));
@@ -253,13 +256,17 @@ class ProcurementIT extends AbstractIntegrationTest {
     @Test
     void itemsAreEditableOnlyInDraft() {
         Fixture admin = provision(uniqueSlug("acme"));
-        UUID id = createId(admin.token(), "Laptops", List.of(Map.of("description", "Mouse", "quantity", 5, "unitPriceMinor", 2500)));
+        UUID id = createId(
+                admin.token(),
+                "Laptops",
+                List.of(Map.of("description", "Mouse", "quantity", 5, "unitPriceMinor", 2500)));
 
         ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + id, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> itemList = (List<Map<String, Object>>) fetched.getBody().get("items");
+        List<Map<String, Object>> itemList =
+                (List<Map<String, Object>>) fetched.getBody().get("items");
         assertNotNull(itemList);
         assertEquals(1, itemList.size());
         UUID itemId = UUID.fromString(itemList.get(0).get("id").toString());
@@ -298,7 +305,8 @@ class ProcurementIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/purchase-requests/" + id, admin.token(), String.class).getStatusCode());
+                get("/api/v1/purchase-requests/" + id, admin.token(), String.class)
+                        .getStatusCode());
     }
 
     @Test
@@ -329,7 +337,8 @@ class ProcurementIT extends AbstractIntegrationTest {
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> itemList = (List<Map<String, Object>>) fetched.getBody().get("items");
+        List<Map<String, Object>> itemList =
+                (List<Map<String, Object>>) fetched.getBody().get("items");
         assertNotNull(itemList);
         assertEquals(2, itemList.size());
         UUID firstId = UUID.fromString(itemList.get(0).get("id").toString());
@@ -357,7 +366,8 @@ class ProcurementIT extends AbstractIntegrationTest {
         ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + id, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> itemList = (List<Map<String, Object>>) fetched.getBody().get("items");
+        List<Map<String, Object>> itemList =
+                (List<Map<String, Object>>) fetched.getBody().get("items");
         assertNotNull(itemList);
         assertEquals(1, itemList.size());
         assertEquals("MAD", itemList.get(0).get("currency"));
@@ -371,10 +381,7 @@ class ProcurementIT extends AbstractIntegrationTest {
                 admin.token(),
                 "Berlin monitors",
                 List.of(Map.of(
-                        "description", "Dell U2723QE",
-                        "quantity", 2,
-                        "unitPriceMinor", 45000,
-                        "currency", "EUR")));
+                        "description", "Dell U2723QE", "quantity", 2, "unitPriceMinor", 45000, "currency", "EUR")));
 
         ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + id, admin.token(), Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
@@ -414,7 +421,9 @@ class ProcurementIT extends AbstractIntegrationTest {
         UUID id = createId(tenantA.token(), "Laptops", null);
 
         assertEquals(
-                HttpStatus.NOT_FOUND, get("/api/v1/purchase-requests/" + id, tenantB.token(), String.class).getStatusCode());
+                HttpStatus.NOT_FOUND,
+                get("/api/v1/purchase-requests/" + id, tenantB.token(), String.class)
+                        .getStatusCode());
 
         ResponseEntity<Map> list = get("/api/v1/purchase-requests", tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
@@ -426,10 +435,14 @@ class ProcurementIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -453,15 +466,13 @@ class ProcurementIT extends AbstractIntegrationTest {
                 "/api/v1/users",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of("email", email, "password", "correct-horse-123",
-                                "roleNames", List.of("MEMBER")),
+                        Map.of("email", email, "password", "correct-horse-123", "roleNames", List.of("MEMBER")),
                         bearer(admin.token())),
                 Map.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());
         ResponseEntity<AuthResponse> login = rest.postForEntity(
                 "/api/v1/auth/login",
-                Map.of("email", email, "password", "correct-horse-123",
-                        "tenantSlug", admin.slug()),
+                Map.of("email", email, "password", "correct-horse-123", "tenantSlug", admin.slug()),
                 AuthResponse.class);
         assertEquals(HttpStatus.OK, login.getStatusCode());
         assertNotNull(login.getBody());
@@ -471,16 +482,12 @@ class ProcurementIT extends AbstractIntegrationTest {
     private ResponseEntity<Map> create(String token, String key, Object body) {
         org.springframework.http.HttpHeaders headers = bearer(token);
         headers.set("Idempotency-Key", key);
-        return rest.exchange(
-                "/api/v1/purchase-requests", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
+        return rest.exchange("/api/v1/purchase-requests", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
     }
 
     private UUID createSupplier(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/suppliers",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", name), bearer(token)),
-                Map.class);
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
@@ -490,6 +497,5 @@ class ProcurementIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

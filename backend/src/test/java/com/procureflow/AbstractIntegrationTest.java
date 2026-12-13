@@ -1,8 +1,17 @@
 package com.procureflow;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+
+import com.procureflow.identity.api.AuthResponse;
+import com.procureflow.identity.api.UserResponse;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -10,15 +19,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import com.procureflow.identity.api.AuthResponse;
-import com.procureflow.identity.api.UserResponse;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
  * Shared integration-test bootstrap: random web port, test profile, HTTP
@@ -28,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  * dead port — each concrete test class declares its own static container.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
 @Testcontainers
 public abstract class AbstractIntegrationTest {
@@ -47,10 +48,9 @@ public abstract class AbstractIntegrationTest {
      * pinned digest above. The explicit substitute declaration is required
      * because Testcontainers rejects digest-pinned names otherwise.
      */
-    protected static org.testcontainers.containers.PostgreSQLContainer<?> postgresContainer() {
-        return new org.testcontainers.containers.PostgreSQLContainer<>(
-                org.testcontainers.utility.DockerImageName.parse(POSTGRES_IMAGE)
-                        .asCompatibleSubstituteFor("postgres"));
+    protected static org.testcontainers.postgresql.PostgreSQLContainer postgresContainer() {
+        return new org.testcontainers.postgresql.PostgreSQLContainer(
+                org.testcontainers.utility.DockerImageName.parse(POSTGRES_IMAGE).asCompatibleSubstituteFor("postgres"));
     }
 
     @Autowired
@@ -82,10 +82,7 @@ public abstract class AbstractIntegrationTest {
                 "/api/v1/users",
                 HttpMethod.POST,
                 new HttpEntity<>(
-                        Map.of(
-                                "email", email,
-                                "password", "correct-horse-123",
-                                "roleNames", List.of("MEMBER")),
+                        Map.of("email", email, "password", "correct-horse-123", "roleNames", List.of("MEMBER")),
                         bearer(adminAccessToken)),
                 UserResponse.class);
         assertEquals(HttpStatus.CREATED, created.getStatusCode());

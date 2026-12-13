@@ -3,9 +3,9 @@ package com.procureflow.ai.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.procureflow.shared.web.ApiException;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Prompt-injection defense without a live provider: the model is untrusted
@@ -29,16 +29,15 @@ class AiValidatorTest {
         assertThat(draft.items()).hasSize(1);
         // The record carries no privilege surface at all: compile-time shape,
         // not runtime filtering, is what drops the smuggled fields.
-        assertThat(draft.getClass().getRecordComponents()).extracting("name")
+        assertThat(draft.getClass().getRecordComponents())
+                .extracting("name")
                 .containsExactlyInAnyOrder("title", "priority", "items");
     }
 
     @Test
     void malformedOrAbusiveDraftsAreRejected() {
-        assertThatThrownBy(() -> AiValidator.draft("not json", mapper))
-                .isInstanceOf(ApiException.class);
-        assertThatThrownBy(() -> AiValidator.draft("[1,2]", mapper))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> AiValidator.draft("not json", mapper)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> AiValidator.draft("[1,2]", mapper)).isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> AiValidator.draft("{\"title\":\"\",\"items\":[]}", mapper))
                 .isInstanceOf(ApiException.class);
         assertThatThrownBy(() -> AiValidator.draft(
@@ -50,8 +49,7 @@ class AiValidatorTest {
             oversized.append("{\"description\":\"D\",\"quantity\":1,\"unitPriceMinor\":1},");
         }
         oversized.setLength(oversized.length() - 1);
-        assertThatThrownBy(() -> AiValidator.draft(oversized + "]}", mapper))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> AiValidator.draft(oversized + "]}", mapper)).isInstanceOf(ApiException.class);
     }
 
     @Test
@@ -64,8 +62,7 @@ class AiValidatorTest {
 
     @Test
     void oversizedAnswersAreRejected() {
-        assertThatThrownBy(() -> AiValidator.answer("x".repeat(4001)))
-                .isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> AiValidator.answer("x".repeat(4001))).isInstanceOf(ApiException.class);
     }
 
     @Test

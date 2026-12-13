@@ -21,8 +21,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Supplier orders: born only from approved requests with snapshotted lines,
@@ -34,7 +34,7 @@ class OrderIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Test
     void createFromApprovedOnly() {
@@ -42,10 +42,13 @@ class OrderIT extends AbstractIntegrationTest {
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
         UUID draft = createRequest(admin.token());
 
-        assertEquals(HttpStatus.CONFLICT, createOrder(admin.token(), draft, supplier, Map.class).getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                createOrder(admin.token(), draft, supplier, Map.class).getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                createOrder(admin.token(), UUID.randomUUID(), supplier, Map.class).getStatusCode());
+                createOrder(admin.token(), UUID.randomUUID(), supplier, Map.class)
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.NOT_FOUND,
                 createOrder(admin.token(), draft, UUID.randomUUID(), Map.class).getStatusCode());
@@ -84,9 +87,8 @@ class OrderIT extends AbstractIntegrationTest {
 
             var statusA = first.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = second.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
+            assertTrue((statusA == HttpStatus.CREATED && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.CREATED));
         } finally {
             pool.shutdownNow();
         }
@@ -98,8 +100,8 @@ class OrderIT extends AbstractIntegrationTest {
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
         UUID request = approved(admin.token());
 
-        ResponseEntity<Map> cancelled = post(
-                "/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
+        ResponseEntity<Map> cancelled =
+                post("/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
         assertEquals(HttpStatus.OK, cancelled.getStatusCode());
 
         assertEquals(
@@ -121,11 +123,7 @@ class OrderIT extends AbstractIntegrationTest {
             };
             Callable<ResponseEntity<Map>> cancel = () -> {
                 gate.await(30, TimeUnit.SECONDS);
-                return post(
-                        "/api/v1/purchase-requests/" + request + "/cancel",
-                        admin.token(),
-                        Map.of(),
-                        Map.class);
+                return post("/api/v1/purchase-requests/" + request + "/cancel", admin.token(), Map.of(), Map.class);
             };
             Future<ResponseEntity<Map>> created = pool.submit(create);
             Future<ResponseEntity<Map>> cancelled = pool.submit(cancel);
@@ -133,15 +131,13 @@ class OrderIT extends AbstractIntegrationTest {
 
             var createStatus = created.get(60, TimeUnit.SECONDS).getStatusCode();
             var cancelStatus = cancelled.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    createStatus == HttpStatus.CREATED || createStatus == HttpStatus.CONFLICT);
+            assertTrue(createStatus == HttpStatus.CREATED || createStatus == HttpStatus.CONFLICT);
             assertTrue(cancelStatus == HttpStatus.OK || cancelStatus == HttpStatus.CONFLICT);
             assertTrue(
                     createStatus == HttpStatus.CREATED || cancelStatus == HttpStatus.OK,
                     "the race must leave one operation successful");
 
-            ResponseEntity<Map> fetched =
-                    get("/api/v1/purchase-requests/" + request, admin.token(), Map.class);
+            ResponseEntity<Map> fetched = get("/api/v1/purchase-requests/" + request, admin.token(), Map.class);
             assertEquals(HttpStatus.OK, fetched.getStatusCode());
             assertNotNull(fetched.getBody());
             if ("CANCELLED".equals(fetched.getBody().get("status"))) {
@@ -164,21 +160,23 @@ class OrderIT extends AbstractIntegrationTest {
         transition(admin.token(), order, "send");
         String reference = "rcv-" + UUID.randomUUID();
 
-        ResponseEntity<Map> first = receive(
-                admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
+        ResponseEntity<Map> first =
+                receive(admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
         assertEquals(HttpStatus.OK, first.getStatusCode());
         assertEquals("PARTIALLY_RECEIVED", first.getBody().get("status"));
 
-        ResponseEntity<Map> replay = receive(
-                admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
+        ResponseEntity<Map> replay =
+                receive(admin.token(), order, reference, List.of(Map.of("itemId", line, "quantity", 1)));
         assertEquals(HttpStatus.OK, replay.getStatusCode());
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) replay.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) replay.getBody().get("lines");
         assertNotNull(lines);
         assertEquals(1, ((Number) lines.get(0).get("receivedQty")).intValue());
 
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, admin.token(), Map.class);
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> stored = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> stored =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         assertNotNull(stored);
         assertEquals(1, ((Number) stored.get(0).get("receivedQty")).intValue());
     }
@@ -195,12 +193,12 @@ class OrderIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.OK,
-                receive(admin.token(), firstOrder, reference,
-                        List.of(Map.of("itemId", firstLine, "quantity", 1))).getStatusCode());
+                receive(admin.token(), firstOrder, reference, List.of(Map.of("itemId", firstLine, "quantity", 1)))
+                        .getStatusCode());
         assertEquals(
                 HttpStatus.CONFLICT,
-                receive(admin.token(), secondOrder, reference,
-                        List.of(Map.of("itemId", secondLine, "quantity", 1))).getStatusCode());
+                receive(admin.token(), secondOrder, reference, List.of(Map.of("itemId", secondLine, "quantity", 1)))
+                        .getStatusCode());
     }
 
     @Test
@@ -209,8 +207,10 @@ class OrderIT extends AbstractIntegrationTest {
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
         UUID order = ordered(admin.token(), supplier, approved(admin.token()));
 
-        assertEquals(HttpStatus.CONFLICT, post("/api/v1/purchase-orders/" + order + "/send", admin.token())
-                .getStatusCode());
+        assertEquals(
+                HttpStatus.CONFLICT,
+                post("/api/v1/purchase-orders/" + order + "/send", admin.token())
+                        .getStatusCode());
     }
 
     @Test
@@ -230,7 +230,8 @@ class OrderIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.CONFLICT,
-                receive(admin.token(), order, List.of(Map.of("itemId", line, "quantity", 2))).getStatusCode());
+                receive(admin.token(), order, List.of(Map.of("itemId", line, "quantity", 2)))
+                        .getStatusCode());
 
         ResponseEntity<Map> full = receive(admin.token(), order, List.of(Map.of("itemId", line, "quantity", 1)));
         assertEquals(HttpStatus.OK, full.getStatusCode());
@@ -249,7 +250,8 @@ class OrderIT extends AbstractIntegrationTest {
         UUID draftLine = lineId(admin.token(), draft, 0);
         assertEquals(
                 HttpStatus.CONFLICT,
-                receive(admin.token(), draft, List.of(Map.of("itemId", draftLine, "quantity", 1))).getStatusCode());
+                receive(admin.token(), draft, List.of(Map.of("itemId", draftLine, "quantity", 1)))
+                        .getStatusCode());
         assertEquals("CANCELLED", transition(admin.token(), draft, "cancel").get("status"));
 
         UUID sent = createId(admin.token(), approved(admin.token()), supplier);
@@ -321,14 +323,14 @@ class OrderIT extends AbstractIntegrationTest {
 
             var statusA = attemptA.get(60, TimeUnit.SECONDS).getStatusCode();
             var statusB = attemptB.get(60, TimeUnit.SECONDS).getStatusCode();
-            assertTrue(
-                    (statusA == HttpStatus.OK && statusB == HttpStatus.CONFLICT)
-                            || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.OK));
+            assertTrue((statusA == HttpStatus.OK && statusB == HttpStatus.CONFLICT)
+                    || (statusA == HttpStatus.CONFLICT && statusB == HttpStatus.OK));
 
             ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, admin.token(), Map.class);
             assertEquals(HttpStatus.OK, fetched.getStatusCode());
             assertNotNull(fetched.getBody());
-            List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+            List<Map<String, Object>> lines =
+                    (List<Map<String, Object>>) fetched.getBody().get("lines");
             assertNotNull(lines);
             assertEquals(2, ((Number) lines.get(0).get("receivedQty")).intValue());
         } finally {
@@ -342,12 +344,12 @@ class OrderIT extends AbstractIntegrationTest {
         UUID supplier = createSupplier(admin.token(), "Acme Parts");
         UUID order = createId(admin.token(), approved(admin.token()), supplier);
 
-        ResponseEntity<Map> list =
-                get("/api/v1/purchase-orders?page=0&size=20", admin.token(), Map.class);
+        ResponseEntity<Map> list = get("/api/v1/purchase-orders?page=0&size=20", admin.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
         @SuppressWarnings("unchecked")
-        List<Map<String, Object>> content = (List<Map<String, Object>>) list.getBody().get("content");
+        List<Map<String, Object>> content =
+                (List<Map<String, Object>>) list.getBody().get("content");
         assertNotNull(content);
         assertEquals(1, content.size());
         assertEquals(order.toString(), content.get(0).get("id"));
@@ -365,7 +367,8 @@ class OrderIT extends AbstractIntegrationTest {
 
         assertEquals(
                 HttpStatus.NOT_FOUND,
-                get("/api/v1/purchase-orders/" + order, tenantB.token(), String.class).getStatusCode());
+                get("/api/v1/purchase-orders/" + order, tenantB.token(), String.class)
+                        .getStatusCode());
         ResponseEntity<Map> list = get("/api/v1/purchase-orders", tenantB.token(), Map.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
@@ -380,10 +383,14 @@ class OrderIT extends AbstractIntegrationTest {
         ResponseEntity<AuthResponse> response = rest.postForEntity(
                 "/api/v1/auth/register",
                 Map.of(
-                        "email", "boss@" + slug + ".test",
-                        "password", "correct-horse-123",
-                        "tenantSlug", slug,
-                        "tenantName", "Workspace " + slug),
+                        "email",
+                        "boss@" + slug + ".test",
+                        "password",
+                        "correct-horse-123",
+                        "tenantSlug",
+                        slug,
+                        "tenantName",
+                        "Workspace " + slug),
                 AuthResponse.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
@@ -396,8 +403,10 @@ class OrderIT extends AbstractIntegrationTest {
                 HttpMethod.POST,
                 new HttpEntity<>(
                         Map.of(
-                                "title", "Laptops",
-                                "items", List.of(Map.of(
+                                "title",
+                                "Laptops",
+                                "items",
+                                List.of(Map.of(
                                         "description", "ThinkPad",
                                         "quantity", 2,
                                         "unitPriceMinor", 89900))),
@@ -425,10 +434,7 @@ class OrderIT extends AbstractIntegrationTest {
 
     private UUID createSupplier(String token, String name) {
         ResponseEntity<Map> response = rest.exchange(
-                "/api/v1/suppliers",
-                HttpMethod.POST,
-                new HttpEntity<>(Map.of("name", name), bearer(token)),
-                Map.class);
+                "/api/v1/suppliers", HttpMethod.POST, new HttpEntity<>(Map.of("name", name), bearer(token)), Map.class);
         assertEquals(HttpStatus.CREATED, response.getStatusCode());
         assertNotNull(response.getBody());
         return UUID.fromString(response.getBody().get("id").toString());
@@ -479,7 +485,8 @@ class OrderIT extends AbstractIntegrationTest {
         ResponseEntity<Map> fetched = get("/api/v1/purchase-orders/" + order, token, Map.class);
         assertEquals(HttpStatus.OK, fetched.getStatusCode());
         assertNotNull(fetched.getBody());
-        List<Map<String, Object>> lines = (List<Map<String, Object>>) fetched.getBody().get("lines");
+        List<Map<String, Object>> lines =
+                (List<Map<String, Object>>) fetched.getBody().get("lines");
         assertNotNull(lines);
         return UUID.fromString(lines.get(index).get("id").toString());
     }
@@ -492,8 +499,7 @@ class OrderIT extends AbstractIntegrationTest {
         return rest.exchange(
                 "/api/v1/purchase-orders/" + order + "/receive",
                 HttpMethod.POST,
-                new HttpEntity<>(
-                        Map.of("clientReference", reference, "lines", lines), bearer(token)),
+                new HttpEntity<>(Map.of("clientReference", reference, "lines", lines), bearer(token)),
                 Map.class);
     }
 
@@ -516,6 +522,5 @@ class OrderIT extends AbstractIntegrationTest {
         return rest.exchange(url, HttpMethod.POST, new HttpEntity<>(body, bearer(token)), type);
     }
 
-    private record Fixture(String slug, String token) {
-    }
+    private record Fixture(String slug, String token) {}
 }

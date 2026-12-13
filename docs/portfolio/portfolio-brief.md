@@ -1,13 +1,14 @@
 # Portfolio and CV brief
 
-Verified against `main` on 2026-12-08. The `v0.1.0` tag remains the
-release candidate; main carries the post-tag hardening. Update the
-numbers with the release note and CI evidence, never from memory.
+Verified against `main` on 2026-12-13. The `v0.1.0` tag remains the
+release candidate; main carries the post-tag hardening and the Java 25 /
+Spring Boot 4.1 migration. Update the numbers with the release note and
+CI evidence, never from memory.
 
 ## One-line pitch
 
 ProcureFlow is a multi-tenant procure-to-pay SaaS: Angular 21 SPA,
-Spring Boot 3.5 / Java 21 modular monolith, PostgreSQL, MongoDB for
+Spring Boot 4.1 / Java 25 LTS modular monolith, PostgreSQL, MongoDB for
 derived AI history, and a Groq copilot behind a validated provider port.
 
 ## What is real
@@ -49,7 +50,7 @@ derived AI history, and a Groq copilot behind a validated provider port.
 ## CV lines
 
 - Designed and shipped a multi-tenant B2B procurement platform on Java
-  21 / Spring Boot 3.5 and Angular 21, with 247 integration tests and
+  25 LTS / Spring Boot 4.1 and Angular 21, with 247 integration tests and
   real-database concurrency coverage.
 - Hardened correctness: request-order race locking, per-step delegation,
   idempotent payments/receipts, tenant-scoped idempotency keys and

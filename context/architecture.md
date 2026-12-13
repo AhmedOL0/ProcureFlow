@@ -7,7 +7,7 @@ multi-tenancy, security) and `docs/decisions/ADR-001..009`.
 
 ```
 ProcureFlow/
-├── backend/     Spring Boot 3.5 (Java 21), modular monolith, /api/v1
+├── backend/     Spring Boot 4.1 (Java 25), modular monolith, /api/v1
 ├── frontend/    Angular 21 SPA (Signals, lazy features), port 4200
 ├── infrastructure/  docker compose, monitoring, terraform skeleton
 ├── docs/        architecture, ADRs, api, testing, security, diagrams, PM
@@ -38,7 +38,8 @@ Dependency policy (ArchUnit-enforced in CI):
 
 - PostgreSQL 16 is the only source of truth. UUID PKs, `timestamptz`,
   Flyway `V<n>` migrations (append-only), `ddl-auto=validate` everywhere.
-  Flyway 11+ needs the separate `flyway-database-postgresql` artifact.
+  Boot 4 needs `spring-boot-starter-flyway` plus the separate
+  `flyway-database-postgresql` artifact.
 - No broker, no cache tier: domain events stay in-process Spring events
   (ADR-010), throttles are DB-backed. Redis/RabbitMQ were removed
   2026-10-14 — zero code ever touched either; reintroduce only with a

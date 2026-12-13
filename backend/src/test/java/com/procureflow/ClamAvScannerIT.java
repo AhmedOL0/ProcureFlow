@@ -23,12 +23,10 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class ClamAvScannerIT {
 
-    static final String EICAR =
-            "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
+    static final String EICAR = "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 
     @Container
-    static final GenericContainer<?> CLAMD =
-            new GenericContainer<>("clamav/clamav:1.4").withExposedPorts(3310);
+    static final GenericContainer<?> CLAMD = new GenericContainer<>("clamav/clamav:1.4").withExposedPorts(3310);
 
     private ClamAvScanner scanner() {
         return new ClamAvScanner(CLAMD.getHost(), CLAMD.getMappedPort(3310), 15000);
@@ -56,18 +54,17 @@ class ClamAvScannerIT {
     @Test
     void eicarProbeIsRejected() {
         awaitSignatures();
-        ApiException rejected = assertThrows(
-                ApiException.class,
-                () -> scanner().scan(EICAR.getBytes(StandardCharsets.UTF_8)));
-        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, rejected.getStatus());
+        ApiException rejected =
+                assertThrows(ApiException.class, () -> scanner().scan(EICAR.getBytes(StandardCharsets.UTF_8)));
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, rejected.getStatus());
         assertEquals("VIRUS_DETECTED", rejected.getCode());
     }
 
     @Test
     void deadDaemonFailsClosed() {
         ClamAvScanner down = new ClamAvScanner("localhost", 9, 2000);
-        ApiException rejected = assertThrows(
-                ApiException.class, () -> down.scan("name\nAcme\n".getBytes(StandardCharsets.UTF_8)));
+        ApiException rejected =
+                assertThrows(ApiException.class, () -> down.scan("name\nAcme\n".getBytes(StandardCharsets.UTF_8)));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, rejected.getStatus());
         assertEquals("SCAN_UNAVAILABLE", rejected.getCode());
     }

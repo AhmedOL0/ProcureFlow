@@ -11,8 +11,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * The demo contract: one dev-profile boot must seed every surface a
@@ -22,12 +22,12 @@ import org.testcontainers.junit.jupiter.Container;
 @ActiveProfiles({"test", "dev"})
 @TestPropertySource(
         properties =
-                "spring.data.mongodb.uri=mongodb://localhost:1/procureflow?serverSelectionTimeoutMS=100&connectTimeoutMS=100")
+                "spring.mongodb.uri=mongodb://localhost:1/procureflow?serverSelectionTimeoutMS=100&connectTimeoutMS=100")
 class DemoSeederIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @Autowired
     private JdbcTemplate jdbc;

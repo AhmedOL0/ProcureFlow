@@ -42,8 +42,8 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.MailSendException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * Account management: profile edits, self-service and helpdesk password
@@ -55,7 +55,7 @@ class AccountIT extends AbstractIntegrationTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = postgresContainer();
+    static final PostgreSQLContainer POSTGRES = postgresContainer();
 
     @MockitoBean
     private MailPort mail;
@@ -198,9 +198,9 @@ class AccountIT extends AbstractIntegrationTest {
         String raw = mintToken(uniqueSlug("acct"));
         ExecutorService pool = Executors.newFixedThreadPool(2);
         try {
-            List<Callable<HttpStatusCode>> attempts =
-                    List.of(() -> reset(raw, "correct-horse-123").getStatusCode(), () -> reset(raw, "another-horse-123")
-                            .getStatusCode());
+            List<Callable<HttpStatusCode>> attempts = List.of(
+                    () -> reset(raw, "correct-horse-123").getStatusCode(),
+                    () -> reset(raw, "another-horse-123").getStatusCode());
             List<HttpStatusCode> outcomes = new ArrayList<>();
             for (Future<HttpStatusCode> race : pool.invokeAll(attempts)) {
                 outcomes.add(race.get());

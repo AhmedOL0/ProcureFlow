@@ -22,6 +22,10 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Backend migrated to Java 25 LTS and Spring Boot 4.1.3, with Spring
+  Framework 7, Security 7, Hibernate 7, Jackson 3, Flyway 12,
+  Testcontainers 2 and JUnit 6. Jackson 3 keeps Jackson 2 defaults during
+  the transition.
 - Maven wrapper 3.10.3, Angular CLI/build 21.2.32, and refreshed Node and
   nginx image digests from the December Dependabot batch (#110-#113).
 - README, portfolio brief and case-study facts carry the current

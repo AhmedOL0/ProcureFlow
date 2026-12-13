@@ -1,7 +1,7 @@
 # ProcureFlow — Agent Instructions
 
 AI-powered multi-tenant B2B procurement & supplier management SaaS.
-Modular Spring Boot monolith (Java 21) + Angular 21 SPA + PostgreSQL.
+Modular Spring Boot monolith (Java 25) + Angular 21 SPA + PostgreSQL.
 
 ## Session entry point
 
@@ -45,7 +45,7 @@ context file (and this file) in the same change.
 
 ```
 ProcureFlow/
-├── backend/     Spring Boot 3.5 (Java 21), all routes under /api/v1
+├── backend/     Spring Boot 4.1 (Java 25), all routes under /api/v1
 ├── frontend/    Angular 21 SPA (Signals, lazy features), port 4200
 ├── infrastructure/  docker compose, monitoring, terraform skeleton
 ├── docs/        architecture, ADRs, api, testing, security, diagrams, PM
@@ -136,12 +136,15 @@ ProcureFlow/
   the recipient through tenant-scoped `UserLookup`; bodies never enter logs.
 
 ### Dependencies (pinned in `backend/pom.xml`)
-- Spring Boot 3.5.16 · jjwt 0.12.6 · springdoc 2.8.17 · ArchUnit 1.5.1 ·
-  JaCoCo 0.8.12 · Flyway 11.7.2 **+ `flyway-database-postgresql:11.7.2`**
-  (Flyway 11+ splits databases out — without it Postgres is "unsupported").
-- `postgresql:42.7.12` pinned past Boot's managed version for
-  CVE-2026-54291 (drop the pin once Boot manages ≥42.7.12).
-- No `spring-boot-starter-flyway` artifact exists — use `flyway-core`.
+- Spring Boot 4.1.3 · jjwt 0.12.6 · springdoc 3.3.0 · ArchUnit 1.5.1 ·
+  JaCoCo 0.8.16 · Flyway 12.4.0 **+ `flyway-database-postgresql`**
+  (Flyway ships databases separately — without it Postgres is
+  "unsupported"). Boot 4 uses Jackson 3 (`tools.jackson`) and
+  Testcontainers 2 (`testcontainers-*` artifacts, per-module packages).
+- `postgresql:42.7.14` is managed by Boot and includes the CVE-2026-54291
+  fix; no local pin is needed.
+- Use `spring-boot-starter-flyway`, not a bare `flyway-core`, so Boot 4
+  auto-configures migrations.
 - `spring-boot-testcontainers` is required for `@ServiceConnection`;
   failsafe (not surefire) runs `*IT` classes.
 
@@ -150,7 +153,7 @@ ProcureFlow/
   invoke `org.apache.maven.wrapper.MavenWrapperMain` and download the
   distribution declared in `maven-wrapper.properties` (3.10.3 today).
 - On Windows the script requires `JAVA_HOME`; `java` on `PATH` alone is
-  not enough. Set `JAVA_HOME` to the JDK 21 root before `.\mvnw.cmd`.
+  not enough. Set `JAVA_HOME` to the JDK 25 root before `.\mvnw.cmd`.
 - The exec bit doesn't survive Windows: set it with
   `git update-index --chmod=+x backend/mvnw` (must show `100755`).
 
@@ -222,7 +225,8 @@ ProcureFlow/
 1. CLI 22 ≠ Node 24.14 → Angular 21 pinned.
 2. Maven Wrapper 3.3.4 needs `JAVA_HOME` on Windows; `java` on `PATH`
    alone fails before Maven starts.
-3. `spring-boot-starter-flyway` doesn't exist → `flyway-core`.
+3. Boot 4 provides `spring-boot-starter-flyway`; a bare `flyway-core`
+   does not trigger the auto-configuration.
 4. JaCoCo version isn't Boot-managed → pin it.
 5. `@ServiceConnection` needs `spring-boot-testcontainers`.
 6. Surefire ignores `*IT` → failsafe runs them.
@@ -266,10 +270,10 @@ ProcureFlow/
     silently fails.
 26. Docker builds use the Maven in the pinned builder image; the wrapper
     downloads its distribution from Maven Central and has failed on HTTP
-    429. The wrapper is now Maven 3.10.3 while the builder image remains
-    `maven:3.9.11-eclipse-temurin-21` until a 3.10.3 Temurin 21 image is
-    published. Re-check that alignment before the next wrapper bump, and
-    do not run `./mvnw` inside the Dockerfile.
+    429. The wrapper is Maven 3.10.3 and the builder tag is
+    `maven:3.10-eclipse-temurin-25` (Maven 3.10.2 today); bump the pinned
+    digest when the 3.10.3 image is published. Do not run `./mvnw` inside
+    the Dockerfile.
 27. Hibernate skips the flush in a `readOnly=true` transaction: an audit
     outbox row written from a document/export path would vanish on commit.
     `AuditService` writes those rows in a short `REQUIRES_NEW` side
@@ -278,6 +282,16 @@ ProcureFlow/
     wrapper are outside the consuming component's style scope. Pin the
     rail and the 16px action rhythm in `styles.scss`; `::ng-deep` is not the
     answer and the projected buttons otherwise sit edge to edge.
+29. Boot 4 uses Jackson 3 (`tools.jackson`); Jackson 2 stays only for
+    `jjwt-jackson`. Keep `spring.jackson.use-jackson2-defaults=true`
+    until the DTO and audit payload tests are asserted under Jackson 3
+    defaults.
+30. Boot 4 needs `spring-boot-starter-flyway`; a bare `flyway-core`
+    dependency does not run migrations. Testcontainers 2 renamed artifacts
+    to `testcontainers-*` and module containers to per-module packages.
+31. Boot 4 moved `TestRestTemplate` to `spring-boot-resttestclient` and
+    requires `@AutoConfigureTestRestTemplate` plus `spring-boot-restclient`
+    on the test classpath.
 
 ---
 
