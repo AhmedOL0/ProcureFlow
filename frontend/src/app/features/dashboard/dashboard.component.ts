@@ -20,19 +20,7 @@ import {
   DonutSlice,
 } from '../../shared/components/donut-chart/donut-chart.component';
 import { StatusBadgeComponent } from '../../shared/components/status-badge/status-badge.component';
-import {
-  BadgeCheck,
-  ChartNoAxesCombined,
-  CircleCheck,
-  FileText,
-  Handshake,
-  PackageCheck,
-  Plus,
-  ReceiptText,
-  ShieldCheck,
-  WalletCards,
-  type LucideIconData,
-} from '../../shared/icons';
+import { BadgeCheck, FileText, Plus, ShieldCheck } from '../../shared/icons';
 import { ApiFailure, parseApiFailure, userMessageFor } from '../../shared/utils/api-errors';
 import { formatDecimal } from '../../shared/utils/format';
 import { formatMinor } from '../../shared/utils/money';
@@ -54,7 +42,6 @@ interface Kpi {
   label: string;
   value: string;
   sub: string;
-  icon: LucideIconData;
 }
 
 export type TrendMode = 'monthly' | 'category';
@@ -138,25 +125,21 @@ export class DashboardComponent {
         label: lang.t('dashboard.openRequests'),
         value: `${open}`,
         sub: lang.tx('dashboard.awaitingSub', { n: this.submittedTotal() }),
-        icon: FileText,
       },
       {
         label: lang.t('dashboard.pendingApprovals'),
         value: `${this.submittedTotal()}`,
         sub: open === 0 ? lang.t('dashboard.queueClear') : lang.t('dashboard.inQueue'),
-        icon: BadgeCheck,
       },
       {
         label: lang.t('dashboard.activeSuppliers'),
         value: this.activeSuppliers() === null ? 'N/A' : `${this.activeSuppliers()}`,
         sub: lang.t('dashboard.vendorsSub'),
-        icon: Handshake,
       },
       {
         label: lang.t('dashboard.openOrders'),
         value: this.openOrders() === null ? 'N/A' : `${this.openOrders()}`,
         sub: lang.t('dashboard.sentSub'),
-        icon: PackageCheck,
       },
     ];
   });
@@ -181,7 +164,6 @@ export class DashboardComponent {
         sub: this.mixedSpend()
           ? lang.t('dashboard.splitAnalytics')
           : (orderedDelta ?? lang.t('dashboard.committedSub')),
-        icon: ChartNoAxesCombined,
       },
       {
         label: lang.t('dashboard.paidOut'),
@@ -193,19 +175,16 @@ export class DashboardComponent {
         sub: this.mixedSpend()
           ? lang.t('dashboard.splitAnalytics')
           : (paidDelta ?? lang.t('dashboard.settledSub')),
-        icon: CircleCheck,
       },
       {
         label: lang.t('dashboard.outstanding'),
         value: this.outstandingLabel().value,
         sub: this.outstandingLabel().sub,
-        icon: ReceiptText,
       },
       {
         label: lang.t('dashboard.budgetLeft'),
         value: this.budgetLabel().value,
         sub: this.budgetLabel().sub,
-        icon: WalletCards,
       },
     ];
   });

@@ -5,10 +5,7 @@
     </div>
   } @else if (failure(); as problem) {
     @if (problem.status === 404) {
-      <pf-error-state
-        [title]="lang.t('ord.notFound')"
-        [message]="lang.t('req.notFoundMsg')"
-      />
+      <pf-error-state [title]="lang.t('ord.notFound')" [message]="lang.t('req.notFoundMsg')" />
     } @else if (problem.status === 403) {
       <pf-error-state
         [title]="lang.t('admin.usersForbidden')"
@@ -75,9 +72,9 @@
         formatMinor(current.totalMinor, current.currency)
       }}</span>
       @if (current.requestId) {
-        <a class="pf-row-link" [routerLink]="['/requests', current.requestId]"
-          >{{ lang.t('ord.originLink') }}</a
-        >
+        <a class="pf-row-link" [routerLink]="['/requests', current.requestId]">{{
+          lang.t('ord.originLink')
+        }}</a>
       }
       @if (current.supplierId) {
         <a class="pf-row-link" [routerLink]="['/suppliers', current.supplierId]">{{
@@ -86,15 +83,17 @@
       }
     </div>
 
-    <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('ord.fulfillment')">
-      <div class="pf-kpi">
+    <div class="pf-kpis pf-kpis--hero" role="region" [attr.aria-label]="lang.t('ord.fulfillment')">
+      <div class="pf-kpi pf-kpi--primary">
         <span class="pf-kpi__label">{{ lang.t('ord.committed') }}</span>
         <div class="pf-kpi__value">{{ formatMinor(current.totalMinor, current.currency) }}</div>
         <div class="pf-kpi__sub">{{ linesLabel((current.lines ?? []).length) }}</div>
       </div>
       <div class="pf-kpi">
         <span class="pf-kpi__label">{{ lang.t('ord.received') }}</span>
-        <div class="pf-kpi__value">{{ lang.tx('ord.ofUnits', { a: receivedTotal(), b: orderedTotal() }) }}</div>
+        <div class="pf-kpi__value">
+          {{ lang.tx('ord.ofUnits', { a: receivedTotal(), b: orderedTotal() }) }}
+        </div>
         <div class="pf-kpi__sub">{{ lang.t('ord.unitsSub') }}</div>
       </div>
       <div class="pf-kpi">
@@ -120,7 +119,13 @@
     <section class="pf-panel" [attr.aria-label]="lang.t('ord.lines')">
       <div class="pf-panel__head">
         <h2>
-          {{ lang.tx('ord.linesHead', { n: (current.lines ?? []).length, a: receivedTotal(), b: orderedTotal() }) }}
+          {{
+            lang.tx('ord.linesHead', {
+              n: (current.lines ?? []).length,
+              a: receivedTotal(),
+              b: orderedTotal(),
+            })
+          }}
         </h2>
       </div>
       @if ((current.lines ?? []).length === 0) {

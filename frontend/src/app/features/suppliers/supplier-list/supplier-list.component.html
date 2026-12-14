@@ -41,9 +41,9 @@
   }
 
   @if (!loading() && !failure()) {
-    <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('sup.summary')">
+    <div class="pf-kpis pf-kpis--hero" role="region" [attr.aria-label]="lang.t('sup.summary')">
       @for (kpi of kpis(); track kpi.label) {
-        <div class="pf-kpi">
+        <div class="pf-kpi" [class.pf-kpi--primary]="$first">
           <span class="pf-kpi__label">{{ kpi.label }}</span>
           <div class="pf-kpi__value">{{ kpi.value }}</div>
           <div class="pf-kpi__sub">{{ kpi.sub }}</div>

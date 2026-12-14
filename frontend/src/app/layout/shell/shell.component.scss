@@ -121,7 +121,6 @@
 .shell__link--active {
   background: var(--pf-rail-active-bg) !important;
   color: var(--pf-rail-active-text) !important;
-  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--pf-rail-active-text) 55%, transparent);
 }
 .shell__link--active .mdc-list-item__primary-text,
 .shell__link--active lucide-angular {

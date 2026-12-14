@@ -22,6 +22,11 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- UI hierarchy and palette pass: one emerald accent (teal, copper and
+  decorative info hues removed), KPI cards lead with a full-width number
+  tile instead of decorative icon tiles, 16px card surfaces with flat
+  borders, shadows reserved for floating layers, tight 12/16/24px page
+  margins, and an asymmetric lead column for two-panel pages.
 - Clean-code pass: removed unused frontend icon and type exports,
   duplicate theme E2E stubs and deprecated Jackson aliases; enabled
   `noUnusedLocals`/`noUnusedParameters`; corrected the architecture

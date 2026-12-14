@@ -67,7 +67,8 @@ export class DonutChartComponent implements AfterViewInit, OnDestroy {
     return this.slices().map((slice, index) => ({
       ...slice,
       css: `donut-segment--${index % 6}`,
-      share: total > 0 && slice.value > 0 ? `${formatDecimal((slice.value / total) * 100)}%` : 'N/A',
+      share:
+        total > 0 && slice.value > 0 ? `${formatDecimal((slice.value / total) * 100)}%` : 'N/A',
     }));
   });
 
@@ -103,7 +104,11 @@ export class DonutChartComponent implements AfterViewInit, OnDestroy {
         return;
       }
       const rows = this.slices();
-      const index = sliceIndexAt(this.chart, rows.map((row) => row.value), point);
+      const index = sliceIndexAt(
+        this.chart,
+        rows.map((row) => row.value),
+        point,
+      );
       const hit = index !== null ? rows[index] : undefined;
       if (hit) {
         this.categorySelected.emit(hit.label);
@@ -131,12 +136,12 @@ export class DonutChartComponent implements AfterViewInit, OnDestroy {
       buildDonutOption(
         this.slices(),
         [
-          pick('--pf-navy'),
-          pick('--pf-blue'),
-          pick('--pf-teal'),
-          pick('--pf-copper'),
-          pick('--pf-slate'),
-          pick('--pf-info-text'),
+          pick('--pf-chart-1'),
+          pick('--pf-chart-2'),
+          pick('--pf-chart-3'),
+          pick('--pf-chart-4'),
+          pick('--pf-chart-5'),
+          pick('--pf-chart-6'),
         ],
         pick('--pf-card'),
         this.currency(),
@@ -147,7 +152,9 @@ export class DonutChartComponent implements AfterViewInit, OnDestroy {
 }
 
 function prefersReducedMotion(): boolean {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 function pixelOf(event: unknown): [number, number] | null {

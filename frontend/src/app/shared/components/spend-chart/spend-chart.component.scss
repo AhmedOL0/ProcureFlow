@@ -39,23 +39,23 @@
 }
 
 .spend-chart__drill-btn:hover {
-  border-color: var(--pf-primary);
+  border-color: var(--pf-blue);
 }
 
 .spend-chart__swatch {
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: var(--pf-radius-sm);
+  border-radius: var(--pf-radius-pill);
   margin-right: var(--pf-space-xs);
   vertical-align: baseline;
   &.spend-bar--ordered {
-    background: var(--pf-navy);
+    background: var(--pf-chart-ordered);
   }
   &.spend-bar--invoiced {
-    background: var(--pf-blue);
+    background: var(--pf-chart-invoiced);
   }
   &.spend-bar--paid {
-    background: var(--pf-copper);
+    background: var(--pf-chart-paid);
   }
 }

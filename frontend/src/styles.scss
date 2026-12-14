@@ -3,12 +3,16 @@
 // into Angular Material + custom properties. One system: every component
 // consumes these tokens, never raw hex.
 //
+// One accent wins: emerald carries brand, selection, charts and positive
+// state. Amber and red survive only as semantic warnings/errors. Slate
+// carries in-progress and neutral state, so no second decorative hue
+// competes with the brand.
+//
 // Token names predate the re-theme (`pf-navy`, `pf-blue`); their values
 // are emerald now and the names stay so twenty components don't churn.
 // --pf-navy   = Deep Spruce Emerald #064E3B (rails, structural anchors)
 // --pf-blue   = Viridian Emerald #047857 (interactive: CTAs, links, active;
 //               emerald-700 so text/links hold 5:1 on white)
-// --pf-teal   = Copper-accent intelligence marker for AI surfaces
 @use '@angular/material' as mat;
 
 // Self-hosted Inter (variable, latin) so rendering is identical online,
@@ -50,12 +54,8 @@ html {
   --pf-blue-hover: #065f46;
   --pf-blue-active: #064e3b;
   --pf-focus-ring: #059669; // 3.4:1 on white, focus indicators only
-  --pf-teal: #0f766e; // machine-intelligence surfaces only
-  --pf-teal-hover: #115e59;
-  --pf-copper: #d97706; // intelligence accents: anomalies, predictions
-  --pf-copper-text: #92400e; // 7:1 on amber tint
-  --pf-copper-bg: #fffbeb;
-  --pf-copper-border: #fde68a;
+  --pf-accent-surface: #ecfdf5; // primary-card and selected-surface tint
+  --pf-accent-border: #a7f3d0;
   --pf-canvas: #f8fafc; // glare-free slate underlay
   --pf-card: #ffffff;
   --pf-text: #0f172a; // obsidian primary text
@@ -91,18 +91,29 @@ html {
   --pf-danger-bg: #fef2f2;
   --pf-danger-text: #991b1b;
   --pf-danger-border: #fecaca;
-  --pf-info-bg: #f0f9ff;
-  --pf-info-text: #0369a1;
-  --pf-info-border: #bae6fd;
   --pf-neutral-bg: #f1f5f9;
   --pf-neutral-text: #475569;
   --pf-neutral-border: #e2e8f0;
 
+  // --- Charts: one emerald family, six alternating steps --------------
+  // Deep and light steps alternate so adjacent donut slices stay
+  // distinguishable; the dark block reorders the same family.
+  --pf-chart-ordered: #6ee7b7;
+  --pf-chart-invoiced: #10b981;
+  --pf-chart-paid: #047857;
+  --pf-chart-1: #064e3b;
+  --pf-chart-2: #34d399;
+  --pf-chart-3: #047857;
+  --pf-chart-4: #6ee7b7;
+  --pf-chart-5: #059669;
+  --pf-chart-6: #10b981;
+
   // --- Shape & spacing (4px base) ------------------------------------
-  // Controls 6px, containers 8px, pills full — per the emerald spec.
+  // Controls 6px, cards/panels/dialogs 16px, pills full. One container
+  // radius across the product keeps the surface language coherent.
   --pf-radius-sm: 4px;
   --pf-radius-md: 6px;
-  --pf-radius-lg: 8px;
+  --pf-radius-lg: 16px;
   --pf-radius-pill: 9999px;
   // Material 3 defaults every button to a full pill; the product spec keeps
   // controls at 6px so actions read as tools, not chips. Badges and chips
@@ -113,15 +124,27 @@ html {
   --mat-button-protected-container-shape: var(--pf-radius-md);
   --mat-button-tonal-container-shape: var(--pf-radius-md);
   --mat-button-outlined-outline-color: var(--pf-border-strong);
+  // Inputs follow the same control radius as buttons, not Material's 4px
+  // default, so form rows and action rows share one shape language.
+  --mat-form-field-outlined-container-shape: var(--pf-radius-md);
+  --mat-form-field-filled-container-shape: var(--pf-radius-md);
+  // Floating surfaces share the card radius. Cards themselves stay flat;
+  // only menus, dialogs and overlays carry the float shadow below.
+  --mat-card-elevated-container-shape: var(--pf-radius-lg);
+  --mat-card-outlined-container-shape: var(--pf-radius-lg);
+  --mat-card-filled-container-shape: var(--pf-radius-lg);
+  --mat-dialog-container-shape: var(--pf-radius-lg);
+  --mat-menu-container-shape: var(--pf-radius-lg);
+  --mat-autocomplete-container-shape: var(--pf-radius-lg);
   --pf-space-xs: 4px;
   --pf-space-sm: 8px;
   --pf-space-md: 12px;
   --pf-space-lg: 16px;
   --pf-space-xl: 24px;
   --pf-space-2xl: 32px;
-  --pf-gutter: 16px;
-  --pf-gutter-desktop: 24px;
-  --pf-margin-desktop: 32px;
+  --pf-gutter: 12px;
+  --pf-gutter-desktop: 16px;
+  --pf-margin-desktop: 24px;
 
   // --- Type scale (Inter w/ system fallback; tabular figures for data)
   --pf-font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -136,10 +159,15 @@ html {
   --pf-label-md: 500 12px/16px var(--pf-font);
   --pf-label-sm: 600 12px/16px var(--pf-font);
 
-  // --- Elevation (architectural flat layering, obsidian-tinted) ------
-  --pf-shadow-1: 0 1px 2px 0 rgb(15 23 42 / 0.04);
-  --pf-shadow-2: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -1px rgb(15 23 42 / 0.04);
-  --pf-shadow-4: 0 16px 32px -4px rgb(15 23 42 / 0.12), 0 4px 8px -2px rgb(15 23 42 / 0.04);
+  // --- Elevation: flat cards, floating layers only --------------------
+  // Static cards read as one plane (border, no drop shadow). The single
+  // float shadow belongs to menus, dialogs, selects and autocomplete.
+  --pf-shadow-float: 0 18px 40px -12px rgb(15 23 42 / 0.2), 0 4px 10px -4px rgb(15 23 42 / 0.08);
+  --mat-menu-container-elevation-shadow: var(--pf-shadow-float);
+  --mat-dialog-container-elevation-shadow: var(--pf-shadow-float);
+  --mat-select-container-elevation-shadow: var(--pf-shadow-float);
+  --mat-autocomplete-container-elevation-shadow: var(--pf-shadow-float);
+  --mat-card-elevated-container-elevation: var(--pf-shadow-float);
 
   // --- Scrollbars: a thin brand rail, never the OS default -------------
   --pf-scroll-track: transparent;
@@ -209,6 +237,12 @@ lucide-angular svg {
   background: transparent;
 }
 
+// Material hardcodes the select panel's 4px corners; bring the dropdown
+// into the 16px surface language like menus and autocomplete.
+div.mat-mdc-select-panel {
+  border-radius: var(--pf-radius-lg) !important;
+}
+
 // Material spaces dialog buttons with an 8px margin on every button after
 // the first; the design system uses a 16px rhythm for every action pair.
 .mat-mdc-dialog-actions .mat-mdc-button-base + .mat-mdc-button-base {
@@ -248,12 +282,8 @@ html[data-theme='dark'] {
   --pf-blue-hover: #6ee7b7;
   --pf-blue-active: #a7f3d0;
   --pf-focus-ring: #34d399;
-  --pf-teal: #2dd4bf;
-  --pf-teal-hover: #5eead4;
-  --pf-copper: #f59e0b;
-  --pf-copper-text: #fcd34d; // 9:1 on the dark copper tint
-  --pf-copper-bg: #2a2008;
-  --pf-copper-border: #92600e;
+  --pf-accent-surface: #0d3327;
+  --pf-accent-border: #14532d;
   --pf-canvas: #0a1122;
   --pf-card: #131c33;
   --pf-text: #e8eef7; // 13:1 on the dark card
@@ -287,16 +317,22 @@ html[data-theme='dark'] {
   --pf-danger-bg: #3a1215;
   --pf-danger-text: #fca5a5;
   --pf-danger-border: #7f1d1d;
-  --pf-info-bg: #0c2740;
-  --pf-info-text: #7dd3fc;
-  --pf-info-border: #0c4a6e;
   --pf-neutral-bg: #1a2540;
   --pf-neutral-text: #9db0c7;
   --pf-neutral-border: #22304d;
 
-  --pf-shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.4);
-  --pf-shadow-2: 0 4px 12px -2px rgb(0 0 0 / 0.45), 0 2px 4px -1px rgb(0 0 0 / 0.3);
-  --pf-shadow-4: 0 16px 32px -4px rgb(0 0 0 / 0.5), 0 4px 8px -2px rgb(0 0 0 / 0.35);
+  // Chart scale reorders on the dark canvas: light steps carry the signal.
+  --pf-chart-ordered: #047857;
+  --pf-chart-invoiced: #10b981;
+  --pf-chart-paid: #6ee7b7;
+  --pf-chart-1: #a7f3d0;
+  --pf-chart-2: #047857;
+  --pf-chart-3: #6ee7b7;
+  --pf-chart-4: #059669;
+  --pf-chart-5: #34d399;
+  --pf-chart-6: #10b981;
+
+  --pf-shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.6), 0 4px 10px -4px rgb(0 0 0 / 0.4);
 
   // Hardcoded bridge values must flip explicitly; the var() ones
   // (--mat-sys-surface, --mat-sys-error) follow
@@ -370,11 +406,11 @@ a:visited {
 }
 
 // Dense operational tables: 40px headers, 48px rows, right-aligned figures.
+// Cards are flat by design; depth belongs to floating layers only.
 .pf-table-card {
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
   overflow: hidden;
 }
 table.pf-table {
@@ -412,11 +448,12 @@ table.pf-table th.pf-num {
   font-variant-numeric: tabular-nums;
 }
 
-// Page rhythm shared by every feature screen.
+// Page rhythm shared by every feature screen. Tight margins: content, not
+// chrome, owns the canvas.
 .pf-page {
   display: flex;
   flex-direction: column;
-  gap: var(--pf-space-lg);
+  gap: var(--pf-space-md);
   padding: var(--pf-gutter);
   width: 100%;
   max-width: 1280px;
@@ -459,9 +496,9 @@ table.pf-table th.pf-num {
   border-color: var(--pf-danger-border);
 }
 .pf-badge--info {
-  background: var(--pf-info-bg);
-  color: var(--pf-info-text);
-  border-color: var(--pf-info-border);
+  background: var(--pf-neutral-bg);
+  color: var(--pf-neutral-text);
+  border-color: var(--pf-neutral-border);
 }
 .pf-badge--neutral {
   background: var(--pf-neutral-bg);
@@ -512,36 +549,120 @@ table.pf-table th.pf-num {
   }
 }
 
-// KPI summary row: 4 cards when the content pane is wide enough for four
-// readable money figures, 2x2 below that, stacked mobile. The breakpoint is
-// viewport-based because the rail width is fixed; 1600 is the first viewport
-// where the content pane (minus gutter) fits four cards cleanly.
+// KPI summary row: 4 compact cards when the content pane is wide enough,
+// 2x2 below that, stacked mobile. The breakpoint is viewport-based because
+// the rail width is fixed; 1600 is the first viewport where the content
+// pane (minus gutter) fits four cards cleanly.
 .pf-kpis {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--pf-space-md);
 }
 @media (max-width: 1599px) {
   .pf-kpis {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 767px) {
   .pf-kpis {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+// Hero rows: the lead metric owns a full row and carries its number in a
+// surface tile; supporting metrics share the next row. Three columns keep
+// three support cards on one line at desktop, while a two-card tail fills
+// the row instead of leaving a hole.
+.pf-kpis--hero {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .pf-kpi {
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
-  padding: var(--pf-space-xl);
+  padding: var(--pf-space-lg);
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   container-type: inline-size;
+}
+.pf-kpi--primary {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: var(--pf-space-lg);
+  row-gap: 2px;
+  padding: var(--pf-space-lg) var(--pf-space-xl);
+  background: var(--pf-accent-surface);
+  border-color: var(--pf-accent-border);
+}
+.pf-kpi--primary .pf-kpi__label {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  text-align: right;
+  white-space: normal;
+}
+.pf-kpi--primary .pf-kpi__value {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  margin-top: 0;
+  padding: var(--pf-space-sm) var(--pf-space-lg);
+  background: var(--pf-card);
+  border: 1px solid var(--pf-accent-border);
+  border-radius: var(--pf-radius-lg);
+  font-size: clamp(24px, 3.2cqw, 36px);
+  line-height: 1.2;
+  max-width: 100%;
+}
+.pf-kpi--primary .pf-kpi__sub {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  justify-self: end;
+  text-align: right;
+  white-space: normal;
+}
+.pf-kpi--primary .pf-kpi__bar {
+  grid-column: 1 / -1;
+}
+.pf-kpis--hero > .pf-kpi:last-child:nth-child(3) {
+  grid-column: span 2;
+}
+@media (max-width: 1023px) {
+  .pf-kpis--hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pf-kpis--hero > .pf-kpi:last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .pf-kpis--hero > .pf-kpi:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 767px) {
+  .pf-kpis--hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pf-kpi--primary {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--pf-space-lg);
+  }
+  .pf-kpi--primary .pf-kpi__label,
+  .pf-kpi--primary .pf-kpi__value,
+  .pf-kpi--primary .pf-kpi__sub {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    text-align: left;
+  }
+  .pf-kpi--primary .pf-kpi__value {
+    justify-self: start;
+    margin-top: var(--pf-space-sm);
+  }
 }
 .pf-kpi__label {
   font: var(--pf-label-md);
@@ -644,10 +765,11 @@ table.pf-table th.pf-num {
   min-width: 560px;
 }
 
-// Two-column content grid: side-by-side panels desktop, stacked ≤1024px.
+// Two-column content grid with a deliberate lead column: the primary panel
+// runs wider than its supporting panel. Stacks at ≤1024px.
 .pf-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
   gap: var(--pf-space-md);
   align-items: start;
 }
@@ -668,7 +790,6 @@ table.pf-table th.pf-num {
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
   padding: var(--pf-space-lg);
 }
 .pf-panel h2 {
@@ -750,10 +871,10 @@ table.pf-table th.pf-num {
   background: var(--pf-row-hover);
 }
 .pf-row--unread {
-  background: var(--pf-info-bg);
+  background: var(--pf-header-bg);
 }
 .pf-row--unread:hover {
-  background: var(--pf-info-bg);
+  background: var(--pf-header-bg);
 }
 .pf-row--unread .pf-row__title {
   font-weight: 700;
@@ -837,9 +958,9 @@ p.pf-muted {
 }
 .pf-stat-pill {
   font: var(--pf-label-md);
-  color: var(--pf-blue);
-  background: var(--pf-info-bg);
-  border: 1px solid var(--pf-info-border);
+  color: var(--pf-heading);
+  background: var(--pf-accent-surface);
+  border: 1px solid var(--pf-accent-border);
   border-radius: var(--pf-radius-pill);
   padding: var(--pf-space-xs) var(--pf-space-sm);
 }

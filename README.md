@@ -271,7 +271,7 @@ public portfolio and CV entry.
   capped at the write boundary (see the contract details above). No
   `/api/v2`. Login, register, refresh, reset and AI usage are
   rate-limited/capped (see above).
-- Frontend bundle ~432 kB initial raw / ~115 kB transfer across lazy
+- Frontend bundle ~434 kB initial raw / ~115 kB transfer across lazy
   chunks (largest feature chunk 530 kB: ECharts, deferred on the
   dashboard). The k6 script exists; no throughput number is published
   until a real manual run.
