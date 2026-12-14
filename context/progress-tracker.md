@@ -23,6 +23,26 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Skill-guided maturity pass (2026-12-14)
+
+- Used the local `design-craft` and `engineering-craft` skills as an audit and
+  remediation pass across the shipped surfaces.
+- Fixed chart non-text contrast (light steps now 3.77:1 minimum; dark 3.55:1),
+  raised essential UI labels to 13px, capped page descriptions at 36rem,
+  brought custom targets to 44-48px, and added settings dirty/save states.
+- Tokenized focus, measure, tracking, motion and optical gaps; kept component
+  geometry literals as documented exemptions. The full-stylesheet audit
+  script is not usable as a gate because it flags Material-generated tokens.
+- Added `docs/engineering/project-orientation.md` (Foundation Layer),
+  `docs/decisions/ADR-015-java-25-spring-boot-4.md` (stack decision record)
+  and `docs/audit/skill-pass-2026-12-14.md` (findings, gate verdicts,
+  unverified limits). Orientation and ADR validators pass.
+- Gates: 85 Vitest, 117 Playwright, build 436 kB, Prettier, axe; backend
+  `./mvnw -B verify` green in 12:24 (247 IT + 90 unit/ArchUnit).
+- Residual follow-ups: first-use empty-table filters, dashboard freshness
+  timestamp, manual screen-reader/200% zoom pass, external Brevo/Groq proof,
+  restore drill and demo video.
+
 ### Analytics maturity pass (2026-12-14)
 
 - Single-currency spend leads with one hero row: Ordered is the primary

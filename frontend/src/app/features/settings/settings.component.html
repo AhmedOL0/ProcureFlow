@@ -41,6 +41,9 @@
         <div class="pf-card-head">
           <div class="pf-section-head">
             <h2>{{ lang.t('settings.profile') }}</h2>
+            @if (profileDirty()) {
+              <span class="settings-dirty" role="status">{{ lang.t('settings.unsaved') }}</span>
+            }
           </div>
         </div>
         <div class="settings-body" [formGroup]="profileForm">
@@ -71,7 +74,7 @@
               mat-flat-button
               color="primary"
               (click)="saveProfile()"
-              [disabled]="savingProfile()"
+              [disabled]="savingProfile() || !profileDirty()"
             >
               {{ lang.t('settings.saveProfile') }}
             </button>
@@ -83,6 +86,9 @@
         <div class="pf-card-head">
           <div class="pf-section-head">
             <h2>{{ lang.t('settings.password') }}</h2>
+            @if (passwordDirty()) {
+              <span class="settings-dirty" role="status">{{ lang.t('settings.unsaved') }}</span>
+            }
           </div>
         </div>
         <div class="settings-body" [formGroup]="passwordForm">
@@ -164,7 +170,7 @@
               mat-flat-button
               color="primary"
               (click)="changePassword()"
-              [disabled]="changingPassword()"
+              [disabled]="changingPassword() || !passwordDirty()"
             >
               {{ lang.t('settings.changePassword') }}
             </button>

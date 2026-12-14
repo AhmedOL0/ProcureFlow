@@ -19,11 +19,12 @@ says which documents are current and which are historical records.
 | Document | What it covers |
 |---|---|
 | [`architecture/overview.md`](architecture/overview.md) | System context, principles and module map. |
+| [`engineering/project-orientation.md`](engineering/project-orientation.md) | Foundation Layer: module map, stack, conventions, domain vocabulary and anti-patterns. |
 | [`architecture/modular-monolith.md`](architecture/modular-monolith.md) | Module boundaries and the ArchUnit rules. |
 | [`architecture/multi-tenancy.md`](architecture/multi-tenancy.md) | Tenant isolation strategy and the 404 rule. |
 | [`architecture/security.md`](architecture/security.md) | Authentication, authorisation and the role matrix. |
 | [`architecture/polyglot-mongodb.md`](architecture/polyglot-mongodb.md) | Why MongoDB exists and what it stores. |
-| [`decisions/`](decisions/) | ADR-001 through ADR-014, including the transactional audit outbox. |
+| [`decisions/`](decisions/) | ADR-001 through ADR-015, including the transactional audit outbox and the Java 25 / Spring Boot 4.1 migration. |
 | [`diagrams/architecture.mmd`](diagrams/architecture.mmd) | Mermaid source for the deployment and module diagram. |
 
 ## Contracts and security
@@ -41,6 +42,7 @@ says which documents are current and which are historical records.
 |---|---|
 | [`testing/strategy.md`](testing/strategy.md) | Test pyramid, gates and the current suite sizes. |
 | [`audit/remediation-report.md`](audit/remediation-report.md) | Every audit finding, its fix and the regression gate. |
+| [`audit/skill-pass-2026-12-14.md`](audit/skill-pass-2026-12-14.md) | Design-craft and engineering-craft pass: findings, fixes, gate verdicts and unverified limits. |
 | [`enterprise-readiness/`](enterprise-readiness/) | Stage A baseline from October 2026. Historical: read the remediation report for current state. |
 
 ## Operations and release

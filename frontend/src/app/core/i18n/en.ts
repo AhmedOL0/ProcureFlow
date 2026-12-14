@@ -249,6 +249,7 @@ export const en = {
   'settings.lastName': 'Last name',
   'settings.saveProfile': 'Save profile',
   'settings.profileSaved': 'Profile saved.',
+  'settings.unsaved': 'Unsaved changes',
   'settings.password': 'Password',
   'settings.passwordNote':
     'Changing your password signs you out everywhere. You sign in again with the new one.',

@@ -1414,9 +1414,15 @@ test.describe('critical journeys', () => {
     await expect(page.getByText('Nothing here')).toBeVisible({ timeout: 10000 });
 
     await page.goto('/settings');
+    const saveProfile = page.getByRole('button', { name: 'Save profile' });
+    await expect(saveProfile).toBeDisabled();
     await page.getByLabel(/first name/i).fill('Ada');
-    await page.getByRole('button', { name: 'Save profile' }).click();
+    await expect(page.getByText('Unsaved changes')).toBeVisible();
+    await expect(saveProfile).toBeEnabled();
+    await saveProfile.click();
     await expect(page.getByText('Profile saved.')).toBeVisible({ timeout: 10000 });
+    await expect(saveProfile).toBeDisabled();
+    await expect(page.getByText('Unsaved changes')).toHaveCount(0);
   });
 
   test('order dialog searches and pages beyond the first hundred requests', async ({ page }) => {

@@ -21,6 +21,9 @@
 .pf-head__crumbs a:hover {
   color: var(--pf-blue);
 }
+.pf-head__crumbs a:active {
+  color: var(--pf-blue-active);
+}
 .pf-head__crumb-current {
   color: var(--pf-text);
   font-weight: 600;
@@ -33,7 +36,7 @@
 .pf-head__title {
   font: var(--pf-headline-lg);
   color: var(--pf-heading);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--pf-tracking-tight);
   margin: 0;
 }
 
@@ -41,16 +44,17 @@
   font: var(--pf-body-md);
   color: var(--pf-slate);
   margin: var(--pf-space-xs) 0 0;
-  max-width: 48rem;
+  max-width: var(--pf-measure);
 }
 
 .pf-head__actions {
   display: flex;
-  gap: 16px;
+  gap: var(--pf-space-lg);
   align-items: center;
   flex-shrink: 1;
   flex-wrap: wrap;
   justify-content: flex-end;
+  margin-left: auto;
 }
 .pf-head__actions .mat-mdc-button-base {
   white-space: nowrap;
@@ -59,5 +63,6 @@
 @media (max-width: 767px) {
   .pf-head__actions {
     justify-content: stretch;
+    width: 100%;
   }
 }

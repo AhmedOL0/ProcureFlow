@@ -54,6 +54,8 @@ html {
   --pf-blue-hover: #065f46;
   --pf-blue-active: #064e3b;
   --pf-focus-ring: #059669; // 3.4:1 on white, focus indicators only
+  --pf-focus-width: 2px;
+  --pf-focus-offset: 2px;
   --pf-accent-surface: #ecfdf5; // primary-card and selected-surface tint
   --pf-accent-border: #a7f3d0;
   --pf-canvas: #f8fafc; // glare-free slate underlay
@@ -95,18 +97,18 @@ html {
   --pf-neutral-text: #475569;
   --pf-neutral-border: #e2e8f0;
 
-  // --- Charts: one emerald family, six alternating steps --------------
-  // Deep and light steps alternate so adjacent donut slices stay
-  // distinguishable; the dark block reorders the same family.
-  --pf-chart-ordered: #6ee7b7;
-  --pf-chart-invoiced: #10b981;
+  // --- Charts: one accent plus neutral, alternating readable steps -----
+  // Every step clears 3:1 against the light card for non-text contrast.
+  // Emerald and slate alternate so adjacent donut slices stay distinct.
+  --pf-chart-ordered: #64748b;
+  --pf-chart-invoiced: #059669;
   --pf-chart-paid: #047857;
   --pf-chart-1: #064e3b;
-  --pf-chart-2: #34d399;
+  --pf-chart-2: #334155;
   --pf-chart-3: #047857;
-  --pf-chart-4: #6ee7b7;
+  --pf-chart-4: #475569;
   --pf-chart-5: #059669;
-  --pf-chart-6: #10b981;
+  --pf-chart-6: #64748b;
 
   // --- Shape & spacing (4px base) ------------------------------------
   // Controls 6px, cards/panels/dialogs 16px, pills full. One container
@@ -156,8 +158,23 @@ html {
   --pf-body-md: 400 14px/20px var(--pf-font);
   --pf-body-sm: 400 13px/18px var(--pf-font);
   --pf-label-lg: 500 14px/20px var(--pf-font);
-  --pf-label-md: 500 12px/16px var(--pf-font);
-  --pf-label-sm: 600 12px/16px var(--pf-font);
+  --pf-label-md: 500 13px/18px var(--pf-font);
+  --pf-label-sm: 600 13px/18px var(--pf-font);
+  --pf-label-xs: 600 12px/16px var(--pf-font);
+  --pf-kpi-value: clamp(18px, 9cqw, 24px);
+  --pf-kpi-value-primary: clamp(24px, 3.2cqw, 36px);
+  --pf-kpi-line: 1.25;
+  --pf-kpi-line-primary: 1.2;
+  --pf-tracking-tight: -0.01em;
+  --pf-tracking-label: 0.01em;
+  --pf-tracking-caps: 0.04em;
+  --pf-tracking-rail: 0.08em;
+  --pf-duration-fast: 120ms;
+  --pf-ease-standard: ease;
+  // Measure tokens keep prose inside the 45-90 character band.
+  --pf-measure: 36rem;
+  --pf-measure-prose: 70ch;
+  --pf-measure-narrow: 28rem;
 
   // --- Elevation: flat cards, floating layers only --------------------
   // Static cards read as one plane (border, no drop shadow). The single
@@ -321,16 +338,16 @@ html[data-theme='dark'] {
   --pf-neutral-text: #9db0c7;
   --pf-neutral-border: #22304d;
 
-  // Chart scale reorders on the dark canvas: light steps carry the signal.
-  --pf-chart-ordered: #047857;
-  --pf-chart-invoiced: #10b981;
-  --pf-chart-paid: #6ee7b7;
+  // Light emerald and slate steps carry the chart on the dark card.
+  --pf-chart-ordered: #94a3b8;
+  --pf-chart-invoiced: #34d399;
+  --pf-chart-paid: #a7f3d0;
   --pf-chart-1: #a7f3d0;
-  --pf-chart-2: #047857;
+  --pf-chart-2: #cbd5e1;
   --pf-chart-3: #6ee7b7;
-  --pf-chart-4: #059669;
+  --pf-chart-4: #94a3b8;
   --pf-chart-5: #34d399;
-  --pf-chart-6: #10b981;
+  --pf-chart-6: #64748b;
 
   --pf-shadow-float: 0 18px 40px -12px rgb(0 0 0 / 0.6), 0 4px 10px -4px rgb(0 0 0 / 0.4);
 
@@ -384,8 +401,8 @@ a:visited {
 
 // Visible keyboard focus everywhere (Material leaves gaps on custom parts).
 :focus-visible {
-  outline: 2px solid var(--pf-focus-ring);
-  outline-offset: 2px;
+  outline: var(--pf-focus-width) solid var(--pf-focus-ring);
+  outline-offset: var(--pf-focus-offset);
   border-radius: var(--pf-radius-sm);
 }
 
@@ -395,14 +412,14 @@ a:visited {
   left: -9999px;
   top: 0;
   background: var(--pf-navy);
-  color: #fff;
-  padding: 8px 16px;
+  color: var(--pf-on-navy);
+  padding: var(--pf-space-sm) var(--pf-space-lg);
   z-index: 1000;
-  border-radius: 0 0 8px 0;
+  border-radius: 0 0 var(--pf-radius-md) 0;
 }
 .pf-skip-link:focus-visible {
   left: 0;
-  outline-color: #fff;
+  outline-color: var(--pf-card);
 }
 
 // Dense operational tables: 40px headers, 48px rows, right-aligned figures.
@@ -422,16 +439,16 @@ table.pf-table thead th {
   background: var(--pf-header-bg);
   font: var(--pf-label-sm);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--pf-tracking-caps);
   color: var(--pf-slate);
   text-align: left;
-  padding: 0 16px;
+  padding: 0 var(--pf-space-lg);
   height: 40px;
   border-bottom: 1px solid var(--pf-border);
   white-space: nowrap;
 }
 table.pf-table tbody td {
-  padding: 0 16px;
+  padding: 0 var(--pf-space-lg);
   height: 48px;
   border-bottom: 1px solid var(--pf-row-border);
   vertical-align: middle;
@@ -472,11 +489,11 @@ table.pf-table th.pf-num {
 .pf-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
+  padding: calc(var(--pf-space-xs) / 2) var(--pf-space-sm);
   border-radius: var(--pf-radius-pill);
   font: var(--pf-label-sm);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--pf-tracking-caps);
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -516,7 +533,7 @@ table.pf-table th.pf-num {
 .pf-section-head h2 {
   font: var(--pf-headline-sm);
   color: var(--pf-heading);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--pf-tracking-tight);
   margin: 0;
 }
 .pf-section-head a {
@@ -527,6 +544,9 @@ table.pf-table th.pf-num {
 .pf-section-head a:hover {
   text-decoration: underline;
 }
+.pf-section-head a:active {
+  color: var(--pf-blue-active);
+}
 
 // Page actions are projected from each page component, outside the page
 // header's view encapsulation. The 16px action rhythm lives on that wrapper
@@ -536,7 +556,7 @@ table.pf-table th.pf-num {
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 16px;
+  gap: var(--pf-space-lg);
 }
 @media (max-width: 767px) {
   .pf-head__actions > div {
@@ -582,7 +602,7 @@ table.pf-table th.pf-num {
   padding: var(--pf-space-lg);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--pf-space-xs) / 2);
   min-width: 0;
   container-type: inline-size;
 }
@@ -593,7 +613,7 @@ table.pf-table th.pf-num {
   grid-template-rows: auto auto;
   align-items: center;
   column-gap: var(--pf-space-lg);
-  row-gap: 2px;
+  row-gap: calc(var(--pf-space-xs) / 2);
   padding: var(--pf-space-lg) var(--pf-space-xl);
   background: var(--pf-card);
   border-color: var(--pf-border-strong);
@@ -614,8 +634,8 @@ table.pf-table th.pf-num {
   background: var(--pf-accent-surface);
   border: 1px solid var(--pf-accent-border);
   border-radius: var(--pf-radius-lg);
-  font-size: clamp(24px, 3.2cqw, 36px);
-  line-height: 1.2;
+  font-size: var(--pf-kpi-value-primary);
+  line-height: var(--pf-kpi-line-primary);
   max-width: 100%;
 }
 .pf-kpi--primary .pf-kpi__sub {
@@ -666,7 +686,7 @@ table.pf-table th.pf-num {
 }
 .pf-kpi__label {
   font: var(--pf-label-md);
-  letter-spacing: 0.01em;
+  letter-spacing: var(--pf-tracking-label);
   color: var(--pf-slate);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -679,9 +699,9 @@ table.pf-table th.pf-num {
   // Plain fallback first: engines without container-query units drop the
   // whole clamp() declaration, which would silently inherit body size.
   font-size: 24px;
-  font-size: clamp(18px, 9cqw, 24px);
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: var(--pf-kpi-value);
+  line-height: var(--pf-kpi-line);
+  letter-spacing: var(--pf-tracking-tight);
   color: var(--pf-heading);
   margin-top: var(--pf-space-md);
   overflow: hidden;
@@ -905,6 +925,9 @@ table.pf-table th.pf-num {
 a.pf-row__title:hover {
   text-decoration: underline;
 }
+a.pf-row__title:active {
+  color: var(--pf-blue-active);
+}
 .pf-row__meta {
   display: flex;
   align-items: center;
@@ -925,6 +948,9 @@ a.pf-row__title:hover {
 .pf-row-link:hover {
   text-decoration: underline;
 }
+.pf-row-link:active {
+  color: var(--pf-blue-active);
+}
 
 // Muted secondary text.
 .pf-muted {
@@ -935,6 +961,7 @@ p.pf-muted {
   // Bottom rhythm is load-bearing: without it a caption above an outline
   // field touches the floating label (seen on Workspace settings).
   margin: 0 0 var(--pf-space-sm);
+  max-width: var(--pf-measure);
 }
 
 // Horizontal meter: list score bars and utilization fills.
@@ -1041,7 +1068,7 @@ p.pf-muted {
 }
 .dialog-section > legend {
   font: var(--pf-label-sm);
-  letter-spacing: 0.01em;
+  letter-spacing: var(--pf-tracking-label);
   color: var(--pf-slate);
   padding: 0;
   margin: var(--pf-space-sm) 0 var(--pf-space-xs);

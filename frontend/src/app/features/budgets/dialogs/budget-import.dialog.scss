@@ -47,7 +47,7 @@
 .import-errors li {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: calc(var(--pf-space-xs) / 2);
   padding: var(--pf-space-xs) var(--pf-space-sm);
   border: 1px solid var(--pf-danger-border);
   border-radius: var(--pf-radius-sm);

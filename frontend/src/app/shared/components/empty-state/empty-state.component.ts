@@ -41,7 +41,7 @@ import { LucideAngularModule, LucideIconData } from 'lucide-angular';
         font: var(--pf-body-md);
         color: var(--pf-slate);
         margin: 0 0 var(--pf-space-sm);
-        max-width: 28rem;
+        max-width: var(--pf-measure-narrow);
       }
     `,
   ],

@@ -22,6 +22,12 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Skill-guided maturity pass: chart steps now clear 3:1 in both themes,
+  essential UI labels are 13px, page descriptions use a 36rem measure,
+  custom targets meet 44-48px, settings show dirty/saved state and disable
+  no-op saves, and focus/measure/tracking/motion tokens replace optical
+  literals. Added the engineering orientation, ADR-015 for the Java 25 /
+  Spring Boot 4.1 migration, and the skill-pass audit report.
 - Analytics maturity: single-currency spend leads with a hero row (Ordered
   primary, Requested/Invoiced/Paid supporting), mixed currencies use a
   per-currency summary table, period/export/recent controls share one bar,

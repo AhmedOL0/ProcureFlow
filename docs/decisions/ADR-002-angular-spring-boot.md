@@ -9,4 +9,5 @@
 - Consequences: Two build pipelines and generated API types to keep in
   sync (OpenAPI codegen from Phase 3). Hiring-relevant stack on both sides.
 - Update (2026-12-13): the backend moved to Java 25 LTS and Spring Boot
-  4.1 while keeping the Angular 21 client contract unchanged.
+  4.1 while keeping the Angular 21 client contract unchanged. ADR-015
+  records the drivers, alternatives and consequences.
