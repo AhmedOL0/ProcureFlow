@@ -846,6 +846,7 @@ export const fr: Record<I18nKey, string> = {
   'ana.mixedNotice':
     'Les totaux mélangent {codes}. Les chiffres ci-dessous sont séparés par devise, jamais fusionnés.',
   'ana.spendRegion': 'Totaux de dépenses',
+  'ana.spendByCurrency': 'Dépenses par devise',
   'ana.requested': 'Demandé',
   'ana.requestedSub': 'demande brouillon affichée',
   'ana.ordered': 'Commandé',

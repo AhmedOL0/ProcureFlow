@@ -22,6 +22,10 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Analytics maturity: single-currency spend leads with a hero row (Ordered
+  primary, Requested/Invoiced/Paid supporting), mixed currencies use a
+  per-currency summary table, period/export/recent controls share one bar,
+  card filters sit inline, and AI usage by feature renders real meters.
 - Mature visual pass: sentence-case labels, restrained accent surfaces,
   two-column detail dossiers for requests, suppliers and settings, a plain
   copilot mode bar, separated history rows, create-form and paginator rules,

@@ -23,6 +23,19 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Analytics maturity pass (2026-12-14)
+
+- Single-currency spend leads with one hero row: Ordered is the primary
+  metric, with Requested, Invoiced and Paid as supporting cards. Mixed
+  currencies replace the cards with a per-currency summary table instead of
+  eight equal cards or repeated heroes.
+- Recent months are chips instead of loose text buttons. Period, all-time,
+  export and recent months share one control bar; category and supplier
+  filters sit inline with their card titles. AI usage by feature now renders
+  a real meter per row instead of a label-only list.
+- Gates: frontend 85 Vitest + 117 Playwright, production build clean,
+  Prettier clean, axe clean in light, dark, EN and FR.
+
 ### Mature visual pass (2026-12-14)
 
 - Typography: sentence case for KPI labels, section titles, flow labels,

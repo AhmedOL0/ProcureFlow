@@ -2,9 +2,14 @@
   <pf-page-header
     [title]="lang.t('ana.title')"
     [description]="lang.t('ana.desc')"
-    [breadcrumbs]="crumbs()"
-  >
-    <div slot="actions">
+    [breadcrumbs]="[]"
+  />
+
+  @if (exportError()) {
+    <p class="pf-notice pf-notice--error" role="alert">{{ exportError() }}</p>
+  }
+  <div class="analytics-controls">
+    <div class="analytics-controls__group">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="analytics-period">
         <mat-label>{{ lang.t('sup.colPeriod') }}</mat-label>
         <input matInput type="month" [formControl]="periodBox" (change)="reload()" />
@@ -29,18 +34,16 @@
         </button>
       </mat-menu>
     </div>
-  </pf-page-header>
-
-  @if (exportError()) {
-    <p class="pf-notice pf-notice--error" role="alert">{{ exportError() }}</p>
-  }
-  <div class="analytics-months" role="group" [attr.aria-label]="lang.t('ana.recentGroup')">
-    <span class="pf-muted">{{ lang.t('ana.recentLabel') }}</span>
-    @for (month of recentMonths(); track month) {
-      <button mat-button (click)="pickMonth(month)" [disabled]="periodBox.value === month">
-        {{ month }}
-      </button>
-    }
+    <div class="analytics-months" role="group" [attr.aria-label]="lang.t('ana.recentGroup')">
+      <span class="pf-muted">{{ lang.t('ana.recentLabel') }}</span>
+      <mat-chip-listbox [attr.aria-label]="lang.t('ana.recentGroup')">
+        @for (month of recentMonths(); track month) {
+          <mat-chip-option [selected]="periodBox.value === month" (click)="pickMonth(month)">
+            {{ month }}
+          </mat-chip-option>
+        }
+      </mat-chip-listbox>
+    </div>
   </div>
 
   @if (loading()) {
@@ -67,39 +70,71 @@
         <p class="pf-notice pf-notice--warning" role="status">
           {{ lang.tx('ana.mixedNotice', { codes: currencies().join(', ') }) }}
         </p>
-      }
-      <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('ana.spendRegion')">
-        @for (group of kpiGroups(); track group.code) {
-          <div class="pf-kpi">
-            <span class="pf-kpi__label"
-              >{{ lang.t('ana.requested') }}{{ mixed() ? ' · ' + group.code : '' }}</span
-            >
-            <div class="pf-kpi__value">{{ formatMinor(group.requested, group.code) }}</div>
-            <div class="pf-kpi__sub">{{ lang.t('ana.requestedSub') }}</div>
+        <section class="pf-table-card" [attr.aria-label]="lang.t('ana.spendByCurrency')">
+          <div class="pf-card-head">
+            <div class="pf-section-head">
+              <h2>{{ lang.t('ana.spendByCurrency') }}</h2>
+            </div>
           </div>
-          <div class="pf-kpi">
-            <span class="pf-kpi__label"
-              >{{ lang.t('ana.ordered') }}{{ mixed() ? ' · ' + group.code : '' }}</span
-            >
+          <div class="pf-table-scroll">
+            <table class="pf-table" [attr.aria-label]="lang.t('ana.spendByCurrency')">
+              <thead>
+                <tr>
+                  <th scope="col">{{ lang.t('bud.currencyLabel') }}</th>
+                  <th scope="col" class="pf-num">{{ lang.t('ana.requested') }}</th>
+                  <th scope="col" class="pf-num">{{ lang.t('ana.ordered') }}</th>
+                  <th scope="col" class="pf-num">{{ lang.t('ana.invoiced') }}</th>
+                  <th scope="col" class="pf-num">{{ lang.t('ana.paid') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (group of kpiGroups(); track group.code) {
+                  <tr>
+                    <td class="pf-data-mono">{{ group.code }}</td>
+                    <td class="pf-num pf-data-mono">
+                      {{ formatMinor(group.requested, group.code) }}
+                    </td>
+                    <td class="pf-num pf-data-mono">
+                      {{ formatMinor(group.ordered, group.code) }}
+                    </td>
+                    <td class="pf-num pf-data-mono">
+                      {{ formatMinor(group.invoiced, group.code) }}
+                    </td>
+                    <td class="pf-num pf-data-mono">{{ formatMinor(group.paid, group.code) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+      } @else if (kpiGroups()[0]; as group) {
+        <div
+          class="pf-kpis pf-kpis--hero"
+          role="region"
+          [attr.aria-label]="lang.t('ana.spendRegion')"
+        >
+          <div class="pf-kpi pf-kpi--primary">
+            <span class="pf-kpi__label">{{ lang.t('ana.ordered') }}</span>
             <div class="pf-kpi__value">{{ formatMinor(group.ordered, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('dashboard.committedSub') }}</div>
           </div>
           <div class="pf-kpi">
-            <span class="pf-kpi__label"
-              >{{ lang.t('ana.invoiced') }}{{ mixed() ? ' · ' + group.code : '' }}</span
-            >
+            <span class="pf-kpi__label">{{ lang.t('ana.requested') }}</span>
+            <div class="pf-kpi__value">{{ formatMinor(group.requested, group.code) }}</div>
+            <div class="pf-kpi__sub">{{ lang.t('ana.requestedSub') }}</div>
+          </div>
+          <div class="pf-kpi">
+            <span class="pf-kpi__label">{{ lang.t('ana.invoiced') }}</span>
             <div class="pf-kpi__value">{{ formatMinor(group.invoiced, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('ana.invoicedSub') }}</div>
           </div>
           <div class="pf-kpi">
-            <span class="pf-kpi__label"
-              >{{ lang.t('ana.paid') }}{{ mixed() ? ' · ' + group.code : '' }}</span
-            >
+            <span class="pf-kpi__label">{{ lang.t('ana.paid') }}</span>
             <div class="pf-kpi__value">{{ formatMinor(group.paid, group.code) }}</div>
             <div class="pf-kpi__sub">{{ lang.t('dashboard.settledSub') }}</div>
           </div>
-        }
-      </div>
+        </div>
+      }
     }
 
     <div class="pf-columns">
@@ -169,7 +204,7 @@
       </section>
 
       <section class="pf-table-card" [attr.aria-label]="lang.t('ana.categoryAria')">
-        <div class="pf-card-head">
+        <div class="pf-card-head analytics-head">
           <div class="pf-section-head">
             <h2>{{ lang.t('ana.allocation') }}</h2>
           </div>
@@ -230,7 +265,7 @@
 
     <div class="pf-columns">
       <section class="pf-table-card" [attr.aria-label]="lang.t('ana.supplierAria')">
-        <div class="pf-card-head">
+        <div class="pf-card-head analytics-head">
           <div class="pf-section-head">
             <h2>{{ lang.t('ana.supplierPerf') }}</h2>
           </div>
@@ -372,6 +407,12 @@
                         lang.tx('ana.callsSub', { n: feature.calls ?? 0 })
                       }}</span>
                     </div>
+                    <span class="pf-meter" aria-hidden="true">
+                      <span
+                        class="pf-meter__fill"
+                        [style.width.%]="barWidth(feature.calls ?? 0, aiFeatureMax())"
+                      ></span>
+                    </span>
                   </li>
                 }
               </ul>

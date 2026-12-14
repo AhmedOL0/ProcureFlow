@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -50,6 +51,7 @@ import {
     RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
+    MatChipsModule,
     MatFormFieldModule,
     MatInputModule,
     MatMenuModule,
@@ -70,8 +72,6 @@ export class AnalyticsComponent {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   protected readonly lang = inject(LanguageService);
-
-  protected readonly crumbs = computed(() => [{ label: this.lang.t('nav.analytics') }]);
 
   protected readonly icons = {
     wallet: WalletCards,
@@ -164,6 +164,11 @@ export class AnalyticsComponent {
 
   protected readonly donutSlices = computed(() =>
     this.categories().map((row) => ({ label: row.category, value: row.amountMinor })),
+  );
+
+  /** Largest feature call count, used to scale the AI usage meters. */
+  protected readonly aiFeatureMax = computed(() =>
+    Math.max(0, ...(this.aiUsage()?.byFeature ?? []).map((feature) => feature.calls ?? 0)),
   );
 
   protected readonly supplierColumns = ['supplier', 'periods', 'onTime', 'quality'];

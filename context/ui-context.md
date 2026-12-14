@@ -27,6 +27,12 @@
   budget/history in the side column, with items full width below. Supplier
   detail pairs contacts with categories and keeps the scorecard table full
   width. Settings uses `.pf-columns--even` for profile and password.
+- Analytics: a single currency leads with one hero row (Ordered primary;
+  Requested, Invoiced, Paid supporting). Mixed currencies replace the cards
+  with a per-currency summary table, never repeated heroes. Period, all-time,
+  export and recent months share one control bar; recent months are chips,
+  card filters sit inline with the card title, and AI usage by feature
+  renders one meter per row.
 - Surfaces: cards, panels and table cards use the 16px container radius and
   stay flat (border only). Shadows belong to floating layers only (menus,
   dialogs, selects, autocomplete, the auth card). Controls keep the 6px

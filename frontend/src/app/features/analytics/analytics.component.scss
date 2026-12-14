@@ -4,12 +4,31 @@
   width: 170px;
 }
 
+.analytics-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-md);
+  flex-wrap: wrap;
+  padding-bottom: var(--pf-space-md);
+  border-bottom: 1px solid var(--pf-border);
+}
+.analytics-controls__group {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-md);
+  flex-wrap: wrap;
+}
+
 .analytics-months {
   display: flex;
   align-items: center;
-  gap: var(--pf-space-xs);
+  gap: var(--pf-space-md);
   flex-wrap: wrap;
-  margin-bottom: var(--pf-space-md);
+}
+.analytics-months mat-chip-listbox {
+  display: flex;
+  flex-wrap: wrap;
 }
 
 .analytics-stack {
@@ -19,9 +38,26 @@
   min-width: 0;
 }
 
+.analytics-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-md);
+  flex-wrap: wrap;
+}
+.analytics-head .pf-section-head {
+  flex: 1 1 auto;
+}
+.analytics-card-filter {
+  flex: 0 1 200px;
+  min-width: 140px;
+}
 .analytics-card-filter mat-form-field {
   width: 100%;
-  max-width: 280px;
+  // Compact card-head search: the full 56px field overwhelms a title row.
+  --mat-form-field-container-height: 40px;
+  --mat-form-field-container-vertical-padding: 8px;
+  --mat-form-field-container-text-size: 13px;
 }
 
 .analytics-bars {
@@ -40,6 +76,9 @@
   flex-direction: column;
   gap: var(--pf-space-xs);
   min-width: 0;
+}
+.analytics-bar-row .pf-meter {
+  width: 100%;
 }
 .analytics-bar-meta {
   display: flex;
