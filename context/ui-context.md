@@ -42,9 +42,23 @@
 - Type case: sentence case for KPI labels, section titles, flow labels,
   analytics facts, dialog legends and the AI disclosure. Uppercase is
   reserved for table headers, status badges and rail section labels.
+  Essential UI labels use the 13px label tokens; only rail section metadata
+  uses `--pf-label-xs` at 12px. Page descriptions use `--pf-measure`;
+  long-form notes use `--pf-measure-prose`.
   Nested content inside a card is a separated list, not a second row card
   (see copilot history). Create forms after a list get their own band with
   a top rule, and paginators sit on a footer rule.
+- Charts: the light palette alternates emerald and slate steps, and every
+  step clears 3:1 against the card for non-text contrast. The spend series
+  is slate (ordered), mid emerald (invoiced) and deep emerald (paid); the
+  dark theme uses the light emerald/slate twins.
+- Targets: custom rail items, the tenant switcher and the audit action meet
+  the 44px target. Material icon buttons and buttons carry their own 48px
+  touch targets. Inline links use the WCAG inline exception and are spaced
+  apart; do not shrink custom controls below 44px.
+- Settings: profile and password forms show an "Unsaved changes" status,
+  disable Save while pristine, and reset the dirty state after a successful
+  save. Never silently auto-save.
 - Icons: one optical weight (1.75 stroke) from `shared/icons.ts`; sidebar
   icons are 20px, action icons 16px, and icon-only buttons keep an
   `aria-label`. Prefer product metaphors (Gauge, BadgeCheck, Handshake,

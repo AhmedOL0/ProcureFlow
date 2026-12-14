@@ -1,6 +1,6 @@
 // Category donut on ECharts: fixed-height canvas plus the value legend.
 // Segment fills come from the token system (resolved in the component,
-// not copied here) — the swatches below mirror the same six steps.
+// not copied here) - the swatches below mirror the emerald/slate steps.
 .donut-chart {
   padding: var(--pf-space-md) var(--pf-space-lg) var(--pf-space-lg);
 }
@@ -25,7 +25,7 @@
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: calc(var(--pf-space-xs) / 2);
   text-align: center;
   pointer-events: none;
 }

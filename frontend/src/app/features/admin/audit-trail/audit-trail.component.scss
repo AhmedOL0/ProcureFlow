@@ -6,15 +6,21 @@
 }
 
 .audit-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   background: none;
   border: none;
-  padding: 0;
+  padding: 0 2px;
   color: var(--pf-blue);
   font: inherit;
   cursor: pointer;
 }
 .audit-action:hover {
   text-decoration: underline;
+}
+.audit-action:active {
+  color: var(--pf-blue-active);
 }
 
 .audit-payloads {

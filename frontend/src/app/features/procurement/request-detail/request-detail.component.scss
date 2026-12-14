@@ -14,7 +14,7 @@
 }
 .request-priority {
   font: var(--pf-label-md);
-  letter-spacing: 0.01em;
+  letter-spacing: var(--pf-tracking-label);
   color: var(--pf-slate);
 }
 .request-total {

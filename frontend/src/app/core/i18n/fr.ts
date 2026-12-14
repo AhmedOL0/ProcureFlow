@@ -258,6 +258,7 @@ export const fr: Record<I18nKey, string> = {
   'settings.lastName': 'Nom',
   'settings.saveProfile': 'Enregistrer le profil',
   'settings.profileSaved': 'Profil enregistré.',
+  'settings.unsaved': 'Modifications non enregistrées',
   'settings.password': 'Mot de passe',
   'settings.passwordNote':
     'Changer de mot de passe vous déconnecte partout. Reconnectez-vous avec le nouveau.',

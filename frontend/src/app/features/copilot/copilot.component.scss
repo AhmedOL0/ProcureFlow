@@ -53,7 +53,7 @@
   font: var(--pf-body-lg);
   color: var(--pf-text);
   margin: 0 0 var(--pf-space-md);
-  max-width: 70ch;
+  max-width: var(--pf-measure-prose);
   white-space: pre-wrap;
 }
 .copilot-ai-tag {

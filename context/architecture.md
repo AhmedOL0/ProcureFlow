@@ -1,7 +1,7 @@
 # ProcureFlow — Architecture
 
 Deep reference: `docs/architecture/` (overview, modular-monolith,
-multi-tenancy, security) and `docs/decisions/ADR-001..009`.
+multi-tenancy, security) and `docs/decisions/ADR-001..015`.
 
 ## System structure
 

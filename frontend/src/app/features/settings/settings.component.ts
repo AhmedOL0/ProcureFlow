@@ -65,9 +65,10 @@ export class SettingsComponent {
   protected readonly loading = signal(true);
   protected readonly failure = signal<ApiFailure | null>(null);
   protected readonly actionFailure = signal<ApiFailure | null>(null);
-  protected readonly notice = signal<{ key: I18nKey; vars: Record<string, string | number> } | null>(
-    null,
-  );
+  protected readonly notice = signal<{
+    key: I18nKey;
+    vars: Record<string, string | number>;
+  } | null>(null);
 
   protected notify(key: I18nKey, vars: Record<string, string | number> = {}): void {
     this.notice.set({ key, vars });
@@ -77,6 +78,8 @@ export class SettingsComponent {
   protected readonly showNew = signal(false);
   protected readonly savingProfile = signal(false);
   protected readonly changingPassword = signal(false);
+  protected readonly profileDirty = signal(false);
+  protected readonly passwordDirty = signal(false);
 
   readonly profileForm = new FormGroup({
     firstName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
@@ -93,8 +96,12 @@ export class SettingsComponent {
 
   constructor() {
     this.reload();
+    this.profileForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.profileDirty.set(true);
+    });
     // Clear a stale mismatch as soon as the two fields agree again.
     this.passwordForm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      this.passwordDirty.set(true);
       const confirm = this.passwordForm.controls.confirmPassword;
       if (
         confirm.hasError('mismatch') &&
@@ -115,6 +122,8 @@ export class SettingsComponent {
           firstName: user.firstName ?? '',
           lastName: user.lastName ?? '',
         });
+        this.profileForm.markAsPristine();
+        this.profileDirty.set(false);
         this.loading.set(false);
       },
       error: (error: unknown) => {
@@ -138,6 +147,8 @@ export class SettingsComponent {
       .subscribe({
         next: () => {
           this.savingProfile.set(false);
+          this.profileForm.markAsPristine();
+          this.profileDirty.set(false);
           this.notify('settings.profileSaved');
         },
         error: (error: unknown) => {
@@ -161,6 +172,9 @@ export class SettingsComponent {
     this.actionFailure.set(null);
     this.auth.changePassword(value.currentPassword, value.newPassword).subscribe({
       next: () => {
+        this.changingPassword.set(false);
+        this.passwordForm.markAsPristine();
+        this.passwordDirty.set(false);
         this.auth.logout(false);
         void this.router.navigate(['/login']);
       },

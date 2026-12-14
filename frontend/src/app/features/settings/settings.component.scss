@@ -6,3 +6,18 @@
   flex-direction: column;
   gap: var(--pf-space-md);
 }
+
+.settings-dirty {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pf-space-sm);
+  font: var(--pf-label-md);
+  color: var(--pf-warning-text);
+}
+.settings-dirty::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: var(--pf-radius-pill);
+  background: var(--pf-warning-text);
+}

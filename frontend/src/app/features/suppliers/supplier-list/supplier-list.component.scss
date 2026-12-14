@@ -11,14 +11,14 @@
   gap: var(--pf-space-md);
 }
 .supplier-avatar {
+  display: grid;
+  place-items: center;
   width: 28px;
   height: 28px;
   border-radius: var(--pf-radius-md);
   background: var(--pf-navy);
   color: var(--pf-on-navy);
-  font: var(--pf-label-sm);
-  line-height: 28px;
-  text-align: center;
+  font: var(--pf-label-xs);
   flex-shrink: 0;
 }
 .supplier-id {
