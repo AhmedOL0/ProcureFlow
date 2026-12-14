@@ -64,7 +64,7 @@
   } @else {
     @if (spend()) {
       @if (mixed()) {
-        <p class="pf-notice pf-notice--error" role="alert">
+        <p class="pf-notice pf-notice--warning" role="status">
           {{ lang.tx('ana.mixedNotice', { codes: currencies().join(', ') }) }}
         </p>
       }

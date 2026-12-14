@@ -62,7 +62,7 @@
       </p>
     }
     @if (mixedSpend()) {
-      <p class="pf-notice pf-notice--error" role="alert">
+      <p class="pf-notice pf-notice--warning" role="status">
         {{ lang.tx('dashboard.mixedNotice', { codes: spendCodes().join(', ') }) }}
         <a routerLink="/analytics">{{ lang.t('dashboard.analyticsLink') }}</a>{{
           lang.t('dashboard.mixedTail')

@@ -17,7 +17,7 @@ derived AI history, and a Groq copilot behind a validated provider port.
   receipt -> invoice -> payment, with a 15-minute JWT and rotating
   refresh tokens.
 - 247 integration tests on real PostgreSQL 16 via Testcontainers, 90
-  unit/ArchUnit tests, 85 Vitest tests, 116 Playwright runs (functional,
+  unit/ArchUnit tests, 85 Vitest tests, 117 Playwright runs (functional,
   axe on Chromium, mobile 390x844).
 - Tenant isolation, four-eyes approval, idempotent money mutations,
   append-only audit trail through a transactional outbox, per-tenant AI

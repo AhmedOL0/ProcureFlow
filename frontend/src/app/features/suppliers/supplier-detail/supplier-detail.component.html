@@ -5,10 +5,7 @@
     </div>
   } @else if (failure(); as problem) {
     @if (problem.status === 404) {
-      <pf-error-state
-        [title]="lang.t('sup.notFound')"
-        [message]="lang.t('req.notFoundMsg')"
-      />
+      <pf-error-state [title]="lang.t('sup.notFound')" [message]="lang.t('req.notFoundMsg')" />
     } @else if (problem.status === 403) {
       <pf-error-state
         [title]="lang.t('admin.usersForbidden')"
@@ -59,77 +56,86 @@
       }
     </div>
 
-    <section class="pf-panel" [attr.aria-label]="lang.t('sup.contacts')">
-      <div class="pf-panel__head">
-        <h2>{{ lang.t('sup.contacts') }}</h2>
-        @if (canWrite) {
-          <button mat-button (click)="openContact()">
-            <lucide-angular [img]="icons.plus" [size]="16" /> {{ lang.t('sup.addContact') }}
-          </button>
-        }
-      </div>
-      @if (contacts().length === 0) {
-        <pf-empty-state
-          [title]="lang.t('sup.noContacts')"
-          [message]="lang.t('sup.noContactsMsg')"
-        />
-      } @else {
-        <ul class="pf-list">
-          @for (contact of contacts(); track contact.id) {
-            <li class="pf-list__row">
-              <div class="pf-list__main">
-                <span class="pf-list__name">
-                  {{ contact.name }}
-                  @if (contact.primary) {
-                    <span role="img" [attr.aria-label]="lang.t('sup.colContact')">
-                      <lucide-angular
-                        [img]="icons.star"
-                        [size]="14"
-                        class="dossier-primary"
-                        aria-hidden="true"
-                      />
-                    </span>
-                  }
-                </span>
-                <span class="pf-list__sub">
-                  {{ contact.title || lang.t('sup.noTitle') }} · {{ contact.email || lang.t('sup.noEmail') }} ·
-                  {{ contact.phone || lang.t('sup.noPhone') }}
-                </span>
-              </div>
-              @if (canWrite) {
-                <div class="pf-list__actions">
-                  @if (!contact.primary) {
-                    <button mat-button (click)="makePrimary(contact)">{{ lang.t('sup.setPrimary') }}</button>
-                  }
-                  <button mat-button (click)="openContact(contact)">{{ lang.t('common.edit') }}</button>
-                  <button mat-button color="warn" (click)="removeContact(contact)">{{ lang.t('admin.remove') }}</button>
+    <div class="pf-columns">
+      <section class="pf-panel" [attr.aria-label]="lang.t('sup.contacts')">
+        <div class="pf-panel__head">
+          <h2>{{ lang.t('sup.contacts') }}</h2>
+          @if (canWrite) {
+            <button mat-button (click)="openContact()">
+              <lucide-angular [img]="icons.plus" [size]="16" /> {{ lang.t('sup.addContact') }}
+            </button>
+          }
+        </div>
+        @if (contacts().length === 0) {
+          <pf-empty-state
+            [title]="lang.t('sup.noContacts')"
+            [message]="lang.t('sup.noContactsMsg')"
+          />
+        } @else {
+          <ul class="pf-list">
+            @for (contact of contacts(); track contact.id) {
+              <li class="pf-list__row">
+                <div class="pf-list__main">
+                  <span class="pf-list__name">
+                    {{ contact.name }}
+                    @if (contact.primary) {
+                      <span role="img" [attr.aria-label]="lang.t('sup.colContact')">
+                        <lucide-angular
+                          [img]="icons.star"
+                          [size]="14"
+                          class="dossier-primary"
+                          aria-hidden="true"
+                        />
+                      </span>
+                    }
+                  </span>
+                  <span class="pf-list__sub">
+                    {{ contact.title || lang.t('sup.noTitle') }} ·
+                    {{ contact.email || lang.t('sup.noEmail') }} ·
+                    {{ contact.phone || lang.t('sup.noPhone') }}
+                  </span>
                 </div>
-              }
-            </li>
-          }
-        </ul>
-      }
-    </section>
-
-    <section class="pf-panel" [attr.aria-label]="lang.t('sup.colCategories')">
-      <div class="pf-panel__head">
-        <h2>{{ lang.t('sup.colCategories') }}</h2>
-        @if (canWrite) {
-          <button mat-button (click)="manageCategories()">
-            <lucide-angular [img]="icons.tags" [size]="16" /> {{ lang.t('sup.manage') }}
-          </button>
+                @if (canWrite) {
+                  <div class="pf-list__actions">
+                    @if (!contact.primary) {
+                      <button mat-button (click)="makePrimary(contact)">
+                        {{ lang.t('sup.setPrimary') }}
+                      </button>
+                    }
+                    <button mat-button (click)="openContact(contact)">
+                      {{ lang.t('common.edit') }}
+                    </button>
+                    <button mat-button color="warn" (click)="removeContact(contact)">
+                      {{ lang.t('admin.remove') }}
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
         }
-      </div>
-      @if (categories().length === 0) {
-        <p class="pf-muted">{{ lang.t('sup.noCats') }}</p>
-      } @else {
-        <mat-chip-set [attr.aria-label]="lang.t('sup.assignedCats')">
-          @for (category of categories(); track category.id) {
-            <mat-chip>{{ category.name }}</mat-chip>
+      </section>
+
+      <section class="pf-panel" [attr.aria-label]="lang.t('sup.colCategories')">
+        <div class="pf-panel__head">
+          <h2>{{ lang.t('sup.colCategories') }}</h2>
+          @if (canWrite) {
+            <button mat-button (click)="manageCategories()">
+              <lucide-angular [img]="icons.tags" [size]="16" /> {{ lang.t('sup.manage') }}
+            </button>
           }
-        </mat-chip-set>
-      }
-    </section>
+        </div>
+        @if (categories().length === 0) {
+          <p class="pf-muted">{{ lang.t('sup.noCats') }}</p>
+        } @else {
+          <mat-chip-set [attr.aria-label]="lang.t('sup.assignedCats')">
+            @for (category of categories(); track category.id) {
+              <mat-chip>{{ category.name }}</mat-chip>
+            }
+          </mat-chip-set>
+        }
+      </section>
+    </div>
 
     <section class="pf-panel" [attr.aria-label]="lang.t('sup.scorecards')">
       <div class="pf-panel__head">

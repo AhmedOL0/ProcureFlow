@@ -595,8 +595,8 @@ table.pf-table th.pf-num {
   column-gap: var(--pf-space-lg);
   row-gap: 2px;
   padding: var(--pf-space-lg) var(--pf-space-xl);
-  background: var(--pf-accent-surface);
-  border-color: var(--pf-accent-border);
+  background: var(--pf-card);
+  border-color: var(--pf-border-strong);
 }
 .pf-kpi--primary .pf-kpi__label {
   grid-column: 2;
@@ -611,7 +611,7 @@ table.pf-table th.pf-num {
   grid-row: 1 / span 2;
   margin-top: 0;
   padding: var(--pf-space-sm) var(--pf-space-lg);
-  background: var(--pf-card);
+  background: var(--pf-accent-surface);
   border: 1px solid var(--pf-accent-border);
   border-radius: var(--pf-radius-lg);
   font-size: clamp(24px, 3.2cqw, 36px);
@@ -666,8 +666,7 @@ table.pf-table th.pf-num {
 }
 .pf-kpi__label {
   font: var(--pf-label-md);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--pf-slate);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -710,11 +709,12 @@ table.pf-table th.pf-num {
 }
 
 // Filter console: search + selects inside the table card, chips below.
+// One control band: the chip row owns the separator, so filters and chips
+// do not stack two horizontal rules above the table.
 .pf-filters {
   display: flex;
   gap: var(--pf-space-lg);
   padding: var(--pf-space-lg);
-  border-bottom: 1px solid var(--pf-border);
   flex-wrap: wrap;
 }
 .pf-filters mat-form-field {
@@ -738,6 +738,12 @@ table.pf-table th.pf-num {
   padding: var(--pf-space-md) var(--pf-space-lg);
   border-bottom: 1px solid var(--pf-border);
   flex-wrap: wrap;
+}
+// Stacked chip groups (audit action + type filters) read as one control
+// cluster; only the last group owns the separator above the table.
+.pf-chips--flush {
+  padding-bottom: 0;
+  border-bottom: none;
 }
 .pf-count {
   display: flex;
@@ -773,8 +779,13 @@ table.pf-table th.pf-num {
   gap: var(--pf-space-md);
   align-items: start;
 }
-@media (max-width: 1023px) {
-  .pf-columns {
+// Even two-column pair for sibling forms or lists of equal weight.
+.pf-columns--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 1199px) {
+  .pf-columns,
+  .pf-columns--even {
     grid-template-columns: 1fr;
   }
 }
@@ -959,8 +970,8 @@ p.pf-muted {
 .pf-stat-pill {
   font: var(--pf-label-md);
   color: var(--pf-heading);
-  background: var(--pf-accent-surface);
-  border: 1px solid var(--pf-accent-border);
+  background: var(--pf-neutral-bg);
+  border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-pill);
   padding: var(--pf-space-xs) var(--pf-space-sm);
 }
@@ -974,6 +985,20 @@ p.pf-muted {
 }
 .pf-form-row mat-form-field {
   flex: 1 1 220px;
+}
+
+// Create/edit forms that follow a list get their own band, so the form
+// does not read as another row of the list.
+.pf-panel > .pf-list + .pf-form-row {
+  margin-top: var(--pf-space-md);
+  padding-top: var(--pf-space-md);
+  border-top: 1px solid var(--pf-row-border);
+}
+
+// Paginators are footers, not stray rows: one separator above the controls.
+.pf-panel > mat-paginator,
+.pf-table-card > mat-paginator {
+  border-top: 1px solid var(--pf-row-border);
 }
 
 // Success notice banner (settings, admin).
@@ -994,6 +1019,14 @@ p.pf-muted {
   color: var(--pf-danger-text);
 }
 
+// Warning sibling for states that need attention but are not failures
+// (unverified email, expiring configuration).
+.pf-notice--warning {
+  background: var(--pf-warning-bg);
+  border-color: var(--pf-warning-border);
+  color: var(--pf-warning-text);
+}
+
 // Dialog rhythm: stacked fields, inline rows, hints and API errors.
 // One definition — feature dialog stylesheets must not redeclare it.
 .dialog-form {
@@ -1007,9 +1040,8 @@ p.pf-muted {
   display: contents;
 }
 .dialog-section > legend {
-  font: var(--pf-label-md);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: var(--pf-label-sm);
+  letter-spacing: 0.01em;
   color: var(--pf-slate);
   padding: 0;
   margin: var(--pf-space-sm) 0 var(--pf-space-xs);

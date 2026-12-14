@@ -492,6 +492,7 @@ export const fr: Record<I18nKey, string> = {
   'req.impactAria': 'Approuver retiendrait {total} sur {remaining} restants',
   'req.impactLine': 'Approuver retient {total} sur {remaining} restants.',
   'req.history': 'Historique',
+  'req.context': 'Contexte de la demande',
   'req.histCreated': 'Créée',
   'req.histSubmitted': 'Soumise',
   'req.histDecided': 'Décidée',

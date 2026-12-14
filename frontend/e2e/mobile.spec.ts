@@ -11,6 +11,7 @@ const PAGES = [
   '/invoices',
   '/budgets',
   '/analytics',
+  '/settings',
 ];
 
 /**

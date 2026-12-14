@@ -12,7 +12,7 @@ runbooks; 30-day Loki retention and bounded container logs; authenticated
 GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
 evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
 scan; release runbook, checklist, audit report, FR captures, portfolio
-brief and demo archive. Gates: 85 Vitest, 116 Playwright runs, build 0;
+brief and demo archive. Gates: 85 Vitest, 117 Playwright runs, build 0;
 backend 247 IT + 90 unit/ArchUnit; compose prod/dev, Terraform validate,
 promtool 13 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
@@ -22,6 +22,26 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Mature visual pass (2026-12-14)
+
+- Typography: sentence case for KPI labels, section titles, flow labels,
+  analytics facts, dialog legends and the AI disclosure. Uppercase is now
+  reserved for table headers, status badges and rail section labels.
+- Accent restraint: the primary KPI card is white with an emerald number
+  tile; audit notes, AI disclosures and stat pills use neutral surfaces.
+  Mixed currencies and unverified email use amber warning notices; error red
+  is reserved for actual failures.
+- Dossiers: request detail pairs justification/decision/lane with
+  budget/history and keeps items full width; supplier detail pairs contacts
+  with categories and keeps scorecards full width; settings pairs profile and
+  password. `.pf-columns` now stacks at ≤1199px.
+- Controls: the copilot mode switcher is a plain toolbar, history rows are a
+  separated list rather than nested cards, create forms after lists get a top
+  rule, paginators get a footer rule, and stacked audit chip groups share one
+  separator.
+- Gates: frontend 85 Vitest + 117 Playwright, production build clean,
+  Prettier clean, axe clean in light, dark, EN and FR.
 
 ### UI hierarchy and palette pass (2026-12-14)
 
