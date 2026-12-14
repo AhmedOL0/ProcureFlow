@@ -78,26 +78,26 @@
 .donut-chart__swatch {
   width: 12px;
   height: 12px;
-  border-radius: var(--pf-radius-sm);
+  border-radius: var(--pf-radius-pill);
   flex-shrink: 0;
   align-self: center;
   &.donut-segment--0 {
-    background: var(--pf-navy);
+    background: var(--pf-chart-1);
   }
   &.donut-segment--1 {
-    background: var(--pf-blue);
+    background: var(--pf-chart-2);
   }
   &.donut-segment--2 {
-    background: var(--pf-teal);
+    background: var(--pf-chart-3);
   }
   &.donut-segment--3 {
-    background: var(--pf-copper);
+    background: var(--pf-chart-4);
   }
   &.donut-segment--4 {
-    background: var(--pf-slate);
+    background: var(--pf-chart-5);
   }
   &.donut-segment--5 {
-    background: var(--pf-info-text);
+    background: var(--pf-chart-6);
   }
 }
 

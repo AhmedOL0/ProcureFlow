@@ -1,7 +1,8 @@
-// Dashboard: finance note, audit banner, approval-flow strip, KPI icon
-// heads, trend toggle row and request avatars. Loading, columns, card
-// heads and rows are the global pf-* primitives in styles.scss; charts
-// come from the shared chart components.
+// Dashboard: finance note, audit banner, approval-flow strip, trend toggle
+// row and request avatars. Loading, columns, card heads and rows are the
+// global pf-* primitives in styles.scss; charts come from the shared chart
+// components. KPI cards carry no decorative icon tile: the number is the
+// visual anchor.
 .dashboard-block {
   display: flex;
   flex-direction: column;
@@ -13,27 +14,6 @@
   letter-spacing: 0.06em;
   color: var(--pf-slate);
   margin: 0;
-}
-.pf-kpi__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pf-space-sm);
-}
-.pf-kpi__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-md);
-  background: var(--pf-header-bg);
-  color: var(--pf-slate);
-}
-.pf-kpi__icon lucide-angular {
-  color: inherit;
 }
 
 .dashboard-trend-head {
@@ -64,13 +44,13 @@
   display: flex;
   align-items: flex-start;
   gap: var(--pf-space-md);
-  background: var(--pf-info-bg);
-  border: 1px solid var(--pf-info-border);
+  background: var(--pf-accent-surface);
+  border: 1px solid var(--pf-accent-border);
   border-radius: var(--pf-radius-lg);
   padding: var(--pf-space-md) var(--pf-space-lg);
 }
 .dashboard-audit lucide-angular {
-  color: var(--pf-info-text);
+  color: var(--pf-blue);
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -80,7 +60,7 @@
   margin: 0;
 }
 .dashboard-audit strong {
-  color: var(--pf-info-text);
+  color: var(--pf-heading);
 }
 
 .dashboard-flow {
@@ -90,7 +70,6 @@
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
   padding: var(--pf-space-md) var(--pf-space-lg);
   overflow-x: auto;
 }

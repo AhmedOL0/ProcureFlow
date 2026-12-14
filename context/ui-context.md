@@ -15,17 +15,25 @@
   `problemText()` computed, never raw `problem.message`. Business codes live
   in the shared `en`/`fr` catalogs under `error.*`, so one formatter owns the
   copy. Unknown codes keep the server's specific message.
-- Layout: `.pf-page` is `box-sizing: border-box` with a 1280px max width;
-  page padding never widens the content pane. KPI grids stay at 4 columns
-  only from 1600px up, 2 columns at 1280-1599px, and 1 column below 768px.
-  Test the dashboard at 1280 and 1440 before calling a desktop layout done.
-- Controls: product buttons use the 6px control radius (Material's full
-  pill is overridden globally); status badges and filter chips stay pills.
-  Icons come from `shared/icons.ts` at one optical weight (1.75 stroke);
-  sidebar icons are 20px, action icons 16px, and icon-only buttons keep an
+- Layout: `.pf-page` is `box-sizing: border-box` with a 1280px max width
+  and tight 12/16/24px margins; page padding never widens the content pane.
+  KPI rows use the hero pattern (`.pf-kpis--hero`): the lead metric spans the
+  full row in `.pf-kpi--primary` with its number in a surface tile, and up to
+  three supporting metrics share the next row. Analytics keeps a uniform
+  four-card row because its hierarchy lives in the lead column. Test the
+  dashboard at 1280 and 1440 before calling a desktop layout done.
+- Surfaces: cards, panels and table cards use the 16px container radius and
+  stay flat (border only). Shadows belong to floating layers only (menus,
+  dialogs, selects, autocomplete, the auth card). Controls keep the 6px
+  radius; status badges and filter chips stay pills. `.pf-columns` is
+  deliberately asymmetric (`1.55fr 1fr`): the lead panel is larger than the
+  supporting panel.
+- Icons: one optical weight (1.75 stroke) from `shared/icons.ts`; sidebar
+  icons are 20px, action icons 16px, and icon-only buttons keep an
   `aria-label`. Prefer product metaphors (Gauge, BadgeCheck, Handshake,
   PackageCheck, ReceiptText, WalletCards, Workflow) over generic dashboard
-  and settings glyphs.
+  and settings glyphs. Decorative icon tiles are not used in KPI cards; the
+  number is the anchor.
 - Scroll surfaces: the browser default scrollbar is never the product
   scrollbar. Use the emerald `--pf-scroll-thumb` tokens: a 4px inset thumb
   for the content and table wrappers, and a 4px rail thumb for the sidebar
@@ -52,7 +60,10 @@ Vibe-coded design is rejected in review. Every screen must pass these:
    per-component font-size improvisation.
 4. **Color with a system.** Define tokens (surface, primary, accent,
    success, warning, danger, muted text) before styling components; no raw
-   hex scattered in templates. Muted text must keep ≥4.5:1 contrast.
+   hex scattered in templates. One accent wins: emerald carries brand,
+   selection, charts and positive state; amber and red appear only as
+   semantic warnings and errors; in-progress and neutral states use slate.
+   Muted text must keep ≥4.5:1 contrast.
 5. **Density fits the job.** Procurement is a data-dense back office:
    tables with sorting/filtering beat card grids for operational screens.
    Whitespace serves scanning, not decoration.

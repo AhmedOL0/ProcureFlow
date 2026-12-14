@@ -41,13 +41,8 @@
   }
 
   @if (!loading() && !failure()) {
-    <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('bud.summary')">
-      <div class="pf-kpi">
-        <span class="pf-kpi__label">{{ lang.t('bud.potsInView') }}</span>
-        <div class="pf-kpi__value">{{ totals().pots }}</div>
-        <div class="pf-kpi__sub">{{ lang.tx('bud.committedSub', { n: totals().committed }) }}</div>
-      </div>
-      <div class="pf-kpi">
+    <div class="pf-kpis pf-kpis--hero" role="region" [attr.aria-label]="lang.t('bud.summary')">
+      <div class="pf-kpi pf-kpi--primary">
         <span class="pf-kpi__label">{{ lang.t('bud.allocated') }}</span>
         <div class="pf-kpi__value">
           @if (totals().singleCurrency) {
@@ -57,6 +52,11 @@
           }
         </div>
         <div class="pf-kpi__sub">{{ lang.t('sup.acrossPage') }}</div>
+      </div>
+      <div class="pf-kpi">
+        <span class="pf-kpi__label">{{ lang.t('bud.potsInView') }}</span>
+        <div class="pf-kpi__value">{{ totals().pots }}</div>
+        <div class="pf-kpi__sub">{{ lang.tx('bud.committedSub', { n: totals().committed }) }}</div>
       </div>
       <div class="pf-kpi">
         <span class="pf-kpi__label">{{ lang.t('bud.reserved') }}</span>

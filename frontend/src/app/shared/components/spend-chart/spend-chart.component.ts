@@ -109,12 +109,15 @@ export class SpendChartComponent implements AfterViewInit, OnDestroy {
     const theme = readSpendTheme();
     this.chart.setOption(
       buildSpendOption(
-        this.months().map((month) => ({
-          period: month.period,
-          ordered: month.ordered,
-          invoiced: month.invoiced,
-          paid: month.paid,
-        }) satisfies SpendSeriesPoint),
+        this.months().map(
+          (month) =>
+            ({
+              period: month.period,
+              ordered: month.ordered,
+              invoiced: month.invoiced,
+              paid: month.paid,
+            }) satisfies SpendSeriesPoint,
+        ),
         theme,
         this.currency(),
         !prefersReducedMotion(),
@@ -129,20 +132,28 @@ export class SpendChartComponent implements AfterViewInit, OnDestroy {
 }
 
 /** Token palette resolved from CSS so fills track styles.scss, never copies. */
-function readSpendTheme(): { ordered: string; invoiced: string; paid: string; grid: string; text: string } {
+function readSpendTheme(): {
+  ordered: string;
+  invoiced: string;
+  paid: string;
+  grid: string;
+  text: string;
+} {
   const css = getComputedStyle(document.documentElement);
   const pick = (name: string): string => css.getPropertyValue(name).trim();
   return {
-    ordered: pick('--pf-navy'),
-    invoiced: pick('--pf-blue'),
-    paid: pick('--pf-copper'),
+    ordered: pick('--pf-chart-ordered'),
+    invoiced: pick('--pf-chart-invoiced'),
+    paid: pick('--pf-chart-paid'),
     grid: pick('--pf-border'),
     text: pick('--pf-slate'),
   };
 }
 
 function prefersReducedMotion(): boolean {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return (
+    typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
 }
 
 function pixelOf(event: unknown): [number, number] | null {

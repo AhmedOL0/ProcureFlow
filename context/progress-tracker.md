@@ -23,6 +23,25 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### UI hierarchy and palette pass (2026-12-14)
+
+- One accent wins: emerald carries brand, charts and positive state; the
+  teal, copper and decorative info hues were removed. Amber and red remain
+  semantic warnings/errors, and in-progress badges use slate.
+- KPI cards no longer carry decorative icon tiles. Each summary row leads
+  with a full-width primary card whose number sits in a surface tile; up to
+  three supporting cards share the next row. The same pattern is used on
+  the dashboard, workspace, suppliers, budgets and order detail.
+- Cards and panels use the 16px container radius and stay flat; the single
+  float shadow is reserved for menus, dialogs, selects, autocomplete and the
+  auth card. Page margins tightened to 12/16/24px and two-panel pages use an
+  asymmetric 1.55fr/1fr lead column.
+- Charts moved to a six-step emerald scale (ordered/invoiced/paid and donut
+  slices), the active rail pill lost its inset bar, and the undefined
+  `--pf-primary` hover token was corrected.
+- Gates: frontend 85 Vitest + 116 Playwright, production build clean,
+  Prettier clean; axe checks stay green in light, dark, EN and FR.
+
 ### Clean-code and architecture hygiene (2026-12-13)
 
 - Frontend: removed unused icon exports, unused exported types and the

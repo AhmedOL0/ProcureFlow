@@ -27,8 +27,12 @@
       (retry)="reload()"
     />
   } @else {
-    <div class="pf-kpis" role="region" [attr.aria-label]="lang.t('workspace.summary')">
-      <div class="pf-kpi">
+    <div
+      class="pf-kpis pf-kpis--hero"
+      role="region"
+      [attr.aria-label]="lang.t('workspace.summary')"
+    >
+      <div class="pf-kpi pf-kpi--primary">
         <span class="pf-kpi__label">{{ lang.t('workspace.myOpen') }}</span>
         <div class="pf-kpi__value">{{ openTotal() }}</div>
         <div class="pf-kpi__sub">{{ lang.tx('workspace.raisedTotal', { n: mineTotal() }) }}</div>

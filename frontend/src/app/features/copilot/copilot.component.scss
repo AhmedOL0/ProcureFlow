@@ -3,7 +3,6 @@
   background: var(--pf-card);
   border: 1px solid var(--pf-border);
   border-radius: var(--pf-radius-lg);
-  box-shadow: var(--pf-shadow-1);
 }
 
 .copilot-ask {
@@ -61,9 +60,9 @@
   font: var(--pf-label-sm);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--pf-copper-text);
-  background: var(--pf-copper-bg);
-  border: 1px solid var(--pf-copper-border);
+  color: var(--pf-heading);
+  background: var(--pf-accent-surface);
+  border: 1px solid var(--pf-accent-border);
   border-radius: var(--pf-radius-pill);
   padding: var(--pf-space-xs) var(--pf-space-sm);
   margin: 0 0 var(--pf-space-sm);
