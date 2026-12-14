@@ -820,6 +820,7 @@ export const en = {
   'ana.failed': 'Analytics did not load',
   'ana.mixedNotice': 'Totals mix {codes}. Figures below are split per currency, never merged.',
   'ana.spendRegion': 'Spend totals',
+  'ana.spendByCurrency': 'Spend by currency',
   'ana.requested': 'Requested',
   'ana.requestedSub': 'draft demand in view',
   'ana.ordered': 'Ordered',
