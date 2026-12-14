@@ -12,7 +12,7 @@ A buying team uses ProcureFlow to raise a request, get it approved against a rea
 > covers every main screen (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
 > the backend carries 247 integration tests plus 90 unit/ArchUnit tests,
-> and the frontend carries 85 Vitest tests plus 116 Playwright runs
+> and the frontend carries 85 Vitest tests plus 117 Playwright runs
 > (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
 > CI. Screenshots below were captured from the seeded demo workspace in
 > December 2026; e2e runs use deterministic API doubles. See
@@ -180,8 +180,8 @@ pushing:
   on regression.
 - Frontend unit: `cd frontend && npm test` (Vitest, 85 tests)
 - Frontend E2E: `cd frontend && npx playwright install chromium firefox && npm run test:e2e`
-  (116 runs: 43 functional tests × chromium + firefox, 22 axe page sweeps on
-  chromium, 8 mobile 390x844 overflow checks; the functional suite covers
+  (117 runs: 43 functional tests × chromium + firefox, 22 axe page sweeps on
+  chromium, 9 mobile 390x844 overflow checks; the functional suite covers
   request-to-approval, unsaved-draft guard, budget, order, invoice, admin,
   analytics chart drills, copilot success/failure and history, notifications,
   settings and session expiry)
@@ -271,7 +271,7 @@ public portfolio and CV entry.
   capped at the write boundary (see the contract details above). No
   `/api/v2`. Login, register, refresh, reset and AI usage are
   rate-limited/capped (see above).
-- Frontend bundle ~434 kB initial raw / ~115 kB transfer across lazy
+- Frontend bundle ~435 kB initial raw / ~116 kB transfer across lazy
   chunks (largest feature chunk 530 kB: ECharts, deferred on the
   dashboard). The k6 script exists; no throughput number is published
   until a real manual run.

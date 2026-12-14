@@ -1,10 +1,20 @@
 // Request dossier: loading, head row, panels and table scroll are
 // global pf-* primitives; priority, totals, notes and history keep
-// their own dossier typography.
+// their own dossier typography. Context panels sit in a side column so
+// the justification and items own the main reading path.
+.request-dossier {
+  align-items: start;
+}
+.request-dossier__main,
+.request-dossier__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-md);
+  min-width: 0;
+}
 .request-priority {
   font: var(--pf-label-md);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--pf-slate);
 }
 .request-total {

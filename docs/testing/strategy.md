@@ -23,7 +23,7 @@
   Checkstyle + Spotless + JaCoCo). Coverage is gatekept at line 0.70 /
   branch 0.40; per-module floors remain future work.
 - `frontend-ci`: `npm run build`, `npm test` (85), `playwright test`
-  (116 runs), plus Prettier on changed files.
+  (117 runs), plus Prettier on changed files.
 - `contract-ci`: generated `api-types.gen.ts` matches the live contract on
   backend and frontend changes.
 - `infrastructure-ci`: compose (dev + prod), Terraform fmt/validate,

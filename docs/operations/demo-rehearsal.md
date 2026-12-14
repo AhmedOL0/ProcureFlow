@@ -9,7 +9,7 @@ order -> invoice payment. Keep one backup tab open on the dashboard.
 ## Rehearsal evidence
 
 2026-11-29, deterministic dry run: the Playwright suite executes the same
-journeys against API doubles and passes 116 runs, including request to
+journeys against API doubles and passes 117 runs, including request to
 approval, order send, invoice payment, budget KPI, admin profiles,
 copilot success/failure/history, notifications and session expiry. The
 live UI was also exercised through the browser during the audit phases.

@@ -477,6 +477,7 @@ export const en = {
   'req.impactAria': 'Approving would hold {total} against {remaining} remaining',
   'req.impactLine': 'Approving holds {total} against {remaining} remaining.',
   'req.history': 'History',
+  'req.context': 'Request context',
   'req.histCreated': 'Created',
   'req.histSubmitted': 'Submitted',
   'req.histDecided': 'Decided',

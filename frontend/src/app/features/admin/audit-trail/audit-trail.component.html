@@ -28,7 +28,7 @@
     @if (exportError()) {
       <p class="pf-notice pf-notice--error" role="alert">{{ exportError() }}</p>
     }
-    <div class="pf-chips">
+    <div class="pf-chips pf-chips--flush">
       <mat-chip-listbox [attr.aria-label]="lang.t('admin.filterAction')">
         @for (action of auditActions; track action) {
           <mat-chip-option [selected]="entityFilter.value === action" (click)="pickQuery(action)">

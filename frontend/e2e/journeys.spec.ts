@@ -383,7 +383,10 @@ test.describe('critical journeys', () => {
     await page.getByLabel('Password', { exact: true }).fill('x');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
-    await expect(page.getByRole('alert')).toContainText('EUR, MAD', { timeout: 10000 });
+    await expect(page.getByRole('status').filter({ hasText: 'EUR, MAD' })).toContainText(
+      'EUR, MAD',
+      { timeout: 10000 },
+    );
     await expect(page.getByText('2 currencies').first()).toBeVisible();
   });
 
@@ -1055,7 +1058,9 @@ test.describe('critical journeys', () => {
     await expect(page).toHaveURL(/\/dashboard/);
     await page.goto('/analytics');
     // Warning plus per-currency KPIs; charts give way to tagged tables.
-    await expect(page.getByRole('alert')).toContainText('EUR, MAD');
+    await expect(page.getByRole('status').filter({ hasText: 'EUR, MAD' })).toContainText(
+      'EUR, MAD',
+    );
     await expect(page.getByText('Requested · EUR')).toBeVisible({ timeout: 10000 });
     await expect(page.getByText('Requested · MAD')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Spend by category and currency' })).toBeVisible();

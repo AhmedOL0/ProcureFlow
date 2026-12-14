@@ -22,6 +22,10 @@ portfolio release candidate, not a hosted service.
 
 ### Changed
 
+- Mature visual pass: sentence-case labels, restrained accent surfaces,
+  two-column detail dossiers for requests, suppliers and settings, a plain
+  copilot mode bar, separated history rows, create-form and paginator rules,
+  and amber warning semantics for mixed currencies and unverified email.
 - UI hierarchy and palette pass: one emerald accent (teal, copper and
   decorative info hues removed), KPI cards lead with a full-width number
   tile instead of decorative icon tiles, 16px card surfaces with flat
@@ -38,7 +42,7 @@ portfolio release candidate, not a hosted service.
 - Maven wrapper 3.10.3, Angular CLI/build 21.2.32, and refreshed Node and
   nginx image digests from the December Dependabot batch (#110-#113).
 - README, portfolio brief and case-study facts carry the current
-  247/90/85/116 test counts, 90.7% line / 70.8% branch coverage and
+  247/90/85/117 test counts, 90.7% line / 70.8% branch coverage and
   refreshed December 2026 screenshots. The historical enterprise-readiness
   audit is marked as a baseline, not current state.
 - Dashboard page rhythm is responsive at 1280/1440: `.pf-page` is

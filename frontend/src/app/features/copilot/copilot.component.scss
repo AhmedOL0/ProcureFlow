@@ -1,8 +1,9 @@
 .copilot-modes {
-  padding: var(--pf-space-md) var(--pf-space-lg);
-  background: var(--pf-card);
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-sm);
+  flex-wrap: wrap;
+  padding: 0;
 }
 
 .copilot-ask {
@@ -56,16 +57,21 @@
   white-space: pre-wrap;
 }
 .copilot-ai-tag {
-  display: inline-block;
-  font: var(--pf-label-sm);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--pf-heading);
-  background: var(--pf-accent-surface);
-  border: 1px solid var(--pf-accent-border);
-  border-radius: var(--pf-radius-pill);
-  padding: var(--pf-space-xs) var(--pf-space-sm);
+  display: flex;
+  align-items: baseline;
+  gap: var(--pf-space-sm);
+  font: var(--pf-body-sm);
+  color: var(--pf-slate);
   margin: 0 0 var(--pf-space-sm);
+  max-width: 70ch;
+}
+.copilot-ai-tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--pf-radius-pill);
+  background: var(--pf-blue);
 }
 .copilot-cites {
   list-style: none;
@@ -126,16 +132,17 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--pf-space-sm);
 }
 .copilot-history__row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--pf-space-md);
-  padding: var(--pf-space-sm) var(--pf-space-md);
-  border: 1px solid var(--pf-border);
-  border-radius: var(--pf-radius-md);
+  padding: var(--pf-space-sm) 0;
+  border-bottom: 1px solid var(--pf-row-border);
+}
+.copilot-history__row:last-child {
+  border-bottom: none;
 }
 .copilot-history__text {
   display: flex;

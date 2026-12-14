@@ -22,12 +22,23 @@
   three supporting metrics share the next row. Analytics keeps a uniform
   four-card row because its hierarchy lives in the lead column. Test the
   dashboard at 1280 and 1440 before calling a desktop layout done.
+- Dossiers: `.pf-columns` is asymmetric (`1.55fr 1fr`) and stacks at ≤1199px.
+  Request detail keeps justification/decision/lane in the main column and
+  budget/history in the side column, with items full width below. Supplier
+  detail pairs contacts with categories and keeps the scorecard table full
+  width. Settings uses `.pf-columns--even` for profile and password.
 - Surfaces: cards, panels and table cards use the 16px container radius and
   stay flat (border only). Shadows belong to floating layers only (menus,
   dialogs, selects, autocomplete, the auth card). Controls keep the 6px
   radius; status badges and filter chips stay pills. `.pf-columns` is
   deliberately asymmetric (`1.55fr 1fr`): the lead panel is larger than the
   supporting panel.
+- Type case: sentence case for KPI labels, section titles, flow labels,
+  analytics facts, dialog legends and the AI disclosure. Uppercase is
+  reserved for table headers, status badges and rail section labels.
+  Nested content inside a card is a separated list, not a second row card
+  (see copilot history). Create forms after a list get their own band with
+  a top rule, and paginators sit on a footer rule.
 - Icons: one optical weight (1.75 stroke) from `shared/icons.ts`; sidebar
   icons are 20px, action icons 16px, and icon-only buttons keep an
   `aria-label`. Prefer product metaphors (Gauge, BadgeCheck, Handshake,
@@ -63,6 +74,9 @@ Vibe-coded design is rejected in review. Every screen must pass these:
    hex scattered in templates. One accent wins: emerald carries brand,
    selection, charts and positive state; amber and red appear only as
    semantic warnings and errors; in-progress and neutral states use slate.
+   The primary KPI number tile is the only accent surface on a summary row;
+   audit notes, AI disclosures and stat pills use neutral surfaces. Mixed
+   currencies and unverified email use warning notices, not error red.
    Muted text must keep ≥4.5:1 contrast.
 5. **Density fits the job.** Procurement is a data-dense back office:
    tables with sorting/filtering beat card grids for operational screens.
