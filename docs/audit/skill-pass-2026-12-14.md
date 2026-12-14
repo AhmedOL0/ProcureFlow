@@ -114,6 +114,8 @@ documented placeholder secrets at boot.
 
 ### Token and process checks
 
+- Local skill test suites: engineering-craft 51 tests and design-craft 13
+  tests pass with `python -m unittest discover`.
 - Component raw-color scan: `rg` finds no hex/rgb in `frontend/src/app`.
 - `design-craft/scripts/audit.py` contrast helper used for the ratios above.
 - `engineering-craft/scripts/checkpoint_audit.py orientation` passes.
