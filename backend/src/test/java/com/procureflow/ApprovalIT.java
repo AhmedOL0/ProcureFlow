@@ -166,15 +166,24 @@ class ApprovalIT extends AbstractIntegrationTest {
     }
 
     @Test
-    void expiredDelegationCannotDecide() throws Exception {
+    void expiredDelegationCannotDecide() {
         Fixture admin = provision(uniqueSlug("acme"));
         Fixture worker = join(admin);
         UUID request = submitted(admin);
 
         ResponseEntity<Map> delegation =
-                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(1));
+                delegate(admin.token(), worker.userId(), Instant.now().plusSeconds(3600));
         assertEquals(HttpStatus.CREATED, delegation.getStatusCode());
-        Thread.sleep(1500);
+        assertNotNull(delegation.getBody());
+        // Move the whole delegation window into the past; the DB check
+        // constraint still holds (ends_at > starts_at), so the service sees
+        // a genuinely expired delegation without sleeping on wall-clock time.
+        int updated = jdbc.update(
+                "UPDATE approval_delegations SET starts_at = ?, ends_at = ? WHERE id = ?",
+                java.sql.Timestamp.from(Instant.now().minusSeconds(7200)),
+                java.sql.Timestamp.from(Instant.now().minusSeconds(3600)),
+                UUID.fromString(delegation.getBody().get("id").toString()));
+        assertEquals(1, updated);
 
         assertEquals(
                 HttpStatus.FORBIDDEN,

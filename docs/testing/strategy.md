@@ -1,43 +1,94 @@
 # Testing strategy
 
-## Pyramid
+The detailed risk-based QA plan for the release candidate lives in
+`docs/qa/`: [project context](../qa/qa-project-context.md),
+[risk matrix](../qa/risk-matrix.md), [test strategy](../qa/test-strategy.md),
+[test cases](../qa/test-cases.md),
+[automation plan](../qa/automation-plan.md),
+[test data plan](../qa/test-data-plan.md),
+[self-critique](../qa/self-critique.md) and
+[release readiness](../qa/release-readiness-v0.1.0.md). This page is the
+short engineering reference.
 
-- **Unit** (JUnit 6 + Mockito, Vitest on frontend): pure business rules,
-  validators, pricing math, mappers. Fast, no Spring, no browser.
-- **Integration** (Testcontainers + PostgreSQL): repositories against the
-  real migration chain; every tenant-scoped query gets a cross-tenant
-  negative case; money-moving code gets a concurrency test
-  (two threads, one row, `FOR UPDATE`).
-- **Architecture** (ArchUnit, runs on every build): module boundary rules
-  from `docs/architecture/modular-monolith.md`.
-- **API** (Spring `@SpringBootTest` + MockMvc/RestAssured-style checks):
-  status codes, envelopes, auth rejection paths, idempotency replays.
-- **Frontend component** (Vitest + Testing Library, Phase 3+): behavior of
-  smart components with mocked services.
-- **E2E** (Playwright): critical journeys only (login, request-to-approval
-  happy path, smoke of every route). No exhaustive UI permutations.
+## Test levels
+
+- **Static checks:** Checkstyle and Spotless on the backend, Prettier on
+  changed frontend files, TypeScript compiler during `npm run build`.
+- **Unit and architecture (JUnit 6, Mockito 5, ArchUnit 1.5.1):** pure
+  business rules, validators, pricing math, mappers, JWT service and the
+  module boundary rules from `docs/architecture/modular-monolith.md`.
+  No Spring context. 90 tests today.
+- **Integration and API (Spring Boot `@SpringBootTest` with random port,
+  `TestRestTemplate`, Testcontainers 2 PostgreSQL 16):** full HTTP layer
+  against the real migration chain (V1-V23), `ddl-auto=validate`, tenant
+  scoping, authorization matrix, idempotency and concurrency races, audit
+  outbox, document export, import scanning and auth flows. 247 tests in 30
+  `*IT` classes today. Each class owns its static container; no MockMvc or
+  RestAssured is used.
+- **Contract (openapi-typescript 7.13.0):** `contract-ci` boots the jar with
+  API docs enabled, fetches `/v3/api-docs`, generates TypeScript types and
+  diffs them against `frontend/src/lib/api-types.gen.ts`. The frontend never
+  hand-edits that file.
+- **Frontend unit (Vitest 4.1.12, Node environment):** pure TypeScript
+  utilities and services such as auth token parsing, money formatting,
+  chart option builders, download helpers, i18n and client references. 85
+  tests in 17 files. There is no Testing Library or Angular TestBed setup;
+  component behavior is covered by Playwright.
+- **End-to-end and accessibility (Playwright 1.65.2, axe-core 4.14.1):**
+  Chromium and Firefox run the functional journeys with deterministic API
+  stubs; Chromium runs 22 axe page sweeps; mobile Chromium runs 9 overflow
+  checks at 390x844. 117 runs today. No live backend, external provider or
+  database is required.
+- **Performance (k6, manual):** the read-mix script and its limits are in
+  `infrastructure/load/`. One local run predates the resilience changes and
+  is not a capacity claim; a fresh run is required before publishing
+  throughput numbers.
 
 ## Gates
 
-- `backend-ci`: `mvn verify` (90 unit/ArchUnit + 247 integration +
-  Checkstyle + Spotless + JaCoCo). Coverage is gatekept at line 0.70 /
-  branch 0.40; per-module floors remain future work.
-- `frontend-ci`: `npm run build`, `npm test` (85), `playwright test`
-  (117 runs), plus Prettier on changed files.
-- `contract-ci`: generated `api-types.gen.ts` matches the live contract on
-  backend and frontend changes.
-- `infrastructure-ci`: compose (dev + prod), Terraform fmt/validate,
-  Docker image builds, Checkstyle/Spotless, Prettier.
-- `security`: Trivy filesystem + configuration, SPDX SBOM, npm audit.
-- Flaky tests are quarantined the same day they flake; a red main branch
-  blocks all merges until green.
+- `backend-ci`: `./mvnw -B verify` runs Checkstyle, Spotless, 90
+  unit/ArchUnit tests, 247 integration tests and JaCoCo. Coverage floors are
+  line 0.70 and branch 0.40; per-module floors remain future work.
+- `contract-ci`: generated API types match the live contract.
+- `frontend-ci`: `npm run build`, `npm test` (85), `playwright test` (117
+  runs) on Chromium, Firefox and mobile Chromium, plus Prettier on changed
+  files.
+- `infrastructure-ci`: compose dev and prod config validation, Terraform
+  fmt/validate, Prometheus and Alertmanager config checks, Docker image
+  builds and formatting checks.
+- `security`: Trivy filesystem and configuration scan at HIGH/CRITICAL,
+  SPDX SBOM, `npm audit --omit=dev --audit-level=high` gate and a
+  report-only full audit.
+- Flaky tests are fixed or quarantined the same day they flake; a red main
+  branch blocks all merges until green. Playwright CI retries are `0`;
+  traces are retained on failure instead of retrying to hide instability.
 
-## Current state
+## Determinism and data
 
-`application-test.yml` lives in `src/test/resources` so test-only secrets
-never enter the production jar. Testcontainers 2 boots the real PostgreSQL
-16 migration chain (V1-V23) for every IT class; MongoDB is optional and
-its absence is exercised by the default boot. `DemoSeederIT` activates the
-test and dev profiles, runs the real demo seed against the container, and
-pins user/order/invoice/notification/audit counts so the manual demo cannot
-silently rot.
+- Integration fixtures create tenants with random slugs and synthetic
+  addresses on reserved `.test` domains. `application-test.yml` lives only
+  in test resources and carries a fixed test-only JWT secret of at least 64
+  characters.
+- Tests do not sleep on wall-clock time. `ApprovalIT` backdates a delegation
+  window with one JDBC update instead of sleeping for a one-second expiry.
+- Playwright runs no fixed waits. Chart drill tests emulate reduced motion
+  before navigation so ECharts skips entrance tweens, and the dialog axe
+  test awaits the element's own Web Animations instead of a 500 ms delay.
+- Testcontainers 2 boots a fresh PostgreSQL 16 database per IT class. The
+  chain from V1 to V23 is applied for every class; no shared mutable state
+  crosses classes.
+- `DemoSeederIT` activates the `test` and `dev` profiles, runs the real demo
+  seed and pins user, order, invoice, notification and audit counts so the
+  manual walkthrough cannot drift silently.
+
+## Current limits
+
+- Mutation testing is not configured; assertion quality is reviewed through
+  case traceability and negative controls rather than a mutation score.
+- Automation covers WCAG checks on Chromium; manual screen-reader, 200% zoom
+  and text-spacing passes remain unverified.
+- CI flake-rate history is not available locally and is reported as
+  UNKNOWN until a 30-day run window is inspected.
+- Staging smoke, live Brevo and Groq proof, a fresh k6 run and a full-stack
+  restore/rollback drill on target hardware are not available in this
+  repository and block a production GO recommendation.

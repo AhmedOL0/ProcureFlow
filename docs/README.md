@@ -41,8 +41,17 @@ says which documents are current and which are historical records.
 | Document | What it covers |
 |---|---|
 | [`testing/strategy.md`](testing/strategy.md) | Test pyramid, gates and the current suite sizes. |
+| [`qa/qa-project-context.md`](qa/qa-project-context.md) | QA context: product journeys, stack, environments, quality goals, risks and unknowns. |
+| [`qa/risk-matrix.md`](qa/risk-matrix.md) | Approved risk matrix, failure-mode analysis and risk-to-coverage allocation. |
+| [`qa/test-strategy.md`](qa/test-strategy.md) | Approved risk-based test strategy, KPI table and tool rationale. |
+| [`qa/test-cases.md`](qa/test-cases.md) | Requirements decomposition, structured cases, historical-bug completion and Stage 4 review. |
+| [`qa/automation-plan.md`](qa/automation-plan.md) | Automation selection, CI stages, assertion and determinism plan. |
+| [`qa/test-data-plan.md`](qa/test-data-plan.md) | Synthetic data rules, fixtures, isolation and cleanup approach. |
+| [`qa/self-critique.md`](qa/self-critique.md) | QA quality gate critique with anti-pattern audit and quantitative checks. |
+| [`qa/release-readiness-v0.1.0.md`](qa/release-readiness-v0.1.0.md) | Release readiness evidence, critical smoke, known issues and NO-GO decision record. |
 | [`audit/remediation-report.md`](audit/remediation-report.md) | Every audit finding, its fix and the regression gate. |
 | [`audit/skill-pass-2026-12-14.md`](audit/skill-pass-2026-12-14.md) | Design-craft and engineering-craft pass: findings, fixes, gate verdicts and unverified limits. |
+| [`audit/qa-craft-pass-2026-12-16.md`](audit/qa-craft-pass-2026-12-16.md) | QA-craft audit and remediation pass: findings, fixes, gates G0 to G6 and honest release limits. |
 | [`enterprise-readiness/`](enterprise-readiness/) | Stage A baseline from October 2026. Historical: read the remediation report for current state. |
 
 ## Operations and release

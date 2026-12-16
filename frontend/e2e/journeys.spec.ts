@@ -1112,10 +1112,11 @@ test.describe('critical journeys', () => {
     await page.getByLabel('Password', { exact: true }).fill('x');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/dashboard/);
+    // The charts skip their entrance/update animations under reduced motion,
+    // so clicks land on the final geometry instead of racing the tween.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/analytics');
     await expect(page.locator('.spend-chart__table')).toContainText('2026-10');
-    // Entrance animations run ~600ms: click once the bars have grown.
-    await page.waitForTimeout(1000);
     await expect(page.locator('.spend-chart__stage canvas')).toBeVisible();
 
     const spendBox = await page.locator('.spend-chart__stage canvas').boundingBox();
@@ -1141,9 +1142,8 @@ test.describe('critical journeys', () => {
     }
     await expect(periodBox).toHaveValue('2026-10', { timeout: 10000 });
 
-    // The month drill reloads (and re-animates) the charts; wait again,
-    // then sweep the donut ring for the single Cloud segment.
-    await page.waitForTimeout(1000);
+    // The month drill reloads the charts; reduced motion keeps the donut
+    // at its final geometry, so sweep the ring for the single Cloud segment.
     const categoryBox = page.getByRole('textbox', { name: 'Filter categories' });
     const donutCanvas = page.locator('.donut-chart__stage canvas');
     const donutBox = await donutCanvas.boundingBox();
