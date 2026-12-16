@@ -175,9 +175,7 @@ test.describe('accessibility', () => {
       .poll(() =>
         page.evaluate(() => {
           const labels = Array.from(
-            document.querySelectorAll(
-              '[role="dialog"] .mdc-button--outlined .mdc-button__label',
-            ),
+            document.querySelectorAll('[role="dialog"] .mdc-button--outlined .mdc-button__label'),
           );
           if (labels.length === 0) {
             return '';
@@ -191,9 +189,17 @@ test.describe('accessibility', () => {
       .toBe('rgb(4, 120, 87)');
     // Let the dialog enter animation settle: axe snapshots computed color,
     // and a mid-fade frame reads the brand emerald at partial opacity as a
-    // contrast failure (firefox paces the animation frames slower, so it
-    // hits this reliably under suite load while chromium rarely does).
-    await page.waitForTimeout(500);
+    // contrast failure (firefox paces the animation frames slower). Wait on
+    // the animation's own completion instead of a wall-clock delay.
+    await page.evaluate(async () => {
+      const dialog = document.querySelector('[role="dialog"]');
+      const host = dialog?.closest('.cdk-overlay-pane') ?? dialog;
+      if (!host) {
+        return;
+      }
+      const animations = host.getAnimations({ subtree: true });
+      await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+    });
     // Scoped to the dialog: the dimmed page behind a modal fails contrast
     // by construction, and the suppliers page itself is axe-clean above.
     await expectAxeClean(page, '[role="dialog"]');

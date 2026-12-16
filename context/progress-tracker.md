@@ -23,6 +23,30 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### QA-craft audit and remediation pass (2026-12-16)
+
+- Created the `docs/qa/` artifact set: project context, risk matrix, test
+  strategy, test cases, automation plan, test data plan, self-critique and
+  the v0.1.0 release readiness report; all validated by the qa-craft
+  structural checker.
+- Removed the last wall-clock sleep in `ApprovalIT` with a JDBC delegation
+  backdate, replaced fixed Playwright timeouts with reduced-motion chart
+  drills and Web Animations waits, and set Playwright retries to 0 with
+  trace retained on failure.
+- Corrected `docs/testing/strategy.md` and `ADR-007` to match the real
+  stack: `TestRestTemplate`, no MockMvc or RestAssured, pure TypeScript
+  Vitest without Testing Library or TestBed.
+- Gates: backend `./mvnw -B verify` BUILD SUCCESS in 11:00 (247 IT + 90
+  unit/ArchUnit, Checkstyle 0, Spotless clean, JaCoCo 90.63% line /
+  70.72% branch); frontend build clean at 436.26 kB raw, 85 Vitest, 117
+  Playwright passed in 3.5 minutes with zero retries, targeted repeat 9 of
+  9 passed, production npm audit 0 vulnerabilities.
+- Release readiness is NO-GO: rollback and restore on target hardware,
+  staging smoke, live Brevo and Groq proof and fresh k6 evidence remain
+  unverified; CI 30-day flake history and manual accessibility passes are
+  unverified or unknown. Automated quality verdict is CLEAN.
+- Pass report: `docs/audit/qa-craft-pass-2026-12-16.md`.
+
 ### Skill-guided maturity pass (2026-12-14)
 
 - Used the local `design-craft` and `engineering-craft` skills as an audit and

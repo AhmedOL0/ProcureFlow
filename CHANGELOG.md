@@ -19,9 +19,19 @@ portfolio release candidate, not a hosted service.
   broken demo seed fails CI.
 - Documentation map at `docs/README.md`, plus
   `frontend/scripts/capture-docs.mjs` for reproducible README screenshots.
+- QA artifacts under `docs/qa/`: project context, risk matrix, test
+  strategy, test cases, automation plan, test data plan, self-critique
+  and the v0.1.0 release readiness report.
 
 ### Changed
 
+- QA-craft pass: removed the last wall-clock sleep and fixed Playwright
+  timeouts in favor of a JDBC delegation backdate, reduced-motion chart
+  drills and Web Animations completion waits; Playwright now retries 0
+  and retains traces on failure; corrected the testing strategy inventory
+  and recorded an honest NO-GO release recommendation pending rollback,
+  live provider and fresh performance evidence
+  (`docs/audit/qa-craft-pass-2026-12-16.md`).
 - Skill-guided maturity pass: chart steps now clear 3:1 in both themes,
   essential UI labels are 13px, page descriptions use a 36rem measure,
   custom targets meet 44-48px, settings show dirty/saved state and disable
