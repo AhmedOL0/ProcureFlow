@@ -767,9 +767,21 @@ test.describe('critical journeys', () => {
     await page.getByRole('button', { name: 'New pot' }).click();
     const budgetDialog = page.getByRole('dialog');
     await budgetDialog.getByLabel(/pot name/i).fill('Engineering');
-    await budgetDialog.getByLabel('Period').fill('2030-01');
+    // Firefox does not commit a Playwright fill() on <input type="month">
+    // reliably under CI load: the control stayed invalid, save() silently
+    // no-oped and the pot never listed (observed 2026-12-17). Set the value
+    // and dispatch the events Angular listens to, then prove it landed.
+    const periodInput = budgetDialog.getByLabel('Period');
+    await periodInput.evaluate((element, value) => {
+      const input = element as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, '2030-01');
+    await expect(periodInput).toHaveValue('2030-01');
     await budgetDialog.getByLabel(/^amount/i).fill('25000');
     await page.getByRole('button', { name: 'Create pot' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
     await expect(page.getByText('Engineering')).toBeVisible({ timeout: 10000 });
   });
 
