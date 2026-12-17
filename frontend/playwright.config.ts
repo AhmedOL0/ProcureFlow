@@ -26,7 +26,7 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'] },
-      testIgnore: /mobile\.spec\.ts/,
+      testIgnore: /(mobile|reflow)\.spec\.ts/,
     },
     {
       name: 'firefox',
@@ -34,14 +34,14 @@ export default defineConfig({
       // Firefox's content process crashes while axe walks the full page
       // family sweep. Chromium owns that gate; Firefox still runs the
       // functional suite plus the theme/language axe tests.
-      testIgnore: [/mobile\.spec\.ts/, /a11y\.spec\.ts/],
+      testIgnore: [/(mobile|reflow)\.spec\.ts/, /a11y\.spec\.ts/],
     },
     {
       name: 'mobile-chromium',
       // Pixel 7 is a Chromium descriptor; iPhone 13 would pull WebKit,
       // which CI does not install. The viewport is pinned to 390x844.
       use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
-      testMatch: /mobile\.spec\.ts/,
+      testMatch: /(mobile|reflow)\.spec\.ts/,
     },
   ],
   webServer: {

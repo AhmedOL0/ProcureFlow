@@ -44,10 +44,10 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 | Integration and API | Spring Boot `@SpringBootTest`, `TestRestTemplate`, Testcontainers 2.0.5 PostgreSQL 16 | `backend/src/test/java/com/procureflow/*IT.java` | `OBSERVED` passing, 247 tests in 30 classes; no MockMvc or RestAssured | `cd backend && ./mvnw -B verify` |
 | Contract | openapi-typescript 7.13.0 against live `/v3/api-docs` | `.github/workflows/contract-ci.yml`, `frontend/src/lib/api-types.gen.ts` | `UNKNOWN` for the QA pass commit locally; workflow exists and was green on `7c9627e` parent history | `cd frontend && npm run gen:api` after booting backend on port 8081 |
 | Frontend unit | Vitest 4.1.12 in Node environment | `frontend/src/**/*.spec.ts` | `OBSERVED` passing, 85 tests in 17 files; pure TypeScript, no Testing Library or TestBed | `cd frontend && npm test` |
-| E2E and accessibility | Playwright 1.65.2, axe-core/playwright 4.14.1 | `frontend/e2e/journeys.spec.ts`, `a11y.spec.ts`, `mobile.spec.ts`, `theme.spec.ts` | `OBSERVED` passing, 117 runs across chromium, firefox and mobile-chromium with deterministic API stubs | `cd frontend && npm run test:e2e` |
+| E2E and accessibility | Playwright 1.65.2, axe-core/playwright 4.14.1 | `frontend/e2e/journeys.spec.ts`, `a11y.spec.ts`, `mobile.spec.ts`, `theme.spec.ts`, `reflow.spec.ts` | `OBSERVED` passing, 121 runs across chromium, firefox and mobile-chromium with deterministic API stubs | `cd frontend && npm run test:e2e` |
 | Performance | k6 script, manual only | `infrastructure/load/` | `UNKNOWN` for the current candidate; one old local run predates resilience changes and is not a capacity claim | `k6 run infrastructure/load/*.js` against a seeded stack |
 | Security | Trivy filesystem and config, SPDX SBOM, `npm audit --omit=dev --audit-level=high` | `.github/workflows/security.yml` | `OBSERVED` production dependency audit locally; Trivy scan not rerun locally and relies on CI history | `cd frontend && npm audit --omit=dev --audit-level=high` |
-| Accessibility / visual | axe-core sweeps on Chromium, mobile overflow checks, keyboard smoke in Playwright | `frontend/e2e/a11y.spec.ts`, `mobile.spec.ts`, `theme.spec.ts` | `OBSERVED` passing automated checks; manual screen-reader, 200% zoom and text-spacing passes `UNVERIFIED` | `cd frontend && npm run test:e2e` |
+| Accessibility / visual | axe-core sweeps on Chromium, mobile overflow checks, 200% zoom reflow and text-spacing overrides, keyboard smoke in Playwright | `frontend/e2e/a11y.spec.ts`, `mobile.spec.ts`, `theme.spec.ts`, `reflow.spec.ts` | `OBSERVED` passing automated checks; manual screen-reader pass `UNVERIFIED` | `cd frontend && npm run test:e2e` |
 
 ## 4. CI/CD & Environments
 
@@ -59,7 +59,7 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 | Production | Release and post-deploy smoke | None deployed | Not applicable yet | Live data absent | Planned read-only synthetic smoke only after a future GO |
 
 - **CI platform / triggers:** GitHub Actions. Workflows `backend-ci`, `frontend-ci`, `contract-ci`, `infrastructure-ci` and `security` run on pull requests and pushes to main with path filters. `OBSERVED` in `.github/workflows/`.
-- **Blocking gates today:** backend `./mvnw -B verify` (tests, Checkstyle, Spotless, JaCoCo floors 0.70 line / 0.40 branch), contract diff, frontend build plus 85 Vitest plus 117 Playwright runs with zero retries, Prettier on changed files, compose and Terraform validation, monitoring config checks, Docker builds, Trivy HIGH/CRITICAL, production `npm audit` high gate. `OBSERVED` in workflow files and `frontend/playwright.config.ts`.
+- **Blocking gates today:** backend `./mvnw -B verify` (tests, Checkstyle, Spotless, JaCoCo floors 0.70 line / 0.40 branch), contract diff, frontend build plus 85 Vitest plus 121 Playwright runs with zero retries, Prettier on changed files, compose and Terraform validation, monitoring config checks, Docker builds, Trivy HIGH/CRITICAL, production `npm audit` high gate. `OBSERVED` in workflow files and `frontend/playwright.config.ts`.
 - **Artifacts/reports preserved:** JaCoCo report artifact uploaded by `backend-ci`, Playwright traces retained on failure, SPDX SBOM in `security`, generated API types committed. `OBSERVED` in workflow files.
 - **Release process / owner:** Solo project owner acts as release owner. `docs/operations/release-checklist.md` and `release-runbook.md` define gates, backup, restore and rollback. `v0.1.0` is tagged as an unsigned release candidate; production release is currently NO-GO. `CONFIRMED` from release checklist and `docs/qa/release-readiness-v0.1.0.md`.
 
@@ -68,7 +68,7 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 | Goal | Current baseline | Target | Status (agreed/proposed/unknown) | Owner |
 |---|---|---|---|---|
 | Defect escape rate | `UNKNOWN` because no production usage or escaped-defect ledger exists | Under 5% escaped defects once production usage exists | `UNKNOWN` (proposed target) | ProcureFlow maintainer |
-| Flaky test rate | `OBSERVED` 0.0% in local repeated runs for changed specs; CI 30-day history `UNKNOWN` | Under 2% of runs with non-deterministic failures | `PROPOSED` | ProcureFlow maintainer |
+| Flaky test rate | `OBSERVED` 0.0% in local repeated runs for changed specs; 30-day CI history measured 2026-12-17 at 0.0% (0 of 546 workflow/commit groups failed then passed on the same commit) | Under 2% of runs with non-deterministic failures | `OBSERVED` meeting target | ProcureFlow maintainer |
 | Coverage (line/branch/critical) | Backend line 90.6% and branch 70.7% on the parent candidate; frontend passes build and tests with no coverage tool configured | Critical paths covered by named cases and automated tests; line floor 0.70 and branch floor 0.40 enforced | `CONFIRMED` for enforced floors | ProcureFlow maintainer |
 | CI duration | Backend verify about 12-13 minutes locally; frontend build about 21 seconds plus Vitest and Playwright | Backend verify under 15 minutes; critical smoke under 5 minutes | `CONFIRMED` budget | ProcureFlow maintainer |
 | Critical smoke duration | Local smoke subset measured in the release report | Under 5 minutes | `CONFIRMED` target | ProcureFlow maintainer |
@@ -82,7 +82,7 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 | Money path accuracy | High 10 (R-2) | Wrong reservations, orders, invoices or payments corrupt financial records | `ApprovalIT`, `BudgetIT`, `OrderIT`, `InvoiceIT` with two-thread races and idempotency | Additional unit coverage for branches is a proposed improvement |
 | Authentication and sessions | High 10 (R-3) | Account takeover or broken session stool | `AuthFlowIT`, `JwtServiceTest`, `AuthAttemptThrottleTest`; refresh reuse revokes chain | Theft response and throttle limits are covered; edge rate limits depend on trusted proxy config |
 | Accessibility and responsive UI | Medium 6 (R-7) | Exclusion of users relying on assistive tech | 22 axe page sweeps, mobile overflow checks, keyboard smoke; manual screen-reader and zoom passes missing | Manual passes remain deferred |
-| Test suite determinism | Medium 9 (R-8) | Flaky gates erode trust and hide regressions | Fixed sleeps removed in this pass; zero retries; no skipped tests; CI flake history unknown | Track CI flake rate after the first 30-day window |
+| Test suite determinism | Medium 9 (R-8) | Flaky gates erode trust and hide regressions | Fixed sleeps removed in this pass; zero retries; no skipped tests; 30-day CI flake rate measured at 0.0% | Re-measure CI flake rate quarterly |
 | Import, export and malware scan | Medium 8 (R-9) | Malicious file upload or spreadsheet formula injection | `SupplierImportIT`, `InfectedImportIT`, `ClamAvScannerIT`, `DocumentExportIT` | ClamAV container not part of default local compose; CI IT covers it |
 | Audit outbox and notifications | Medium 6 (R-5) | Missing audit evidence or lost notification with silent failure | `AuditIT`, `AuditOutboxIT`, SMTP tests; live Brevo delivery unverified | Live provider proof pending |
 | AI provider and quotas | Medium 9 (R-4) | Provider outage or quota race breaks copilot and could affect core request flow | `AiIT`, `AiQuotaIT`, `ConditionalBeansIT`; AI disabled by default with 503; live Groq unverified | Keep AI secondary and behind a port |
@@ -106,9 +106,9 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 ## 9. Open Questions / Unknowns
 
 - Production defect escape rate is unknown because the product has never run in production; owner: ProcureFlow maintainer; matters for calibrating risk likelihood.
-- CI 30-day flake rate is unknown until a run history window is inspected; owner: ProcureFlow maintainer.
+- CI 30-day flake rate measured 2026-12-17 from GitHub Actions history for 2026-11-16 to 2026-12-16: 0.0% (0 of 546 groups); owner: ProcureFlow maintainer.
 - Staging environment parity and target hardware for the restore/rollback drill are unknown because no staging environment is provisioned; owner: ProcureFlow maintainer.
 - Live Brevo sender verification, Groq API key and cost envelope are unknown because no real keys or validated sender are present; owner: ProcureFlow maintainer.
 - Fresh k6 throughput and p95 latency under the current candidate are unknown because the only run predates the resilience changes; owner: ProcureFlow maintainer.
-- Manual accessibility results for screen readers, 200% zoom and text spacing are unknown because those passes were not executed; owner: ProcureFlow maintainer.
+- Manual screen-reader results are unknown because that pass was not executed; automated 200% zoom reflow and text-spacing overrides now run in Playwright (`frontend/e2e/reflow.spec.ts`); owner: ProcureFlow maintainer.
 - Release signing owner and key custody for the unsigned archive are unknown and outside the repository; owner: ProcureFlow maintainer.

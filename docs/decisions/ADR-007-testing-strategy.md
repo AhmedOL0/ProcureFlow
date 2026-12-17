@@ -14,10 +14,11 @@
   The detailed risk-based plan and evidence live in `docs/qa/` and
   `docs/testing/strategy.md`.
 - Consequences: Integration suites are slower than pure unit tests, but every
-  layer that can break trust is covered. The current baseline is 90 backend
+  layer that can break trust is covered. The current baseline is 123 backend
   unit/ArchUnit tests, 247 integration tests over real PostgreSQL 16,
-  85 Vitest tests and 117 Playwright runs. Coverage floors line 0.70 and
-  branch 0.40 fail the build on regression. Mutation testing is not
-  configured; manual accessibility passes and live operational evidence
-  remain outside the automated suite and are tracked as unverified until
-  executed.
+  85 Vitest tests and 121 Playwright runs. Coverage floors line 0.70 and
+  branch 0.40 fail the build on regression. A targeted PIT mutation
+  profile covers the pure money, password, JWT and AI helpers (99%
+  killed) without gating verify; the manual screen-reader pass and live
+  operational evidence remain outside the automated suite and are tracked
+  as unverified until executed.

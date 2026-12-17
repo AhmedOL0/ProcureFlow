@@ -22,6 +22,12 @@ portfolio release candidate, not a hosted service.
 - QA artifacts under `docs/qa/`: project context, risk matrix, test
   strategy, test cases, automation plan, test data plan, self-critique
   and the v0.1.0 release readiness report.
+- Targeted PIT mutation profile (`mutation` Maven profile) over the pure
+  money, password, JWT and AI-validation helpers: 99% of 101 mutants
+  killed after boundary tests were added for every survivor.
+- Automated 200% zoom reflow and WCAG text-spacing Playwright checks
+  (`frontend/e2e/reflow.spec.ts`) across login and nine authenticated
+  page families.
 
 ### Changed
 
@@ -31,7 +37,12 @@ portfolio release candidate, not a hosted service.
   and retains traces on failure; corrected the testing strategy inventory
   and recorded an honest NO-GO release recommendation pending rollback,
   live provider and fresh performance evidence
-  (`docs/audit/qa-craft-pass-2026-12-16.md`).
+  (`docs/audit/qa-craft-pass-2026-12-16.md`). Follow-up attack on the
+  remaining low findings: permission-matrix and tenant-isolation
+  negatives now assert the full error envelope, the exception handler
+  and the workflow and contact services gained branch-focused unit
+  tests, the 30-day CI flake rate was measured at 0.0% from GitHub
+  Actions history, and a targeted PIT mutation gate was added.
 - Skill-guided maturity pass: chart steps now clear 3:1 in both themes,
   essential UI labels are 13px, page descriptions use a 36rem measure,
   custom targets meet 44-48px, settings show dirty/saved state and disable
@@ -62,7 +73,7 @@ portfolio release candidate, not a hosted service.
 - Maven wrapper 3.10.3, Angular CLI/build 21.2.32, and refreshed Node and
   nginx image digests from the December Dependabot batch (#110-#113).
 - README, portfolio brief and case-study facts carry the current
-  247/90/85/117 test counts, 90.7% line / 70.8% branch coverage and
+  247/123/85/121 test counts, 91.9% line / 73.3% branch coverage and
   refreshed December 2026 screenshots. The historical enterprise-readiness
   audit is marked as a baseline, not current state.
 - Dashboard page rhythm is responsive at 1280/1440: `.pf-page` is

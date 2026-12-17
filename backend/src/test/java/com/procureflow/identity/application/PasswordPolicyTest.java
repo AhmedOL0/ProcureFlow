@@ -15,6 +15,14 @@ class PasswordPolicyTest {
     }
 
     @Test
+    void acceptsExactlyTwelveCharacters() {
+        PasswordPolicy.requireValid("a".repeat(12));
+        assertThatThrownBy(() -> PasswordPolicy.requireValid("a".repeat(11)))
+                .isInstanceOf(ApiException.class)
+                .hasMessageContaining("at least 12 characters");
+    }
+
+    @Test
     void rejectsShortPasswords() {
         assertThatThrownBy(() -> PasswordPolicy.requireValid("short"))
                 .isInstanceOf(ApiException.class)

@@ -17,7 +17,7 @@ short engineering reference.
 - **Unit and architecture (JUnit 6, Mockito 5, ArchUnit 1.5.1):** pure
   business rules, validators, pricing math, mappers, JWT service and the
   module boundary rules from `docs/architecture/modular-monolith.md`.
-  No Spring context. 90 tests today.
+  No Spring context. 123 tests today.
 - **Integration and API (Spring Boot `@SpringBootTest` with random port,
   `TestRestTemplate`, Testcontainers 2 PostgreSQL 16):** full HTTP layer
   against the real migration chain (V1-V23), `ddl-auto=validate`, tenant
@@ -37,7 +37,7 @@ short engineering reference.
 - **End-to-end and accessibility (Playwright 1.65.2, axe-core 4.14.1):**
   Chromium and Firefox run the functional journeys with deterministic API
   stubs; Chromium runs 22 axe page sweeps; mobile Chromium runs 9 overflow
-  checks at 390x844. 117 runs today. No live backend, external provider or
+  checks at 390x844, plus 4 reflow and text-spacing runs on mobile Chromium. 121 runs today. No live backend, external provider or
   database is required.
 - **Performance (k6, manual):** the read-mix script and its limits are in
   `infrastructure/load/`. One local run predates the resilience changes and
@@ -46,11 +46,11 @@ short engineering reference.
 
 ## Gates
 
-- `backend-ci`: `./mvnw -B verify` runs Checkstyle, Spotless, 90
+- `backend-ci`: `./mvnw -B verify` runs Checkstyle, Spotless, 123
   unit/ArchUnit tests, 247 integration tests and JaCoCo. Coverage floors are
   line 0.70 and branch 0.40; per-module floors remain future work.
 - `contract-ci`: generated API types match the live contract.
-- `frontend-ci`: `npm run build`, `npm test` (85), `playwright test` (117
+- `frontend-ci`: `npm run build`, `npm test` (85), `playwright test` (121
   runs) on Chromium, Firefox and mobile Chromium, plus Prettier on changed
   files.
 - `infrastructure-ci`: compose dev and prod config validation, Terraform
@@ -83,12 +83,21 @@ short engineering reference.
 
 ## Current limits
 
-- Mutation testing is not configured; assertion quality is reviewed through
-  case traceability and negative controls rather than a mutation score.
-- Automation covers WCAG checks on Chromium; manual screen-reader, 200% zoom
-  and text-spacing passes remain unverified.
-- CI flake-rate history is not available locally and is reported as
-  UNKNOWN until a 30-day run window is inspected.
+- A targeted PIT mutation gate covers the pure money, password, JWT and
+  AI-validation helpers through the `mutation` Maven profile
+  (`./mvnw -B -Pmutation test-compile pitest:mutationCoverage`): 101
+  mutants generated, 100 killed (99%), one equivalent survivor in
+  `MoneyParse` (a `lastComma > lastDot` boundary whose equality case is
+  unreachable). The profile is deliberately not bound to `verify`.
+- Automation covers WCAG checks on Chromium plus automated 200% zoom
+  reflow and WCAG 1.4.12 text-spacing overrides in
+  `frontend/e2e/reflow.spec.ts`; the manual screen-reader pass remains
+  unverified.
+- The 30-day CI flake rate was measured on 2026-12-17 for 2026-11-16 to
+  2026-12-16: 0 of 546 workflow/commit groups failed then passed on the
+  same commit (0.0%). Every failure in the window is an explained true
+  positive (blocked Dependabot major upgrades, plus one scheduled
+  security run whose audit findings were later fixed).
 - Staging smoke, live Brevo and Groq proof, a fresh k6 run and a full-stack
   restore/rollback drill on target hardware are not available in this
   repository and block a production GO recommendation.

@@ -1,6 +1,7 @@
 package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import com.procureflow.identity.api.AuthResponse;
@@ -58,6 +59,23 @@ public abstract class AbstractIntegrationTest {
 
     protected static String uniqueSlug(String prefix) {
         return (prefix + "-" + java.util.UUID.randomUUID().toString().substring(0, 8)).toLowerCase();
+    }
+
+    /**
+     * Asserts the shared error contract: status, machine-readable code and a
+     * non-blank message and traceId. Negative paths must never be status-only.
+     */
+    @SuppressWarnings("unchecked")
+    protected void assertErrorEnvelope(ResponseEntity<?> response, HttpStatus status, String expectedCode) {
+        assertEquals(status, response.getStatusCode(), "status");
+        assertNotNull(response.getBody(), "error body");
+        Map<String, Object> body = (Map<String, Object>) response.getBody();
+        assertEquals(expectedCode, body.get("code"), "error code");
+        assertNotNull(body.get("message"), "error message");
+        assertFalse(body.get("message").toString().isBlank(), "error message must not be blank");
+        assertNotNull(body.get("traceId"), "error traceId");
+        assertFalse(body.get("traceId").toString().isBlank(), "error traceId must not be blank");
+        assertFalse(body.toString().contains("Exception"), "error body must not leak exception types: " + body);
     }
 
     protected HttpHeaders bearer(String accessToken) {

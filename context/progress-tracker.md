@@ -12,8 +12,8 @@ runbooks; 30-day Loki retention and bounded container logs; authenticated
 GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
 evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
 scan; release runbook, checklist, audit report, FR captures, portfolio
-brief and demo archive. Gates: 85 Vitest, 117 Playwright runs, build 0;
-backend 247 IT + 90 unit/ArchUnit; compose prod/dev, Terraform validate,
+brief and demo archive. Gates: 85 Vitest, 121 Playwright runs, build 0;
+backend 247 IT + 123 unit/ArchUnit; compose prod/dev, Terraform validate,
 promtool 13 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
 
@@ -22,6 +22,31 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### QA findings attack: F-6 envelope, F-7 flake and mutation (2026-12-17)
+
+- F-6 fixed: shared `assertErrorEnvelope` in `AbstractIntegrationTest`
+  (exact code, non-blank message and traceId, no exception text) applied
+  across `AuthorizationMatrixIT` and `TenantIsolationIT`, pinning the
+  resource-specific `USER_NOT_FOUND` and `DEPARTMENT_NOT_FOUND` codes;
+  `RestExceptionHandlerTest` expanded from 1 to 10 tests (every handler
+  and constraint mapping); new `WorkflowServiceTest` (10) and
+  `ContactServiceTest` (8) unit tests.
+- F-7 fixed: 30-day CI flake rate measured from GitHub Actions history
+  at 0.0% (0 of 546 groups, 2026-11-16 to 2026-12-16; all failures
+  explained true positives); targeted PIT `mutation` Maven profile added
+  over money, password, JWT and AI helpers, raised from 82% to 99%
+  killed (100 of 101, one equivalent MoneyParse survivor) with boundary
+  tests; automated 200% zoom reflow and WCAG text-spacing Playwright
+  checks added (`frontend/e2e/reflow.spec.ts`, 4 runs).
+- Gates: backend `./mvnw -B verify` BUILD SUCCESS in 09:32 (247 IT + 123
+  unit/ArchUnit, Checkstyle 0, Spotless clean, JaCoCo 91.85% line /
+  73.30% branch); frontend build clean at 436.26 kB raw, 85 Vitest, 121
+  Playwright passed in 3.3 minutes with zero retries, production npm
+  audit 0 vulnerabilities; PIT BUILD SUCCESS at 99% killed.
+- Release readiness stays NO-GO for the same operational reasons
+  (rollback on target hardware, staging smoke, live Brevo and Groq proof,
+  fresh k6). Manual screen-reader pass remains unverified.
 
 ### QA-craft audit and remediation pass (2026-12-16)
 

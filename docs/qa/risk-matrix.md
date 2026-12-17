@@ -24,7 +24,7 @@
 - `v0.1.0` is an unsigned tagged release candidate, not a production release. CONFIRMED from `VERSION`, the annotated tag and `README.md`.
 - No production users, real customer data or staging environment exist. CONFIRMED from `docs/audit/case-study-facts.md` and `qa-project-context.md`.
 - Live provider proof, staging smoke, rollback rehearsal on target hardware and fresh load evidence are required before a production GO. ASSUMED (delegated) to the maintainer as release owner.
-- CI flake-rate history and production defect escape rate are UNKNOWN; scores use repository evidence and conservative likelihood.
+- Production defect escape rate is UNKNOWN because no production usage exists; scores use repository evidence and conservative likelihood. The 30-day CI flake rate was measured on 2026-12-17 from GitHub Actions history (see section 6).
 
 ## 2. Scoring Rubric
 
@@ -73,7 +73,7 @@
 - **Blast radius:** All tenants whose records are exposed; procurement requests, suppliers, budgets, orders, invoices, audit rows and exports are confidential business data.
 - **Detection method:** TenantIsolationIT, AuthorizationMatrixIT, DocumentExportIT cross-tenant cases and ArchUnit boundaries; no production monitoring exists yet because no production deployment exists.
 - **Current mitigation / tests:** TenantFilter populates TenantContext and clears it in finally; repositories use tenant-scoped queries; cross-tenant reads and writes answer 404 before permission checks; drafts are visible only to requester and tenant admins; audit outbox is tenant-scoped.
-- **Gap:** Negative-path assertions in some permission-matrix tests check status codes without asserting the error envelope body; a new endpoint still depends on reviewer discipline plus ArchUnit and IT coverage rather than a generated tenant-scope check.
+- **Gap:** Permission-matrix negative paths in `AuthorizationMatrixIT` and `TenantIsolationIT` now assert the full error envelope (status, exact code, non-blank message and traceId, no exception text) through the shared `assertErrorEnvelope` helper, and `RestExceptionHandlerTest` pins every handler mapping. A new endpoint still depends on reviewer discipline plus ArchUnit and IT coverage rather than a generated tenant-scope check.
 
 ### R-2 Money-path correctness and idempotency (Score 10, High)
 
@@ -82,7 +82,7 @@
 - **Blast radius:** Budgets, purchase requests, orders, invoices and payment records for affected tenants; financial reporting and audit trail become wrong.
 - **Detection method:** OrderIT, BudgetIT, InvoiceIT, ApprovalIT and ProcurementIT two-thread race tests, idempotency replay assertions, server-side totals and durable read-backs; integration tests fail on duplicate effects.
 - **Current mitigation / tests:** Row locks on money-moving paths; per-tenant unique clientReference for receipts and payments; Idempotency-Key scoped to tenant and requester with REQUIRES_NEW loser handling; immutable decisions; budget reservation released on cancel; integer minor units with ISO currency; mixed currencies split.
-- **Gap:** No property-based or mutation testing on arithmetic helpers; some service branches have low unit coverage (for example WorkflowService and InvoiceService missed-line counts from JaCoCo), relying on integration paths for detection.
+- **Gap:** A targeted PIT mutation gate now covers the pure money, password, JWT and AI-validation helpers (99% killed, one equivalent survivor) via the `mutation` Maven profile. Property-based testing is still absent, and some service branches (for example InvoiceService) keep low unit coverage, relying on integration paths for detection; WorkflowService and ContactService gained branch-focused unit tests in this pass.
 
 ### R-3 Authentication and session lifecycle (Score 10, High)
 
@@ -98,24 +98,24 @@
 | Risk ID | Zone | Required test levels / automation | Exploratory / monitoring | Current coverage | Gap / priority / owner |
 |---|---|---|---|---|---|
 | R-6 | Critical | Release evidence table, staged rollout plan, rollback rehearsal, migration boot, smoke under 5 min, security and contract gates | Manual release review and post-deploy observation plan | Local backend and frontend gates pass; rollback, staging smoke, live providers and fresh performance UNVERIFIED | P0 release blocker; owner ProcureFlow maintainer; complete drill and provider proof before GO |
-| R-1 | High | Integration tenant-isolation matrix, API permission matrix, document export cross-tenant cases, ArchUnit boundary rules | Exploratory IDOR and draft-visibility checks per release | TenantIsolationIT, AuthorizationMatrixIT, DocumentExportIT, ArchitectureRulesTest pass | P1; strengthen negative-path envelope assertions and review new endpoints; owner ProcureFlow maintainer |
+| R-1 | High | Integration tenant-isolation matrix, API permission matrix, document export cross-tenant cases, ArchUnit boundary rules | Exploratory IDOR and draft-visibility checks per release | TenantIsolationIT, AuthorizationMatrixIT, DocumentExportIT, ArchitectureRulesTest pass; negative paths assert the full error envelope | P1; review new endpoints for tenant scoping; owner ProcureFlow maintainer |
 | R-2 | High | Integration two-thread race tests, idempotency replay tests, budget and invoice boundary tests, unit pricing helpers | Exploratory retry and mixed-currency scenarios | OrderIT, BudgetIT, InvoiceIT, ApprovalIT, ProcurementIT and money unit tests pass | P1; add branch-focused unit tests for weakest services; owner ProcureFlow maintainer |
 | R-3 | High | Integration auth flows, refresh reuse and concurrent refresh, throttle tests, unit JWT tests, E2E expired session | Exploratory header-spoofing and session revocation checks | AuthFlowIT, AccountIT, InviteIT, JwtServiceTest, AuthAttemptThrottleTest, Playwright session expiry pass | P1; document edge trust assumption in release checklist; owner ProcureFlow maintainer |
 | R-4 | Medium | Integration AI disabled 403 and 503 paths, atomic quota tests, conditional bean tests, stubbed copilot E2E | Provider failure spot check and quota monitoring review | AiIT, AiQuotaIT, ConditionalBeansIT and copilot Playwright journeys pass | P2; live Groq proof unverified; owner ProcureFlow maintainer |
 | R-5 | Medium | Integration audit outbox relay, rollback and retry tests, notification tests, after-commit delivery | Operator review of outbox failed counter and oldest-age gauge | AuditIT, AuditOutboxIT, NotificationIT pass; live Brevo delivery UNVERIFIED | P2; live provider proof unverified; owner ProcureFlow maintainer |
-| R-7 | Medium | Playwright axe page sweeps, mobile overflow checks, keyboard smoke, contrast token review | Manual screen-reader, 200% zoom and text-spacing session | Automated a11y and mobile checks pass; manual passes UNVERIFIED | P2; schedule manual accessibility session; owner ProcureFlow maintainer |
-| R-8 | Medium | Deterministic integration and Playwright tests, zero retries, parallel workers, repeated targeted runs, coverage floors | CI flake-rate review over 30-day window | Changed tests pass repeated and parallel local runs; zero skipped tests; CI flake history UNKNOWN | P2; measure flake rate after first CI window; owner ProcureFlow maintainer |
+| R-7 | Medium | Playwright axe page sweeps, mobile overflow checks, 200% zoom reflow and WCAG text-spacing overrides, keyboard smoke, contrast token review | Manual screen-reader session | Automated a11y, mobile, reflow and text-spacing checks pass; manual screen-reader pass UNVERIFIED | P2; schedule manual screen-reader session; owner ProcureFlow maintainer |
+| R-8 | Medium | Deterministic integration and Playwright tests, zero retries, parallel workers, repeated targeted runs, coverage floors | CI flake-rate review over 30-day window | Changed tests pass repeated and parallel local runs; zero skipped tests; 30-day CI flake rate measured at 0.0% (0 of 546 workflow and SHA groups failed then passed on the same commit, 2026-11-16 to 2026-12-16) | P2; keep zero-retry rule and re-measure quarterly; owner ProcureFlow maintainer |
 | R-9 | Medium | Supplier import validation and ClamAV infected-file IT, export formula-injection and row-cap IT | Malicious file and large export spot checks | SupplierImportIT, InfectedImportIT, ClamAvScannerIT, DocumentExportIT pass | P2; no manual fuzzing; owner ProcureFlow maintainer |
 | R-10 | Medium | AnalyticsIT aggregation, period filter, bounded all-time reads, mixed currencies split, Playwright currency journeys | Dashboard spot check with synthetic multi-currency seed | AnalyticsIT and Playwright analytics journeys pass | P2; fresh performance evidence missing; owner ProcureFlow maintainer |
 
 ## 6. Assumptions & Unknowns
 
 - Production defect escape rate is UNKNOWN because the product has no production usage; likelihood scores are conservative repository-based estimates.
-- CI 30-day flake rate is UNKNOWN; local repeated runs are evidence only for the changed tests and are not a substitute for CI history.
+- CI 30-day flake rate measured 2026-12-17 from GitHub Actions history for 2026-11-16 to 2026-12-16: 613 runs, 520 success, 57 failure, 36 cancelled. Grouped by workflow, commit and event, 0 of 546 groups failed and then passed on the same commit, so the flake rate is 0.0%. All 49 failure-without-success groups are explained true positives: 48 Dependabot upgrade pull requests (blocked major upgrades) and one scheduled security run on 2026-11-16 whose npm audit HIGH findings were later fixed. Main push and schedule runs: 202 runs, 174 success, 1 failure (that security run), 27 cancelled as superseded.
 - Live Brevo sender validation and Groq API quota, latency and cost behavior are UNKNOWN; owner ProcureFlow maintainer.
 - Target hardware restore time and backup integrity are UNKNOWN until a full-stack restore or rollback drill runs on target hardware; owner ProcureFlow maintainer.
 - k6 read-mix latency and throughput under the current candidate are UNKNOWN; the existing local run predates resilience changes and is not a capacity claim.
-- Accessibility results for screen readers, 200% zoom and 200% text spacing are UNKNOWN because manual passes were not executed.
+- Manual screen-reader results are UNKNOWN because a human assistive-technology pass was not executed. Automated 200% zoom reflow (640 CSS px viewport) and WCAG 1.4.12 text-spacing overrides now run in Playwright (`frontend/e2e/reflow.spec.ts`).
 
 **Reassessment triggers:** within 48 hours of any incident or near-miss, after adding a new product area or external integration, after a dependency or architecture change, after the first staging deploy, and at the quarterly review due 2027-03-31.
 

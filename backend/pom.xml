@@ -303,4 +303,55 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Targeted mutation check for pure security, money and AI helpers.
+             Run with: ./mvnw -B -Pmutation test-compile pitest:mutationCoverage
+             The report lands in target/pit-reports. Not bound to verify to
+             keep the pull-request gate fast. -->
+        <profile>
+            <id>mutation</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-maven</artifactId>
+                        <version>1.31.0</version>
+                        <dependencies>
+                            <dependency>
+                                <groupId>org.pitest</groupId>
+                                <artifactId>pitest-junit5-plugin</artifactId>
+                                <version>1.2.3</version>
+                            </dependency>
+                        </dependencies>
+                        <configuration>
+                            <targetClasses>
+                                <param>com.procureflow.shared.document.MoneyParse</param>
+                                <param>com.procureflow.shared.document.MoneyText</param>
+                                <param>com.procureflow.shared.document.CellText</param>
+                                <param>com.procureflow.shared.document.Filenames</param>
+                                <param>com.procureflow.identity.application.PasswordPolicy</param>
+                                <param>com.procureflow.identity.infrastructure.JwtServiceImpl</param>
+                                <param>com.procureflow.ai.application.AiValidator</param>
+                            </targetClasses>
+                            <targetTests>
+                                <param>com.procureflow.shared.document.MoneyParseTest</param>
+                                <param>com.procureflow.shared.document.MoneyTextTest</param>
+                                <param>com.procureflow.shared.document.CellTextTest</param>
+                                <param>com.procureflow.shared.document.FilenamesTest</param>
+                                <param>com.procureflow.identity.application.PasswordPolicyTest</param>
+                                <param>com.procureflow.identity.JwtServiceTest</param>
+                                <param>com.procureflow.ai.application.AiValidatorTest</param>
+                            </targetTests>
+                            <outputFormats>
+                                <outputFormat>HTML</outputFormat>
+                                <outputFormat>XML</outputFormat>
+                            </outputFormats>
+                            <timestampedReports>false</timestampedReports>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
