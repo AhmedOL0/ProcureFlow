@@ -51,22 +51,36 @@
 | F-3 | High | Analytics chart drill used two `waitForTimeout(1000)` calls and the supplier import dialog axe test used `waitForTimeout(500)` | Emulate reduced motion before navigating to analytics; await Web Animations `finished` promises on the dialog overlay in the accessibility test | Full suite and targeted repeat passed |
 | F-4 | Medium | `docs/testing/strategy.md` claimed MockMvc or RestAssured and Testing Library component tests that do not exist, and carried stale counts | Rewrote `docs/testing/strategy.md` with actual tools, suite counts, determinism rules and limits; revised `docs/decisions/ADR-007-testing-strategy.md` | Reviewed against repository structure and package files |
 | F-5 | Medium | No structured QA artifacts existed for the release candidate | Created the full `docs/qa/` set and the pass report; updated `docs/README.md`, `CHANGELOG.md` and progress tracker | `qa_audit.py` PASS for risk, strategy, cases, critique and release |
-| F-6 | Low | Some older permission-matrix negative tests assert status and absence of side effects without parsing the full error envelope | Accepted gap recorded in the risk matrix R-1 follow-up and self-critique; envelope shape is covered in `RestExceptionHandlerTest` and `InvalidPathVariableIT` | Reviewed and accepted with owner |
-| F-7 | Low | CI 30-day flake rate is not measurable locally and mutation testing is not configured | Recorded local observed 0.0% with CI history UNKNOWN and mutation score N/A with a planned targeted review by 2027-06-30 | Recorded in strategy, risk matrix and self-critique |
+| F-6 | Low | Older permission-matrix negative tests asserted status and absence of side effects without parsing the full error envelope; `RestExceptionHandlerTest` covered 1 of its mappings; WorkflowService and ContactService had weak branch coverage | Added shared `assertErrorEnvelope` (exact code, non-blank message and traceId, no exception text) and converted `AuthorizationMatrixIT` and `TenantIsolationIT` to it, which also exposed and pinned the resource-specific `USER_NOT_FOUND` and `DEPARTMENT_NOT_FOUND` codes; expanded `RestExceptionHandlerTest` to 10 tests (every handler, every constraint mapping, 500-path non-leakage); added `WorkflowServiceTest` (10 tests) and `ContactServiceTest` (8 tests) | Targeted IT run green; full backend verify green with the new unit counts (see Verification evidence) |
+| F-7 | Low | CI 30-day flake rate unmeasured; mutation testing not configured; 200% zoom and text-spacing accessibility checks were manual-only | Measured the window from GitHub Actions history (2026-11-16 to 2026-12-16): 613 runs, 0 of 546 workflow/commit groups failed then passed on the same commit (0.0% flake); all 49 failure groups are explained true positives (48 blocked Dependabot upgrades, 1 scheduled security run later fixed). Added a targeted PIT `mutation` Maven profile over money, password, JWT and AI helpers: 82% killed initially, boundary tests raised it to 99% (100 of 101; the survivor is an equivalent `MoneyParse` mutant). Added `frontend/e2e/reflow.spec.ts` (200% zoom reflow at 640 CSS px plus WCAG 1.4.12 text-spacing overrides, 4 runs) | PIT BUILD SUCCESS with reports in `backend/target/pit-reports`; reflow spec 4 passed locally; the full frontend suite rerun is recorded below |
 
-## Verification evidence (2026-12-16)
+## Verification evidence (refreshed 2026-12-17 after the F-6/F-7 attack)
 
-- Backend `./mvnw -B verify` with Java 25: BUILD SUCCESS in 11:00;
-  Checkstyle 0 violations; Spotless clean; 90 unit and ArchUnit tests in 22
-  classes and 247 integration tests in 30 classes, 0 failures, 0 errors,
-  0 skipped; JaCoCo 90.63% line (5584 of 6161) and 70.72% branch (1261 of
+- Backend `./mvnw -B verify` with Java 25: BUILD SUCCESS in 09:32;
+  Checkstyle 0 violations; Spotless clean; 123 unit and ArchUnit tests and
+  247 integration tests in 30 classes, 0 failures, 0 errors,
+  0 skipped; JaCoCo 91.85% line (5658 of 6160) and 73.30% branch (1307 of
   1783), above enforced floors 0.70 line and 0.40 branch.
+- Targeted PIT mutation run (`-Pmutation` profile over MoneyParse,
+  MoneyText, CellText, Filenames, PasswordPolicy, JwtServiceImpl and
+  AiValidator): BUILD SUCCESS, 101 mutants generated, 100 killed (99%),
+  0 no-coverage; the single survivor is an equivalent `MoneyParse`
+  mutant (`lastComma > lastDot` boundary whose equality case cannot
+  occur).
+- 30-day CI flake measurement from GitHub Actions history
+  (2026-11-16 to 2026-12-16): 613 runs (520 success, 57 failure,
+  36 cancelled); 0 of 546 workflow/commit groups failed then passed on
+  the same commit (0.0% flake). All 49 failure groups are explained
+  true positives (48 blocked Dependabot upgrades and one scheduled
+  security run later fixed).
 - Frontend production build: exit 0; initial total 436.26 kB raw and
   115.85 kB transfer.
 - Vitest: 17 files, 85 tests passed.
-- Playwright in CI mode with two workers and zero retries: 117 passed in
-  3.5 minutes. Targeted repeat of the two remediated browser tests with
-  `--repeat-each=3`: 9 passed in 44.3 seconds.
+- Playwright in CI mode with two workers and zero retries: 121 passed in
+  3.3 minutes (86 functional, 22 axe, 9 mobile, 4 reflow and
+  text-spacing). Targeted repeat of the two remediated browser tests with
+  `--repeat-each=3`: 9 passed in 44.3 seconds; reflow spec alone:
+  4 passed in 17.3 seconds.
 - Prettier check on changed e2e files and config: exit 0.
 - `npm audit --omit=dev --audit-level=high`: exit 0, 0 vulnerabilities.
 - Repository scan of test sources found no `Thread.sleep`, `waitForTimeout`,
@@ -87,10 +101,12 @@
   provider credentials or validated sender exist in the repository.
 - Fresh k6 read-mix performance on the candidate is UNVERIFIED; no capacity
   claim is made.
-- Manual screen-reader, 200% zoom and text-spacing accessibility passes are
-  UNVERIFIED.
-- 30-day CI flake rate and defect escape rate are UNKNOWN; mutation score is
-  not configured.
+- Manual screen-reader accessibility pass is UNVERIFIED (human assistive
+  technology required). Automated 200% zoom reflow and text-spacing checks
+  now exist in `frontend/e2e/reflow.spec.ts`.
+- Defect escape rate is UNKNOWN because no production usage exists. The
+  30-day CI flake rate is measured at 0.0% and the targeted mutation score
+  is 99% (see F-7).
 - Release signing, final tag decision and the five-minute demo video remain
   project-owner external tasks.
 - Local automated runs are not production monitoring and do not prove

@@ -1,6 +1,7 @@
 package com.procureflow;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verify;
@@ -52,10 +53,12 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         ResponseEntity<String> foreignList = get("/api/v1/departments", tenantB.token(), String.class);
         assertEquals(HttpStatus.OK, foreignList.getStatusCode());
         assertNotNull(foreignList.getBody());
-        assertTrue(!foreignList.getBody().contains("Engineering"));
+        assertFalse(foreignList.getBody().contains("Engineering"));
 
-        ResponseEntity<String> foreignGet = get("/api/v1/departments/" + engId, tenantB.token(), String.class);
-        assertEquals(HttpStatus.NOT_FOUND, foreignGet.getStatusCode());
+        assertErrorEnvelope(
+                get("/api/v1/departments/" + engId, tenantB.token(), Map.class),
+                HttpStatus.NOT_FOUND,
+                "DEPARTMENT_NOT_FOUND");
     }
 
     @Test
@@ -94,10 +97,12 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         ResponseEntity<String> list = get("/api/v1/users", tenantB.token(), String.class);
         assertEquals(HttpStatus.OK, list.getStatusCode());
         assertNotNull(list.getBody());
-        assertTrue(!list.getBody().contains(tenantA.email()));
+        assertFalse(list.getBody().contains(tenantA.email()));
 
-        ResponseEntity<String> foreignUser = get("/api/v1/users/" + tenantA.userId(), tenantB.token(), String.class);
-        assertEquals(HttpStatus.NOT_FOUND, foreignUser.getStatusCode());
+        assertErrorEnvelope(
+                get("/api/v1/users/" + tenantA.userId(), tenantB.token(), Map.class),
+                HttpStatus.NOT_FOUND,
+                "USER_NOT_FOUND");
     }
 
     @Test
@@ -106,12 +111,12 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         Fixture tenantB = provision(uniqueSlug("globex"));
         UUID engId = createDepartment(tenantA.token(), "Engineering");
 
-        ResponseEntity<String> membership = rest.exchange(
+        ResponseEntity<Map> membership = rest.exchange(
                 "/api/v1/memberships",
                 HttpMethod.POST,
                 new HttpEntity<>(Map.of("userId", tenantB.userId(), "departmentId", engId), bearer(tenantB.token())),
-                String.class);
-        assertEquals(HttpStatus.NOT_FOUND, membership.getStatusCode());
+                Map.class);
+        assertErrorEnvelope(membership, HttpStatus.NOT_FOUND, "DEPARTMENT_NOT_FOUND");
     }
 
     @Test
@@ -119,12 +124,12 @@ class TenantIsolationIT extends AbstractIntegrationTest {
         Fixture tenant = provision(uniqueSlug("acme"));
         AuthResponse member = joinAsMember(tenant, "min@" + tenant.slug() + ".test");
 
-        ResponseEntity<String> denied = rest.exchange(
+        ResponseEntity<Map> denied = rest.exchange(
                 "/api/v1/departments",
                 HttpMethod.POST,
                 new HttpEntity<>(Map.of("name", "Rogue"), bearer(member.accessToken())),
-                String.class);
-        assertEquals(HttpStatus.FORBIDDEN, denied.getStatusCode());
+                Map.class);
+        assertErrorEnvelope(denied, HttpStatus.FORBIDDEN, "FORBIDDEN");
 
         ResponseEntity<String> allowed = get("/api/v1/departments", member.accessToken(), String.class);
         assertEquals(HttpStatus.OK, allowed.getStatusCode());

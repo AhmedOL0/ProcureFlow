@@ -40,62 +40,57 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
         AuthResponse admin = register(slug, "boss@" + slug + ".test");
         String member = loginAsMember(admin.accessToken(), slug);
 
-        assertEquals(
+        assertErrorEnvelope(
+                post("/api/v1/suppliers", member, Map.of("name", "Matrix"), Map.class),
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/suppliers", member, Map.of("name", "Matrix"), String.class)
-                        .getStatusCode());
-        assertEquals(
-                HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
+        assertErrorEnvelope(
                 post(
-                                "/api/v1/purchase-orders",
-                                member,
-                                Map.of("requestId", UUID.randomUUID(), "supplierId", UUID.randomUUID()),
-                                String.class)
-                        .getStatusCode());
-        assertEquals(
+                        "/api/v1/purchase-orders",
+                        member,
+                        Map.of("requestId", UUID.randomUUID(), "supplierId", UUID.randomUUID()),
+                        Map.class),
                 HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
+        assertErrorEnvelope(
                 post(
-                                "/api/v1/invoices",
-                                member,
-                                Map.of(
-                                        "orderId", UUID.randomUUID(),
-                                        "number", "M-1",
-                                        "lines", List.of(Map.of("orderItemId", UUID.randomUUID(), "quantity", 1))),
-                                String.class)
-                        .getStatusCode());
-        assertEquals(
+                        "/api/v1/invoices",
+                        member,
+                        Map.of(
+                                "orderId", UUID.randomUUID(),
+                                "number", "M-1",
+                                "lines", List.of(Map.of("orderItemId", UUID.randomUUID(), "quantity", 1))),
+                        Map.class),
                 HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
+        assertErrorEnvelope(
                 post(
-                                "/api/v1/budgets",
-                                member,
-                                Map.of("name", "Matrix", "period", "2026-10", "amountMinor", 1000),
-                                String.class)
-                        .getStatusCode());
-        assertEquals(
+                        "/api/v1/budgets",
+                        member,
+                        Map.of("name", "Matrix", "period", "2026-10", "amountMinor", 1000),
+                        Map.class),
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/departments", member, Map.of("name", "Matrix"), String.class)
-                        .getStatusCode());
-        assertEquals(
+                "FORBIDDEN");
+        assertErrorEnvelope(
+                post("/api/v1/departments", member, Map.of("name", "Matrix"), Map.class),
                 HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
+        assertErrorEnvelope(
                 post(
-                                "/api/v1/approvals/workflows",
-                                member,
-                                Map.of("name", "Matrix", "minAmountMinor", 0, "escalateAfterDays", 3),
-                                String.class)
-                        .getStatusCode());
-        assertEquals(
+                        "/api/v1/approvals/workflows",
+                        member,
+                        Map.of("name", "Matrix", "minAmountMinor", 0, "escalateAfterDays", 3),
+                        Map.class),
                 HttpStatus.FORBIDDEN,
-                post("/api/v1/ai/chat", member, Map.of("question", "hi"), String.class)
-                        .getStatusCode());
+                "FORBIDDEN");
+        assertErrorEnvelope(
+                post("/api/v1/ai/chat", member, Map.of("question", "hi"), Map.class),
+                HttpStatus.FORBIDDEN,
+                "FORBIDDEN");
 
-        assertEquals(
-                HttpStatus.FORBIDDEN, get("/api/v1/users", member, String.class).getStatusCode());
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                get("/api/v1/audit-events", member, String.class).getStatusCode());
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                get("/api/v1/budgets", member, String.class).getStatusCode());
+        assertErrorEnvelope(get("/api/v1/users", member, Map.class), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        assertErrorEnvelope(get("/api/v1/audit-events", member, Map.class), HttpStatus.FORBIDDEN, "FORBIDDEN");
+        assertErrorEnvelope(get("/api/v1/budgets", member, Map.class), HttpStatus.FORBIDDEN, "FORBIDDEN");
 
         assertEquals(
                 HttpStatus.OK, get("/api/v1/suppliers", member, String.class).getStatusCode());
@@ -108,9 +103,7 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
                 get("/api/v1/analytics/spend", member, String.class).getStatusCode());
 
         // Bulk import needs supplier:write; every export follows its read gate.
-        assertEquals(
-                HttpStatus.FORBIDDEN,
-                importFile(member, "s.csv", "name\nAcme\n").getStatusCode());
+        assertErrorEnvelope(importFile(member, "s.csv", "name\nAcme\n"), HttpStatus.FORBIDDEN, "FORBIDDEN");
         assertEquals(
                 HttpStatus.OK,
                 get("/api/v1/suppliers/export.xlsx", member, String.class).getStatusCode());
@@ -119,7 +112,7 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
                 get("/api/v1/analytics/spend/report.pdf", member, String.class).getStatusCode());
     }
 
-    private ResponseEntity<String> importFile(String token, String filename, String content) {
+    private ResponseEntity<Map> importFile(String token, String filename, String content) {
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(token);
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
@@ -130,19 +123,17 @@ class AuthorizationMatrixIT extends AbstractIntegrationTest {
                 return filename;
             }
         });
-        return rest.exchange(
-                "/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), String.class);
+        return rest.exchange("/api/v1/suppliers/import", HttpMethod.POST, new HttpEntity<>(body, headers), Map.class);
     }
 
     @Test
     void anonymousCallersAnswerUnauthorized() {
-        assertEquals(
+        assertErrorEnvelope(
+                rest.getForEntity("/api/v1/suppliers", Map.class), HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED");
+        assertErrorEnvelope(
+                post("/api/v1/suppliers", null, Map.of("name", "Matrix"), Map.class),
                 HttpStatus.UNAUTHORIZED,
-                rest.getForEntity("/api/v1/suppliers", String.class).getStatusCode());
-        assertEquals(
-                HttpStatus.UNAUTHORIZED,
-                post("/api/v1/suppliers", null, Map.of("name", "Matrix"), String.class)
-                        .getStatusCode());
+                "UNAUTHENTICATED");
     }
 
     @Test

@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | **Release candidate** | ProcureFlow v0.1.0 (unsigned release candidate) |
-| **Commit / build** | 7c9627e plus QA craft pass working tree changes, verified 2026-12-16; no production image digest recorded |
+| **Commit / build** | 7c9627e plus QA craft pass and F-6/F-7 remediation changes on branch `chore/qa-craft-pass`, verified 2026-12-17; no production image digest recorded |
 | **Environment** | Local candidate verification with Testcontainers and deterministic Playwright stubs; production-shape compose reference only; no staging or production environment provisioned |
 | **Date / time** | 2026-12-16 15:24 UTC |
 | **QA owner** | ProcureFlow maintainer (solo project owner) |
@@ -17,7 +17,7 @@
 
 ## 1. Executive Summary & Recommendation
 
-ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring Boot 4.1.3 with Angular 21. Local verification on 2026-12-16 passed 90 backend unit and ArchUnit tests, 247 PostgreSQL-backed integration tests, 85 Vitest tests and 117 Playwright runs with zero failures, zero skips and zero retries, and backend JaCoCo sits at 90.63% line and 70.72% branch. The automated quality verdict is CLEAN, but production release readiness is not: rollback and restore have never been rehearsed on target hardware, no staging environment exists for critical-path smoke, live Brevo and Groq proof is absent, and the fresh k6 read-mix run has not been executed on this candidate. QA recommends NO-GO and the release owner, the same solo maintainer, records NO-GO for production release; `v0.1.0` remains an unsigned release candidate, not a production release.
+ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring Boot 4.1.3 with Angular 21. Local verification on 2026-12-17 passed 123 backend unit and ArchUnit tests, 247 PostgreSQL-backed integration tests, 85 Vitest tests and 121 Playwright runs with zero failures, zero skips and zero retries, and backend JaCoCo sits at 91.85% line and 73.30% branch. A targeted PIT mutation run over the pure money, password, JWT and AI helpers killed 100 of 101 mutants (99%). The automated quality verdict is CLEAN, but production release readiness is not: rollback and restore have never been rehearsed on target hardware, no staging environment exists for critical-path smoke, live Brevo and Groq proof is absent, and the fresh k6 read-mix run has not been executed on this candidate. QA recommends NO-GO and the release owner, the same solo maintainer, records NO-GO for production release; `v0.1.0` remains an unsigned release candidate, not a production release.
 
 - **QA recommendation rationale:** Required evidence rows for staging smoke, target-hardware rollback and restore, live Brevo and Groq proof, and fresh performance are UNVERIFIED. Under the release rule, unverified required rollback or missing required evidence blocks GO; local automated checks alone cannot override those gaps. Automated suite evidence is strong and passes local gates, so the recommendation is NO-GO only on operational and external proof, not on a failing test or open code defect.
 - **Conditions for CONDITIONAL GO:** none because the recommendation is NO-GO; the blockers below must be completed and re-verified before a fresh GO review.
@@ -28,12 +28,12 @@ ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring
 | Check | Required? | Candidate / Environment | Command / Evidence | Result | Level | Notes / Gap |
 |---|---|---|---|---|---|---|
 | Static analysis, style and type-check | Yes | Candidate working tree, local JDK 25 and Node 24.14 | `cd backend && ./mvnw -B verify` runs Checkstyle and Spotless; `cd frontend && npm run build`; Prettier check on changed e2e files | PASS | E2 | Checkstyle 0 violations, Spotless clean, build exit 0 and Prettier check exit 0; Angular initial bundle 436.26 kB raw and 115.85 kB transfer |
-| Unit tests | Yes | Candidate, local | `cd backend && ./mvnw -B verify` Surefire; `cd frontend && npm test` | PASS | E2 | 90 backend unit and ArchUnit tests in 22 classes plus 85 Vitest tests in 17 files, 0 failed, 0 skipped |
-| Integration and API tests | Yes | Candidate, local with Docker Testcontainers PostgreSQL 16, MongoDB 8 and ClamAV 1.4 | `cd backend && ./mvnw -B verify` Failsafe | PASS | E2 | 247 integration tests in 30 classes, 0 failed, 0 skipped; fresh migrations V1 to V23 with `ddl-auto=validate`; total verify 11:00 minutes |
+| Unit tests | Yes | Candidate, local | `cd backend && ./mvnw -B verify` Surefire; `cd frontend && npm test` | PASS | E2 | 123 backend unit and ArchUnit tests plus 85 Vitest tests in 17 files, 0 failed, 0 skipped |
+| Integration and API tests | Yes | Candidate, local with Docker Testcontainers PostgreSQL 16, MongoDB 8 and ClamAV 1.4 | `cd backend && ./mvnw -B verify` Failsafe | PASS | E2 | 247 integration tests in 30 classes, 0 failed, 0 skipped; fresh migrations V1 to V23 with `ddl-auto=validate`; total verify 09:32 minutes |
 | Contract check | Yes | Candidate working tree; no backend API or frontend runtime source changes since 7c9627e | `contract-ci` workflow definition and committed generated types `frontend/src/lib/api-types.gen.ts`; live type regeneration on port 8081 not executed for this working tree | UNVERIFIED | E2 | No API source changed so diff is expected empty, but it will be confirmed by CI on push |
-| Critical E2E and acceptance tests | Yes | Candidate, local Angular server with deterministic API stubs, CI mode 2 workers | `cd frontend && $env:CI='true'; npm run test:e2e` | PASS | E2 | 117 passed in 3.5 minutes: 43 functional tests on chromium and firefox, 22 axe sweeps, 9 mobile overflow checks; retries 0; targeted repeat 9 passed in 44.3 seconds |
+| Critical E2E and acceptance tests | Yes | Candidate, local Angular server with deterministic API stubs, CI mode 2 workers | `cd frontend && $env:CI='true'; npm run test:e2e` | PASS | E2 | 121 passed in 3.3 minutes: 43 functional tests on chromium and firefox, 22 axe sweeps, 9 mobile overflow checks, 4 reflow and text-spacing runs; retries 0; targeted repeat 9 passed in 44.3 seconds |
 | Staging critical-path smoke under 5 minutes | Yes | No staging environment exists | Local critical smoke summary in section 3; no staging deployment or staging smoke report exists | UNVERIFIED | E3 | Blocks GO; local smoke is not a staging smoke |
-| Accessibility automated checks | Yes | Candidate, local Playwright chromium and mobile chromium | `frontend/e2e/a11y.spec.ts` and `frontend/e2e/mobile.spec.ts` inside the Playwright 117-run suite | PASS | E2 | Zero axe violations across 22 page sweeps and no horizontal overflow on 9 mobile routes; manual screen-reader, 200% zoom and text-spacing passes UNVERIFIED |
+| Accessibility automated checks | Yes | Candidate, local Playwright chromium and mobile chromium | `frontend/e2e/a11y.spec.ts`, `frontend/e2e/mobile.spec.ts` and `frontend/e2e/reflow.spec.ts` inside the Playwright 121-run suite | PASS | E2 | Zero axe violations across 22 page sweeps, no horizontal overflow on 9 mobile routes, no document overflow or clipped text at a 640 CSS px viewport (200% zoom) or under WCAG text-spacing overrides; manual screen-reader pass UNVERIFIED |
 | Performance and latency budgets | Yes | No target-like staging hardware; old local k6 run predates resilience changes | No fresh `k6 run` executed for candidate | UNVERIFIED | E3 | Blocks capacity claims and GO; fresh read-mix baseline required |
 | Production dependency audit | Yes | Candidate, local Node 24.14 | `cd frontend && npm audit --omit=dev --audit-level=high` | PASS | E2 | Exit 0, found 0 vulnerabilities |
 | Container and filesystem security scan | Yes | Candidate code tree, local Trivy not installed; CI workflow exists | `.github/workflows/security.yml` runs Trivy filesystem and configuration at HIGH and CRITICAL plus SPDX SBOM; not rerun locally | UNVERIFIED | E2 | Awaiting CI confirmation on pushed candidate |
@@ -41,7 +41,7 @@ ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring
 | Live Brevo SMTP delivery proof | Yes | No validated sender and no SMTP credentials present | Mail log-mode and mock assertions in tests only | UNVERIFIED | E3 | Blocks live email claim and GO |
 | Live Groq inference proof | Yes | AI disabled by default and no real API key present | Disabled-mode 503 tests, quota tests and stubbed browser journeys only | UNVERIFIED | E3 | Blocks live AI claim and GO |
 | Rollback and backup restore on target hardware | Yes | No staging or production hardware; local tag-switch and GnuPG drills exist in operations history | `docs/operations/release-runbook.md` procedure documented; target-hardware rehearsal absent | UNVERIFIED | E3 | Required rollback status UNVERIFIED; blocks GO |
-| Self-critique clean | Yes | `docs/qa/self-critique.md` version 1.0 at candidate | `python qa-craft/scripts/qa_audit.py critique docs/qa/self-critique.md` structural PASS; verdict CLEAN | PASS | E1 | No unresolved anti-patterns; accepted low findings F-6 and F-7 documented |
+| Self-critique clean | Yes | `docs/qa/self-critique.md` version 1.0 at candidate | `python qa-craft/scripts/qa_audit.py critique docs/qa/self-critique.md` structural PASS; verdict CLEAN | PASS | E1 | No unresolved anti-patterns; F-6 (full error-envelope assertions) and F-7 (measured CI flake rate, targeted mutation gate) fixed and re-verified |
 | Feature switches, monitoring and release notes | Yes | Candidate configuration and docs | `AI_ENABLED` and `MAIL_PROVIDER` switches covered by `ConditionalBeansIT` and integration tests; Prometheus and Alertmanager configs live in infrastructure monitoring; `CHANGELOG.md` updated | PASS | E1 | Environment switches tested; full rollback kill switch is documented and tested only locally |
 | Release signing and final tag decision | Yes | Annotated unsigned `v0.1.0` release candidate tag | `VERSION`, tag record and unsigned `docs/operations/release-checklist.md` | UNVERIFIED | E1 | Unsigned candidate; signing key custody and final release decision are project-owner work before any production release |
 
@@ -52,26 +52,26 @@ ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring
 
 | Journey | Risk Link | Result | Duration / Evidence |
 |---|---|---|---|
-| Auth, session rotation and expired-session handling | R-3 | PASS | Included in local 3.5-minute Playwright suite and `AuthFlowIT` inside 11:00 backend verify; refresh reuse and rotation assertions passed |
+| Auth, session rotation and expired-session handling | R-3 | PASS | Included in local 3.3-minute Playwright suite and `AuthFlowIT` inside 09:32 backend verify; refresh reuse and rotation assertions passed |
 | Request draft, submit, approval and delegation window | R-2 | PASS | Playwright request-to-approval journeys plus `ProcurementIT` and `ApprovalIT` in backend verify; deterministic expired delegation case passed |
 | Supplier, budget, order, invoice and payment flows | R-2, R-9 | PASS | Playwright journeys plus `SupplierIT`, `OrderIT`, `InvoiceIT`, `SupplierImportIT`, `InfectedImportIT` and `DocumentExportIT` in backend verify |
 | Analytics multi-currency display and chart drill | R-10, R-7 | PASS | Included in 3.5-minute suite; analytics drill repeated across chromium and firefox; 9 targeted repeats passed in 44.3 seconds |
-| Accessibility and mobile viewport sweep | R-7 | PASS | 22 axe sweeps and 9 mobile overflow checks inside the 3.5-minute suite |
+| Accessibility and mobile viewport sweep | R-7 | PASS | 22 axe sweeps, 9 mobile overflow checks and 4 reflow and text-spacing runs inside the 3.3-minute suite |
 
-**Total runtime:** 3m 30s (full local Playwright suite of 117 runs including the critical journeys; target is 5 minutes or less)
+**Total runtime:** 3m 18s (full local Playwright suite of 121 runs including the critical journeys; target is 5 minutes or less)
 **Environment:** Local candidate verification with deterministic API stubs and Testcontainers PostgreSQL; no staging or production environment exists. This is local critical-path evidence, not staging smoke and not production post-deploy smoke.
 **Skipped or blocked journeys:** Staging critical-path smoke and live-provider smoke are UNVERIFIED and block GO.
 
 ## 4. Test & Quality Summary
 
-- **Passed:** 539 automated tests and checks passed on the candidate (90 unit and ArchUnit, 247 integration and API, 85 Vitest, 117 Playwright runs) plus 9 targeted Playwright repeats; backend verify total 11:00 minutes
+- **Passed:** 576 automated tests passed on the candidate (123 unit and ArchUnit, 247 integration and API, 85 Vitest, 121 Playwright runs) plus targeted Playwright repeats from the determinism pass
 - **Failed:** 0
 - **Skipped:** 0 skipped or disabled tests in backend and frontend suites
 - **Blocked:** 2 operational checks blocked by missing environment: staging critical-path smoke and target-hardware rollback and restore rehearsal
 - **Unrun:** 4 checks not executed: live Brevo SMTP proof, live Groq inference proof, fresh k6 read-mix run, and contract plus Trivy confirmation on CI push
-- **Coverage trend:** Backend JaCoCo on this candidate is 90.63% line (5584 of 6161) and 70.72% branch (1261 of 1783), stable against 90.6% line and 70.7% branch on the parent candidate and above enforced floors 70% line and 40% branch; frontend coverage is not measured because no coverage tool is configured, so no frontend percentage is claimed
-- **Flaky test rate:** 0.0% observed in local runs (117-run Playwright suite passed in CI mode with retries 0 and targeted repeat 9 of 9 passed), 0 skipped tests; the 30-day CI flake rate is UNKNOWN and not claimed as measured
-- **Automation/CI status:** Local backend verify BUILD SUCCESS in 11:00 with 0 failures, Checkstyle 0 violations, Spotless clean and coverage checks met; frontend build, 85 Vitest and 117 Playwright passed; GitHub Actions workflows have not run on this uncommitted working tree and will execute on push
+- **Coverage trend:** Backend JaCoCo on this candidate is 91.85% line (5658 of 6160) and 73.30% branch (1307 of 1783), up from 90.63% line and 70.72% branch after the workflow, contact and error-handler unit tests, and above enforced floors 70% line and 40% branch; frontend coverage is not measured because no coverage tool is configured, so no frontend percentage is claimed
+- **Flaky test rate:** 0.0% observed in local runs (121-run Playwright suite passed in CI mode with retries 0), 0 skipped tests; the 30-day CI flake rate is measured at 0.0% from GitHub Actions history (2026-11-16 to 2026-12-16, 0 of 546 workflow/commit groups failed then passed on the same commit; all 57 failures were explained true positives)
+- **Automation/CI status:** Local backend verify BUILD SUCCESS in 09:32 with 0 failures, Checkstyle 0 violations, Spotless clean and coverage checks met; frontend build, 85 Vitest and 121 Playwright passed; targeted PIT mutation run at 99% killed; GitHub Actions workflows will execute on push of the remediation branch
 - **Open known quality gaps:** Issues below and unverified rows in section 2; no open code defect was observed in the executed automated suites
 
 ## 5. Known Issues & Residual Risk
@@ -82,8 +82,8 @@ ProcureFlow v0.1.0 is an unsigned tagged release candidate on Java 25 and Spring
 | RISK-2 | P1 | No staging environment, so staging critical-path smoke under 5 minutes cannot be executed | Local Playwright and Testcontainers suites provide regression evidence only | ProcureFlow maintainer | Deferred to pre-GO gate; blocks production release |
 | RISK-3 | P1 | Live Brevo SMTP delivery and Groq inference are unproven | Mail defaults to log mode and AI defaults to disabled with 503 responses | ProcureFlow maintainer | Deferred to pre-GO gate; blocks live provider claims and release |
 | RISK-4 | P1 | Fresh k6 read-mix performance on the current candidate is missing | Do not publish throughput or latency capacity claims; old local run is not reused as proof | ProcureFlow maintainer | Deferred to pre-GO gate; blocks capacity claims and release |
-| ISSUE-5 | P2 | Manual screen-reader, 200% zoom and text-spacing accessibility passes are unexecuted | Automated axe sweeps, keyboard smoke, mobile overflow and contrast checks pass | ProcureFlow maintainer | Deferred with expiry 2027-03-31 |
-| ISSUE-6 | P2 | CI 30-day flake history is unknown and mutation testing is not configured | Zero retries, repeated local targeted runs, strict no-skip rule and documented assertion traceability | ProcureFlow maintainer | Accepted with expiry 2027-06-30 |
+| ISSUE-5 | P2 | Manual screen-reader accessibility pass is unexecuted | Automated axe sweeps, keyboard smoke, mobile overflow, 200% zoom reflow, text-spacing overrides and contrast checks pass | ProcureFlow maintainer | Deferred with expiry 2027-03-31 |
+| ISSUE-6 | P2 | CI flake history was unmeasured and mutation testing was not configured | Measured 30-day CI flake rate 0.0% from GitHub Actions history; targeted PIT mutation profile over money, password, JWT and AI helpers kills 100 of 101 mutants (99%, one equivalent survivor) | ProcureFlow maintainer | Resolved 2026-12-17; re-measure quarterly and rerun PIT per release |
 | ISSUE-7 | P3 | First-use empty-table filters and dashboard freshness timestamp remain deferred UX items from the prior pass | No functional workaround needed for procurement flows | ProcureFlow maintainer | Deferred with expiry 2027-03-31 |
 
 - **Open P0/P1/blocking issues:** RISK-1, RISK-2, RISK-3 and RISK-4 are open and block production release.
