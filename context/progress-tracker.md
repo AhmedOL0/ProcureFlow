@@ -13,7 +13,7 @@ GnuPG dumps, off-host rclone copy, WAL pruning and timed restore/rollback
 evidence; Dependabot, digest pins, SPDX SBOM and Trivy configuration
 scan; release runbook, checklist, audit report, FR captures, portfolio
 brief and demo archive. Gates: 85 Vitest, 121 Playwright runs, build 0;
-backend 247 IT + 123 unit/ArchUnit; compose prod/dev, Terraform validate,
+backend 248 IT + 150 unit/ArchUnit; compose prod/dev, Terraform validate,
 promtool 13 rules, amtool, Loki config, GPG roundtrip/tamper rejection,
 edge healthcheck and image tag rollback all green.
 
@@ -22,6 +22,23 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Count sweep (2026-12-19)
+
+- Every present-tense count updated to the post-residual suite (150
+  backend unit/ArchUnit, 248 integration tests in 31 classes, 235 unit
+  total, 604 automated tests): README, testing strategy, QA artifact
+  counts (test strategy, automation plan, self-critique, project
+  context), release-readiness evidence rows (with a dated amendment note;
+  verdict unchanged), release checklist, enterprise-readiness note and
+  `docs/audit/case-study-facts.md` (now committed; 382 non-Dependabot
+  commits at `29efd6a`).
+- Dated run records keep their numbers where they describe a specific
+  past run: pass reports, ADR-007/015 decision snapshots, the
+  architecture assessment, dated tracker entries below, and dated
+  evidence rows (for example the 2026-12-17 full-verify row in the test
+  data plan). Coverage percentages remain the 2026-12-17 full-run
+  figures; no full verify was re-run for this sweep (docs only).
 
 ### Local residual closure (2026-12-19)
 

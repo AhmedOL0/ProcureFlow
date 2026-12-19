@@ -52,8 +52,8 @@
 | Stage | Trigger / Frequency | Suites / Tests | Target Runtime | Failure Behavior / Gate | Artifacts / Evidence |
 |---|---|---|---|---|---|
 | Static and build | Every pull request and main push | Checkstyle, Spotless, Angular production build, Prettier on changed files | Under 2 minutes | Blocks merge | Build logs |
-| Unit | Every pull request and main push | 123 backend unit and ArchUnit tests, 85 frontend Vitest tests | Under 3 minutes | Blocks merge | Surefire and Vitest reports |
-| Integration and API | Every pull request and main push | 247 integration tests across 30 classes with Testcontainers and JaCoCo | Under 15 minutes, observed 09:32 | Blocks merge if any test or coverage floor fails | Failsafe reports and JaCoCo artifact |
+| Unit | Every pull request and main push | 150 backend unit and ArchUnit tests, 85 frontend Vitest tests | Under 3 minutes | Blocks merge | Surefire and Vitest reports |
+| Integration and API | Every pull request and main push | 248 integration tests across 31 classes with Testcontainers and JaCoCo | Under 15 minutes; 09:32 observed on 2026-12-17 at 247 tests | Blocks merge if any test or coverage floor fails | Failsafe reports and JaCoCo artifact |
 | Contract | Every pull request and main push | Boot jar, fetch `/v3/api-docs`, generate types, diff | Under 5 minutes | Blocks merge on diff | Generated type diff log |
 | E2E and accessibility | Every pull request and main push | 121 Playwright runs on chromium, firefox and mobile-chromium, zero retries | Under 10 minutes, observed about 3.1 minutes with 2 workers | Blocks merge | Trace retained on failure, Playwright report |
 | Security and infrastructure | Every pull request and main push | Trivy fs and config HIGH/CRITICAL, SPDX SBOM, production npm audit high gate, compose config, Terraform validate, monitoring checks, Docker builds | Under 10 minutes | Blocks merge on high or critical finding or invalid config | Scan logs and SBOM |
@@ -72,7 +72,7 @@
 | Check | Command / Procedure | Expected Result / Evidence | Observed Result |
 |---|---|---|---|
 | Focused test reruns | `cd frontend && npx playwright test e2e/journeys.spec.ts e2e/a11y.spec.ts --repeat-each=3` | All targeted runs pass with zero retries | Recorded in [self-critique.md](self-critique.md) |
-| Full backend gate | `cd backend && ./mvnw -B verify` with Java 25 | BUILD SUCCESS, 123 unit and ArchUnit plus 247 integration tests, JaCoCo floors met | Recorded in [self-critique.md](self-critique.md) and pass report |
+| Full backend gate | `cd backend && ./mvnw -B verify` with Java 25 | BUILD SUCCESS, 150 unit and ArchUnit plus 248 integration tests, JaCoCo floors met | Recorded in [self-critique.md](self-critique.md) and pass report |
 | Full frontend gate | `cd frontend && npm run build && npm test && $env:CI='true'; npm run test:e2e` | Build clean, 85 Vitest pass, 121 Playwright pass with retries 0 | Recorded in [self-critique.md](self-critique.md) and pass report |
 | Contract gate | contract-ci workflow on the candidate | Generated API types produce empty diff | Runs in CI; local claim limited to workflow evidence |
 | Data safety scan | Repository search for secrets, real domains and card numbers in test files | Zero real personal data or secrets | Recorded in [test-data-plan.md](test-data-plan.md) |

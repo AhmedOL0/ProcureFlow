@@ -9,10 +9,10 @@ commit, not that it usually passes.
   parent.
 - [ ] `main` is green on GitHub Actions: backend, frontend, contract,
   infrastructure, security.
-- [ ] `cd backend && ./mvnw -B verify` green locally (247 IT + 90
+- [ ] `cd backend && ./mvnw -B verify` green locally (248 IT + 150
   unit/ArchUnit).
 - [ ] `cd frontend && npm run build && npm test` green (85 Vitest).
-- [ ] `cd frontend && npm run test:e2e` green (117 Playwright runs).
+- [ ] `cd frontend && npm run test:e2e` green (121 Playwright runs).
 - [ ] `docker compose config --quiet` and the prod overlay config green.
 - [ ] `terraform fmt -check -recursive && terraform validate` green.
 

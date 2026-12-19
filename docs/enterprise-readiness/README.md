@@ -21,6 +21,6 @@
 | [`08-release-readiness-checklist.md`](08-release-readiness-checklist.md) | Demo, test-environment and first-tenant gates. |
 
 The audit numbers (115 integration tests, 19 Playwright journeys, no
-throttling) describe the October baseline. Current main carries 247
-integration tests, 90 unit/ArchUnit tests, 85 Vitest tests and 116
+throttling) describe the October baseline. Current main carries 248
+integration tests, 150 unit/ArchUnit tests, 85 Vitest tests and 121
 Playwright runs. Do not quote the baseline as the shipped state.

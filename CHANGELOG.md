@@ -28,6 +28,10 @@ portfolio release candidate, not a hosted service.
 - Automated 200% zoom reflow and WCAG text-spacing Playwright checks
   (`frontend/e2e/reflow.spec.ts`) across login and nine authenticated
   page families.
+- Backend test depth: 22 branch-focused `InvoiceService` unit tests,
+  jqwik property tests for money parsing, and `FlywayUpgradeIT` proving a
+  populated v0.1.0-schema (V22) database upgrades to the current head
+  (V23). Suite now 150 unit/ArchUnit and 248 integration tests.
 
 ### Changed
 
