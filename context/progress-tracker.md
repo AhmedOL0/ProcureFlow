@@ -23,6 +23,35 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Local residual closure (2026-12-19)
+
+- `InvoiceServiceTest`: 22 branch-focused unit tests (validation order,
+  duplicate-line aggregation and over-invoice guards, total overflow,
+  match views, payment replay and overpay). Root-caused one wrong
+  expectation during the pass: duplicate fragments sum in a `long`, so the
+  correct oracle is `OVER_INVOICED`, not a quantity overflow.
+- jqwik 1.10.2 added as a test dependency; `MoneyParsePropertiesTest`
+  adds 5 properties (dot/comma/grouped round-trips, over-precision
+  rejection, arbitrary-input exception contract). `.jqwik-database` is
+  gitignored.
+- `FlywayUpgradeIT`: a database populated at V22 (the v0.1.0 tag head)
+  upgrades to V23 with exactly one migration executed and its tenant row
+  intact. No Spring context; own static container per IT-class rule.
+- Gates observed: full unit suite 150 tests BUILD SUCCESS; targeted
+  `verify -Dtest=InvoiceServiceTest,MoneyParsePropertiesTest,MoneyParseTest
+  -Dit.test=FlywayUpgradeIT` BUILD SUCCESS (Checkstyle, Spotless, JaCoCo
+  gates included). Full 248-class IT suite was not re-run; no production
+  code changed.
+- Counts now 150 backend unit/ArchUnit and 248 integration tests;
+  present-tense docs updated (portfolio brief, testing strategy,
+  self-critique current counts, risk-matrix R-2). Dated run records keep
+  their 123/247 counts; `docs/audit/case-study-facts.md` (uncommitted)
+  still needs the same bump when committed.
+- Release verdict unchanged NO-GO: R-6 needs target-hardware
+  rollback/restore, staging smoke, live Brevo and Groq proof and a fresh
+  k6 run; the manual screen-reader pass still needs a human. No external
+  claim was added.
+
 ### Senior-theme evidence pass (2026-12-19)
 
 - Surfaced the existing concurrency proof in

@@ -16,10 +16,11 @@ derived AI history, and a Groq copilot behind a validated provider port.
 - Full flow: request -> approval -> budget reservation -> order -> goods
   receipt -> invoice -> payment, with a 15-minute JWT and rotating
   refresh tokens.
-- 247 integration tests on real PostgreSQL 16 via Testcontainers, 123
+- 248 integration tests on real PostgreSQL 16 via Testcontainers, 150
   unit/ArchUnit tests, 85 Vitest tests, 121 Playwright runs (functional,
-  axe on Chromium, mobile 390x844, reflow and text spacing) and a targeted
-  PIT mutation run at 99% killed.
+  axe on Chromium, mobile 390x844, reflow and text spacing), a targeted
+  PIT mutation run at 99% killed, and a populated-database upgrade test
+  from the v0.1.0 tag schema (V22) to the current head (V23).
 - Concurrency is proven, not asserted: 18 two-thread race tests across 12
   IT classes pin one-winner approval verdicts, a single budget hold,
   create-versus-cancel, over-receive and over-pay, refresh-token reuse, the
@@ -74,7 +75,7 @@ no cache degradation claim is made either way.
 ## CV lines
 
 - Designed and shipped a multi-tenant B2B procurement platform on Java
-  25 LTS / Spring Boot 4.1 and Angular 21, with 247 integration tests and
+  25 LTS / Spring Boot 4.1 and Angular 21, with 248 integration tests and
   real-database concurrency coverage.
 - Hardened correctness: request-order race locking, per-step delegation,
   idempotent payments/receipts, tenant-scoped idempotency keys and
