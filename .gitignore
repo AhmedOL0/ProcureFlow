@@ -19,6 +19,7 @@ Thumbs.db
 
 # ---- Java / Maven ----
 target/
+.jqwik-database
 *.class
 *.jar
 *.war
