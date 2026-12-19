@@ -24,7 +24,7 @@ says which documents are current and which are historical records.
 | [`architecture/multi-tenancy.md`](architecture/multi-tenancy.md) | Tenant isolation strategy and the 404 rule. |
 | [`architecture/security.md`](architecture/security.md) | Authentication, authorisation and the role matrix. |
 | [`architecture/polyglot-mongodb.md`](architecture/polyglot-mongodb.md) | Why MongoDB exists and what it stores. |
-| [`decisions/`](decisions/) | ADR-001 through ADR-015, including the transactional audit outbox and the Java 25 / Spring Boot 4.1 migration. |
+| [`decisions/`](decisions/) | ADR-001 through ADR-016, including the transactional audit outbox, its dead-letter policy and the Java 25 / Spring Boot 4.1 migration. |
 | [`diagrams/architecture.mmd`](diagrams/architecture.mmd) | Mermaid source for the deployment and module diagram. |
 
 ## Contracts and security

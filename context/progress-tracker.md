@@ -23,6 +23,24 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### Senior-theme evidence pass (2026-12-19)
+
+- Surfaced the existing concurrency proof in
+  `docs/portfolio/portfolio-brief.md`: 18 two-thread race tests across 12
+  IT classes (approval verdict, budget hold, order create versus cancel,
+  receipts, payments, refresh reuse, AI quota, uniqueness, idempotency)
+  with named examples. No new test was written because the evidence
+  already exists; the gap was exposure, not coverage.
+- Added a verified failure-modes table to the same brief (AI provider,
+  AI quota, mail, audit outbox, database) and
+  `docs/decisions/ADR-016-audit-outbox-dead-letter.md` recording the
+  dead-letter decision: no automatic drop, retry forever with a one-hour
+  backoff cap, manual resolution through the monitoring runbook.
+- Corrected the brief's stale counts (123 unit/ArchUnit, 121 Playwright,
+  PIT 99%) and its verification date.
+- Redis is not part of the stack (removed 2026-10-14 when no code used
+  it), so no graceful-degradation claim was added.
+
 ### QA findings attack: F-6 envelope, F-7 flake and mutation (2026-12-17)
 
 - F-6 fixed: shared `assertErrorEnvelope` in `AbstractIntegrationTest`

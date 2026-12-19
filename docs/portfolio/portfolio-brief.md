@@ -1,6 +1,6 @@
 # Portfolio and CV brief
 
-Verified against `main` on 2026-12-13. The `v0.1.0` tag remains the
+Verified against `main` at `70d5e50` on 2026-12-17. The `v0.1.0` tag remains the
 release candidate; main carries the post-tag hardening and the Java 25 /
 Spring Boot 4.1 migration. Update the numbers with the release note and
 CI evidence, never from memory.
@@ -16,9 +16,17 @@ derived AI history, and a Groq copilot behind a validated provider port.
 - Full flow: request -> approval -> budget reservation -> order -> goods
   receipt -> invoice -> payment, with a 15-minute JWT and rotating
   refresh tokens.
-- 247 integration tests on real PostgreSQL 16 via Testcontainers, 90
-  unit/ArchUnit tests, 85 Vitest tests, 117 Playwright runs (functional,
-  axe on Chromium, mobile 390x844).
+- 247 integration tests on real PostgreSQL 16 via Testcontainers, 123
+  unit/ArchUnit tests, 85 Vitest tests, 121 Playwright runs (functional,
+  axe on Chromium, mobile 390x844, reflow and text spacing) and a targeted
+  PIT mutation run at 99% killed.
+- Concurrency is proven, not asserted: 18 two-thread race tests across 12
+  IT classes pin one-winner approval verdicts, a single budget hold,
+  create-versus-cancel, over-receive and over-pay, refresh-token reuse, the
+  last AI quota slot and duplicate uniqueness conflicts (for example
+  `ApprovalIT.concurrentDecisionsYieldOneVerdict`,
+  `BudgetIT.concurrentApprovalsOnLimitedBudgetYieldOneHold`,
+  `OrderIT.createAndCancelRaceNeverCreatesAnOrderOnCancelledRequest`).
 - Tenant isolation, four-eyes approval, idempotent money mutations,
   append-only audit trail through a transactional outbox, per-tenant AI
   quota.
@@ -39,6 +47,22 @@ derived AI history, and a Groq copilot behind a validated provider port.
 - Draft privacy and audit redaction as product rules, not afterthoughts.
 - Honest operations: no cloud apply, no fabricated RPO/RTO, no
   blackhole alerts presented as on-call coverage.
+
+## Failure modes
+
+What fails, what the user sees, what recovers it. Each row is backed by the
+code or test named in the last column; nothing here is aspirational.
+
+| What fails | What the user sees | What recovers it |
+| --- | --- | --- |
+| AI provider down, slow or erroring | Copilot shows an error state | 5 s connect and 30 s read timeouts, retry on retryable statuses, then a mapped provider error (`GroqAiProvider`, copilot failure journey in `journeys.spec.ts`) |
+| AI disabled or monthly quota spent | 503 `AI_DISABLED` or 429 `AI_QUOTA_EXCEEDED` in the shared error envelope | Configuration, or the next quota period; the atomic reservation is proven by `AiQuotaIT` |
+| Notification mail down | The in-app notification still arrives; mail is best effort after commit | `MAIL_PROVIDER=log` is the default; there is no mail retry queue by design (`NotificationListener`) |
+| Audit outbox delivery fails | Nothing visible; the audit trail lags | Exponential backoff capped at 1 h, failure and oldest-age alerts, and a documented runbook; rows are never dropped automatically ([ADR-016](../decisions/ADR-016-audit-outbox-dead-letter.md)) |
+| Database unreachable | Requests fail with the shared `INTERNAL_ERROR` envelope; health reports DOWN | Hikari 3 s connection timeout and 30 s socket timeout fail fast instead of pinning request threads |
+
+Redis is not part of this stack (removed 2026-10-14 when no code used it), so
+no cache degradation claim is made either way.
 
 ## Links
 
