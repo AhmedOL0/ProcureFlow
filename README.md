@@ -11,7 +11,7 @@ A buying team uses ProcureFlow to raise a request, get it approved against a rea
 > checklist remains unsigned. The Angular frontend
 > covers every main screen (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 247 integration tests plus 123 unit/ArchUnit tests,
+> the backend carries 248 integration tests plus 150 unit/ArchUnit tests,
 > and the frontend carries 85 Vitest tests plus 121 Playwright runs
 > (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
 > CI. Screenshots below were captured from the seeded demo workspace in
@@ -169,9 +169,9 @@ responses include a `timestamp`.
 Full picture in `docs/testing/strategy.md`. These are the gates I run before
 pushing:
 
-- Backend: `cd backend && ./mvnw verify`: 247 integration tests
+- Backend: `cd backend && ./mvnw verify`: 248 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
-  history) plus 123 unit/ArchUnit tests: auth,
+  history) plus 150 unit/ArchUnit tests: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
   races), budgets (incl. reservation race), orders, invoices,
   notifications, audit, analytics (incl. aggregation bounds), copilot + extraction history, documents (PDF/xlsx export),

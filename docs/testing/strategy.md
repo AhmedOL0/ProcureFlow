@@ -17,13 +17,14 @@ short engineering reference.
 - **Unit and architecture (JUnit 6, Mockito 5, ArchUnit 1.5.1):** pure
   business rules, validators, pricing math, mappers, JWT service and the
   module boundary rules from `docs/architecture/modular-monolith.md`.
-  No Spring context. 123 tests today.
+  No Spring context. 150 tests today, including jqwik property tests
 - **Integration and API (Spring Boot `@SpringBootTest` with random port,
   `TestRestTemplate`, Testcontainers 2 PostgreSQL 16):** full HTTP layer
   against the real migration chain (V1-V23), `ddl-auto=validate`, tenant
   scoping, authorization matrix, idempotency and concurrency races, audit
-  outbox, document export, import scanning and auth flows. 247 tests in 30
-  `*IT` classes today. Each class owns its static container; no MockMvc or
+  outbox, document export, import scanning and auth flows. 248 tests in 31
+  `*IT` classes today (one is the standalone V22-to-V23 upgrade-path test).
+  Each class owns its static container; no MockMvc or
   RestAssured is used.
 - **Contract (openapi-typescript 7.13.0):** `contract-ci` boots the jar with
   API docs enabled, fetches `/v3/api-docs`, generates TypeScript types and
