@@ -6,13 +6,17 @@ FROM maven:3.10-eclipse-temurin-25@sha256:b4410cb65ff3657c711920266bb61a6aa66604
 WORKDIR /app
 COPY pom.xml ./
 # Retry: Maven Central has answered HTTP 429 for the parent POM under CI
-# load (2026-12-13 images job, passed on rerun). Three attempts with a
-# pause cover a transient rate-limit window without hiding real errors.
-RUN attempt=0; until mvn -B -q dependency:go-offline; do \
+# load (2026-12-13 images job, passed on rerun; 2026-12-20 main push failed
+# all three attempts inside a longer rate-limit window). Six attempts with
+# doubling pauses (15s doubling to a 120s cap, plus Maven's own internal
+# retries) cover a multi-minute window without hiding real errors.
+RUN attempt=0; delay=15; until mvn -B -q dependency:go-offline; do \
       attempt=$((attempt + 1)); \
-      if [ "$attempt" -ge 3 ]; then exit 1; fi; \
-      echo "dependency:go-offline attempt $attempt failed (HTTP 429?); retrying in 15s"; \
-      sleep 15; \
+      if [ "$attempt" -ge 6 ]; then exit 1; fi; \
+      echo "dependency:go-offline attempt $attempt failed (HTTP 429?); retrying in ${delay}s"; \
+      sleep "$delay"; \
+      delay=$((delay * 2)); \
+      if [ "$delay" -gt 120 ]; then delay=120; fi; \
     done
 COPY src ./src
 RUN mvn -B -DskipTests package
