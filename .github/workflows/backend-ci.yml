@@ -34,6 +34,21 @@ jobs:
           # setup-java v6 turns the problem matcher off; keep PR annotations.
           problem-matcher: true
 
+      # Maven Central intermittently rate-limits resolution (HTTP 429);
+      # resolve dependencies with retries first so verify itself runs once.
+      - name: Resolve dependencies (retry on Maven Central 429)
+        working-directory: backend
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B dependency:go-offline; then
+              exit 0
+            fi
+            echo "dependency resolution attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          echo "dependency resolution failed after 3 attempts"
+          exit 1
+
       - name: Verify (unit + architecture tests + coverage report)
         working-directory: backend
         run: ./mvnw -B verify

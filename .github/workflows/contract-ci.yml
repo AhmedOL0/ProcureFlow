@@ -63,7 +63,18 @@ jobs:
 
       - name: Package backend (skip tests)
         working-directory: backend
-        run: ./mvnw -B -DskipTests package
+        # Maven Central intermittently rate-limits resolution (HTTP 429);
+        # retry the package step instead of failing the contract check.
+        run: |
+          for attempt in 1 2 3; do
+            if ./mvnw -B -DskipTests package; then
+              exit 0
+            fi
+            echo "mvnw package attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          echo "mvnw package failed after 3 attempts"
+          exit 1
 
       - name: Boot backend with docs enabled
         working-directory: backend
