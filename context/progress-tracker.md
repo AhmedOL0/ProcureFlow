@@ -23,6 +23,19 @@ accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
 
+### jjwt CVE patch (2026-12-27)
+
+- `jjwt.version` 0.12.6 → 0.12.7 in `backend/pom.xml` (+ `AGENTS.md`
+  dependency line). CVE-2026-142242 (HIGH, `jjwt-impl`, unbounded JWE
+  decompression) was published after the 2026-12-21 green run and made
+  `trivy-fs` red on every open PR with no fixed version listed; the
+  codebase signs/verifies JWS only (no JWE use found in `backend/src`),
+  and 0.12.7 is the patch release.
+- Gates observed: full unit suite 150 tests BUILD SUCCESS; targeted
+  `verify -Dit.test=AuthFlowIT,AccountIT,FlywayUpgradeIT` BUILD SUCCESS
+  (41 auth ITs incl. refresh races, `JwtServiceTest` inside unit).
+  Full 248-class IT suite was not re-run; no production code changed.
+
 ### Count sweep (2026-12-19)
 
 - Every present-tense count updated to the post-residual suite (150
