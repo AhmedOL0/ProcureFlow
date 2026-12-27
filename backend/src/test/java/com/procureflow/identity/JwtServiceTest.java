@@ -103,6 +103,27 @@ class JwtServiceTest {
     }
 
     @Test
+    void claimsWithCompressionHeaderAreRejectedWithoutDecompression() {
+        // CVE-2026-142242 mitigation: a signed token carrying a zip header must
+        // be rejected by the cleared compression registry, never decompressed.
+        String compressed = Jwts.builder()
+                .header()
+                .add("zip", "DEF")
+                .and()
+                .subject(UUID.randomUUID().toString())
+                .claim("tenant", "acme")
+                .claim("email", "ada@acme.test")
+                .claim("authorities", java.util.List.of())
+                .issuedAt(new Date())
+                .expiration(new Date(System.currentTimeMillis() + 60_000))
+                .signWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
+                .compact();
+
+        ApiException failure = assertThrows(ApiException.class, () -> jwt.parseAccessToken(compressed));
+        assertEquals("INVALID_TOKEN", failure.getCode());
+    }
+
+    @Test
     void ttlIsExposedInSeconds() {
         assertEquals(900, jwt.accessTokenTtlSeconds());
     }

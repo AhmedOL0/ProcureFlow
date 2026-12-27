@@ -28,13 +28,17 @@ accepted as external presentation tasks, not delivery blockers.
 - `jjwt.version` 0.12.6 → 0.12.7 in `backend/pom.xml` (+ `AGENTS.md`
   dependency line). CVE-2026-142242 (HIGH, `jjwt-impl`, unbounded JWE
   decompression) was published after the 2026-12-21 green run and made
-  `trivy-fs` red on every open PR with no fixed version listed; the
-  codebase signs/verifies JWS only (no JWE use found in `backend/src`),
-  and 0.12.7 is the patch release.
+  `trivy-fs` red on every open PR. No patched jjwt release exists
+  (affected <= 0.13.0, the latest release; GHSA-j78m-9g88-c867), so
+  0.12.7 alone did not clear the scan. The upstream mitigation (clear
+  the parser compression registry) was applied in `JwtServiceImpl`
+  (`zip().clear()`, only available in 0.12.7+) with a regression test,
+  and `.trivyignore` pins the single CVE with its justification and
+  removal condition. The codebase signs/verifies JWS only.
 - Gates observed: full unit suite 150 tests BUILD SUCCESS; targeted
   `verify -Dit.test=AuthFlowIT,AccountIT,FlywayUpgradeIT` BUILD SUCCESS
-  (41 auth ITs incl. refresh races, `JwtServiceTest` inside unit).
-  Full 248-class IT suite was not re-run; no production code changed.
+  (41 auth ITs incl. refresh races); `JwtServiceTest` 10 tests incl. the
+  compression-header rejection. Full 248-class IT suite not re-run.
 
 ### Count sweep (2026-12-19)
 
