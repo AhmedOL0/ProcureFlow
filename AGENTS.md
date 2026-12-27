@@ -136,7 +136,7 @@ ProcureFlow/
   the recipient through tenant-scoped `UserLookup`; bodies never enter logs.
 
 ### Dependencies (pinned in `backend/pom.xml`)
-- Spring Boot 4.1.3 · jjwt 0.12.6 · springdoc 3.3.0 · ArchUnit 1.5.1 ·
+- Spring Boot 4.1.3 · jjwt 0.12.7 · springdoc 3.3.0 · ArchUnit 1.5.1 ·
   JaCoCo 0.8.16 · Flyway 12.4.0 **+ `flyway-database-postgresql`**
   (Flyway ships databases separately — without it Postgres is
   "unsupported"). Boot 4 uses Jackson 3 (`tools.jackson`) and
