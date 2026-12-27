@@ -1,8 +1,9 @@
 # Portfolio and CV brief
 
-Verified against `main` at `70d5e50` on 2026-12-17. The `v0.1.0` tag remains the
+Verified against `main` at `f134bb7` on 2026-12-27 (counts), with the
+2026-12-17 run record at `70d5e50` retained below. The `v0.1.0` tag remains the
 release candidate; main carries the post-tag hardening and the Java 25 /
-Spring Boot 4.1 migration. Update the numbers with the release note and
+Spring Boot 4.2.1 migration. Update the numbers with the release note and
 CI evidence, never from memory.
 
 ## One-line pitch

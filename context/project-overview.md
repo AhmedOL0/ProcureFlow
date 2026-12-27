@@ -15,7 +15,7 @@ AI copilot that explains spend and drafts requests.
 ## Goals
 
 - Demonstrate full-stack engineering hirable by a professional B2B product
-  company: Angular enterprise frontend, Java 25 LTS + Spring Boot 4.1 backend,
+  company: Angular enterprise frontend, Java 25 LTS + Spring Boot 4.2 backend,
   clean modular architecture, real testing, CI/CD, observability.
 - Every increment is demoable, tested and documented. No fake
   production-ready functionality, ever.

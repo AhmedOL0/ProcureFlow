@@ -45,7 +45,7 @@ context file (and this file) in the same change.
 
 ```
 ProcureFlow/
-├── backend/     Spring Boot 4.1 (Java 25), all routes under /api/v1
+├── backend/     Spring Boot 4.2 (Java 25), all routes under /api/v1
 ├── frontend/    Angular 21 SPA (Signals, lazy features), port 4200
 ├── infrastructure/  docker compose, monitoring, terraform skeleton
 ├── docs/        architecture, ADRs, api, testing, security, diagrams, PM

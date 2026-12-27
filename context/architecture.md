@@ -7,7 +7,7 @@ multi-tenancy, security) and `docs/decisions/ADR-001..015`.
 
 ```
 ProcureFlow/
-├── backend/     Spring Boot 4.1 (Java 25), modular monolith, /api/v1
+├── backend/     Spring Boot 4.2 (Java 25), modular monolith, /api/v1
 ├── frontend/    Angular 21 SPA (Signals, lazy features), port 4200
 ├── infrastructure/  docker compose, monitoring, terraform skeleton
 ├── docs/        architecture, ADRs, api, testing, security, diagrams, PM

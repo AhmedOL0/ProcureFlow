@@ -96,7 +96,7 @@ validated, cited outputs, not a chat box that bypasses the domain.
 | Layer | Choice |
 |---|---|
 | Frontend | Angular 21, TypeScript, Signals, RxJS, Reactive Forms, Vitest, Playwright |
-| Backend | Java 25 LTS, Spring Boot 4.1, Security 7, Hibernate 7, Flyway 12, Jackson 3, ArchUnit |
+| Backend | Java 25 LTS, Spring Boot 4.2.1, Security 7, Hibernate 7, Flyway 12, Jackson 3, ArchUnit |
 | Data | PostgreSQL 16 (Flyway V1-V23, no `ddl-auto=create` in prod), MongoDB 8 (AI extraction history only, derived + TTL) |
 | AI | Groq (`openai/gpt-oss-120b`) behind an `AiProvider` port (backend only; needs `GROQ_API_KEY` + `AI_ENABLED=true`) |
 | Mail | Brevo SMTP behind `MailPort` and `NotificationTransport` (log sink by default; needs `MAIL_*` + `MAIL_PROVIDER=smtp`) |

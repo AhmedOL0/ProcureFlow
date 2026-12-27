@@ -62,9 +62,9 @@ exact, not ranges:
 |---|---|---|
 | Node | 24.x | Angular 21 CLI and CI |
 | Angular | 21.x | Node/CLI alignment |
-| Java | 25 LTS | Spring Boot 4.1 line |
+| Java | 25 LTS | Spring Boot 4.2 line |
 | Maven | 3.10.3 wrapper / 3.10.2 builder | wrapper downloads 3.10.3; builder image carries 3.10.2 until its digest moves |
-| Spring Boot | 4.1.x | current stable line; Boot 4.2 is newer but younger |
+| Spring Boot | 4.2.1 | current line on main since the Dependabot bump (2026-12-27); ADR-015 records the original 4.1 decision |
 | Jackson | 3.1.x | Boot 4 default; Jackson 2 defaults kept during the transition |
 | Testcontainers | 2.0.x | Boot 4 BOM and the `testcontainers-*` artifacts |
 | JUnit | 6.0.x | Boot 4 BOM |
