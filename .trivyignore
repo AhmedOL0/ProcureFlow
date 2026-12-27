@@ -1,0 +1,7 @@
+# CVE-2026-142242 (GHSA-j78m-9g88-c867) — jjwt unbounded JWE decompression.
+# No patched jjwt release exists (affected <= 0.13.0, the latest release).
+# This codebase only signs/verifies JWS (JwtServiceImpl) and never parses
+# JWEs; the parser compression registry is cleared (.zip().clear()) so a
+# token with a zip header is rejected before any decompression.
+# Remove this entry when a patched jjwt release ships.
+CVE-2026-142242

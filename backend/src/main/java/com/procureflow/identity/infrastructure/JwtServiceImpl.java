@@ -61,8 +61,14 @@ public class JwtServiceImpl implements JwtService {
     @SuppressWarnings("unchecked")
     public AuthenticatedUser parseAccessToken(String token) {
         try {
+            // CVE-2026-142242 (no patched jjwt release exists): this service only
+            // ever accepts signed tokens, so clear the compression registry to
+            // reject any token carrying a zip header before decompression.
             Claims claims = Jwts.parser()
                     .verifyWith(key)
+                    .zip()
+                    .clear()
+                    .and()
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
