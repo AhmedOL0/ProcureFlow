@@ -139,6 +139,7 @@ export const en = {
     'No verification token found. Open the link from your email. It carries the token.',
   'dashboard.title': 'Procurement overview',
   'dashboard.desc': 'What needs your decision, and where every request stands.',
+  'dashboard.updated': 'Updated {when}',
   'dashboard.newRequest': 'New request',
   'dashboard.loading': 'Loading overview',
   'dashboard.overviewFailed': 'Overview did not load',

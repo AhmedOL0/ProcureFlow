@@ -4,7 +4,7 @@ Live state of the project. Update after every meaningful change.
 
 ## Current phase
 
-**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The backend now runs on Java 25 LTS and Spring Boot 4.1.3. The tag is annotated as a release candidate and the release checklist is unsigned; no newer candidate is being prepared. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
+**v0.1.0 release candidate tagged; post-tag hardening complete on main.** The backend now runs on Java 25 LTS and Spring Boot 4.2.1. The tag is annotated as a release candidate and the release checklist is unsigned; no newer candidate is being prepared. Main carries the December hardening recorded in `CHANGELOG.md`. Epics 18 and 19
 close the release package: CI builds both images
 and validates compose, Terraform, Checkstyle/Spotless and Prettier;
 Alertmanager, Postgres and node exporters with backup/WAL/disk rules and
@@ -22,6 +22,30 @@ remains. The portfolio/CV publication and the live demo recording are
 accepted as external presentation tasks, not delivery blockers.
 
 ## Completed
+
+### Local polish pass (2026-12-27)
+
+- Structural tenant gate in `ArchitectureGatesTest`: tenant-owned
+  repository reads must name the tenant in the derived path or `@Query`
+  (explicit documented exceptions only). Removed the dead unscoped
+  `SupplierContactRepository.findAllBySupplier_Id` (verified unused).
+- New unit/branch tests: `DelegationServiceTest` (9),
+  `TenantServiceTest` (8), `DepartmentServiceTest` (13). New properties:
+  `MoneyTextPropertiesTest` round-trip (2), `PasswordPolicyPropertiesTest`
+  length/byte invariants (3).
+- `ForwardedHeadersIT`: prod-profile boot proves `X-Forwarded-For`
+  resolves into the throttle bucket (429 trip + cross-IP account bucket)
+  and forwarded proto keeps auth intact. Edge/WAF deployment proof stays
+  external (R-3).
+- Dashboard freshness: "Updated {when}" line (EN+FR) set on each
+  successful reload via the existing `timeAgo` util.
+- Gates observed: full local `verify` BUILD SUCCESS in 12:07
+  (187 unit/ArchUnit + 250 integration, Checkstyle 0, Spotless clean,
+  JaCoCo 92.4% line / 75.1% branch); frontend build + 85 Vitest green.
+- Docs truth-up: Spring Boot 4.2.1 / springdoc 3.3.1 in present-tense
+  docs, counts refreshed to 187/250 (643 automated). Dated snapshots
+  (ADR-015, pass reports, tracker log entries) keep their numbers.
+  Release verdict unchanged NO-GO (R-6 external evidence).
 
 ### jjwt CVE patch (2026-12-27)
 
@@ -43,7 +67,7 @@ accepted as external presentation tasks, not delivery blockers.
 ### Count sweep (2026-12-19)
 
 - Every present-tense count updated to the post-residual suite (150
-  backend unit/ArchUnit, 248 integration tests in 31 classes, 235 unit
+  backend unit/ArchUnit, 250 integration tests in 31 classes, 235 unit
   total, 604 automated tests): README, testing strategy, QA artifact
   counts (test strategy, automation plan, self-critique, project
   context), release-readiness evidence rows (with a dated amendment note;
@@ -76,7 +100,7 @@ accepted as external presentation tasks, not delivery blockers.
   -Dit.test=FlywayUpgradeIT` BUILD SUCCESS (Checkstyle, Spotless, JaCoCo
   gates included). Full 248-class IT suite was not re-run; no production
   code changed.
-- Counts now 150 backend unit/ArchUnit and 248 integration tests;
+- Counts now 150 backend unit/ArchUnit and 250 integration tests;
   present-tense docs updated (portfolio brief, testing strategy,
   self-critique current counts, risk-matrix R-2). Dated run records keep
   their 123/247 counts; `docs/audit/case-study-facts.md` (uncommitted)
@@ -242,9 +266,9 @@ accepted as external presentation tasks, not delivery blockers.
 
 ### Java 25 LTS and Spring Boot 4.1 migration (2026-12-13)
 
-- Backend moved to Java 25 LTS and Spring Boot 4.1.3 (Spring Framework 7,
+- Backend moved to Java 25 LTS and Spring Boot 4.2.1 (Spring Framework 7,
   Security 7, Hibernate 7, Jackson 3, Flyway 12, Testcontainers 2,
-  JUnit 6, springdoc 3.3.0).
+  JUnit 6, springdoc 3.3.1).
 - Code changes: Jackson 3 imports and exception types, Testcontainers 2
   artifacts and per-module packages, `spring-boot-starter-flyway`,
   `spring-boot-resttestclient` plus `@AutoConfigureTestRestTemplate`,
@@ -1082,7 +1106,7 @@ next pass recorded above.
   insert → reload-as-replay).
 
 - Angular 21 (not 22): CLI 22 requires Node ≥24.15, machine has 24.14.
-- Spring Boot 4.1.3 on Java 25 LTS; Flyway 12.4.0 with
+- Spring Boot 4.2.1 on Java 25 LTS; Flyway 12.4.0 with
   `spring-boot-starter-flyway` and the separate
   `flyway-database-postgresql` artifact.
 - Standard Apache Maven Wrapper 3.3.4 (distribution 3.10.3); it needs

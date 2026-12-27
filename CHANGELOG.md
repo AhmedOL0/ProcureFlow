@@ -31,7 +31,8 @@ portfolio release candidate, not a hosted service.
 - Backend test depth: 22 branch-focused `InvoiceService` unit tests,
   jqwik property tests for money parsing, and `FlywayUpgradeIT` proving a
   populated v0.1.0-schema (V22) database upgrades to the current head
-  (V23). Suite now 150 unit/ArchUnit and 248 integration tests.
+  (V23). Suite then stood at 150 unit/ArchUnit and 248 integration tests
+  (187/250 after the 2026-12-27 local-polish pass).
 
 ### Changed
 

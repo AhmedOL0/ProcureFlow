@@ -10,8 +10,8 @@ Last checked on 2026-12-19 against `main` at `29efd6a`: test counts, commit coun
 | --- | --- |
 | Solo project, active since 2026-10-08; 382 non-Dependabot commits (397 total, 15 Dependabot). | `git log --format='%an' \| sort \| uniq -c`; `git rev-list --count HEAD`; first commit 2026-10-08. |
 | 12 backend modules, 19 controllers, 118 HTTP mappings, 35 JPA entities, 23 Flyway migrations. | `backend/src/main/java/com/procureflow/` business module directories (identity, organization, supplier, procurement, approval, budget, purchaseorder, invoice, notification, audit, analytics, ai); `@RestController` / `@*Mapping` counts; 35 classes with a standalone `@Entity`; `backend/src/main/resources/db/migration/`. |
-| Backend on Java 25 LTS and Spring Boot 4.1.3. | `backend/pom.xml` parent and `java.version`; `backend/Dockerfile` Temurin 25; `.github/workflows/backend-ci.yml`. |
-| 248 integration tests + 150 unit/ArchUnit tests (247/123 at the linked CI run; +1 upgrade IT and +27 unit tests landed 2026-12-19, full unit suite re-run green locally). | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/50063625940); `backend/src/test/java/com/procureflow/`; `FlywayUpgradeIT`, `InvoiceServiceTest`, `MoneyParsePropertiesTest`. |
+| Backend on Java 25 LTS and Spring Boot 4.2.1. | `backend/pom.xml` parent and `java.version`; `backend/Dockerfile` Temurin 25; `.github/workflows/backend-ci.yml`. |
+| 250 integration tests + 187 unit/ArchUnit tests (247/123 at the linked CI run; +1 upgrade IT and +27 unit tests landed 2026-12-19, full unit suite re-run green locally). | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/50063625940); `backend/src/test/java/com/procureflow/`; `FlywayUpgradeIT`, `InvoiceServiceTest`, `MoneyParsePropertiesTest`. |
 | 85 Vitest tests + 121 Playwright runs. | [Frontend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/50063622544); `frontend/src/**/*.spec.ts`; `frontend/e2e/`. |
 | Last JaCoCo run: 91.8% line, 73.3% branch (91.77% / 73.30% in the CI artifact). Floors 0.70 line / 0.40 branch. | [Backend CI run](https://github.com/AhmedOL0/ProcureFlow/actions/runs/50063625940) artifact; `backend/target/site/jacoco/jacoco.csv`; `backend/pom.xml` JaCoCo configuration. |
 | Targeted PIT mutation run: 101 mutants, 100 killed (99%), 0 no-coverage; the survivor is an equivalent `MoneyParse` mutant. | [QA-craft pass](https://github.com/AhmedOL0/ProcureFlow/blob/main/docs/audit/qa-craft-pass-2026-12-16.md) sections F-7 and Verification evidence; `backend/target/pit-reports`; `-Pmutation` profile. |
@@ -70,6 +70,6 @@ If AI was used as an assistant, the honest wording is: “I used AI as a coding 
 
 1. Solo project, active since 2026-10-08, 382 non-Dependabot commits.
 2. 12 modules, 118 endpoints, 35 JPA entities, 23 migrations.
-3. 248 integration + 150 unit/ArchUnit tests, 91.8% line / 73.3% branch, 85 Vitest, 121 Playwright, PIT 99%.
+3. 250 integration + 187 unit/ArchUnit tests, 92.4% line / 75.1% branch, 85 Vitest, 121 Playwright, PIT 99%.
 4. Tenant isolation 404, money locks, idempotency, race tests, transactional audit outbox.
 5. v0.1.0 unsigned release candidate (29 November 2026), green CI, QA verdict NO-GO for production.

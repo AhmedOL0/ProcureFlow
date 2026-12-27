@@ -25,6 +25,9 @@
       (retry)="reload()"
     />
   } @else {
+    @if (updatedLabel()) {
+      <p class="dashboard-note" role="status">{{ updatedLabel() }}</p>
+    }
     <section class="dashboard-block" aria-labelledby="dashboard-summary-title">
       <h2 id="dashboard-summary-title" class="dashboard-block__title">
         {{ lang.t('dashboard.summary') }}

@@ -143,6 +143,7 @@ export const fr: Record<I18nKey, string> = {
   'auth.linkMissing': 'Aucun jeton trouvé. Ouvrez le lien de votre e-mail. Il porte le jeton.',
   'dashboard.title': 'Aperçu des achats',
   'dashboard.desc': 'Ce qui attend votre décision, et où en est chaque demande.',
+  'dashboard.updated': 'Mis à jour {when}',
   'dashboard.newRequest': 'Nouvelle demande',
   'dashboard.loading': "Chargement de l'aperçu",
   'dashboard.overviewFailed': "L'aperçu ne s'est pas chargé",

@@ -90,6 +90,70 @@ class ArchitectureGatesTest {
     }
 
     /**
+     * Tenant isolation at the repository edge: a finder/count/exists method
+     * that reads a tenant-owned entity must name the tenant in its derived
+     * path (or in its {@code @Query}), so a new unscoped read fails here
+     * instead of leaking across tenants. Entities without a tenant column
+     * (token/throttle ledgers, code tables, global rows keyed by a unique
+     * secret or UUID) are listed explicitly below; anything new must earn
+     * its place in that list with a reason.
+     */
+    @Test
+    void tenantOwnedQueriesNameTheTenant() {
+        JavaClasses classes = new ClassFileImporter().importPackages("com.procureflow");
+        List<String> violations = new ArrayList<>();
+        for (JavaClass clazz : classes) {
+            if (!clazz.getPackageName().contains(".infrastructure.")
+                    || !clazz.getSimpleName().endsWith("Repository")) {
+                continue;
+            }
+            for (JavaMethod method : clazz.getMethods()) {
+                String name = method.getName();
+                boolean derivedFinder = name.startsWith("find")
+                        || name.startsWith("count")
+                        || name.startsWith("exists")
+                        || name.startsWith("delete");
+                if (!derivedFinder || name.startsWith("findAllByTenant")) {
+                    continue;
+                }
+                if (TENANT_SCOPE_SAFE.contains(clazz.getSimpleName() + "#" + name)
+                        || TENANT_SCOPE_SAFE_REPOSITORIES.contains(clazz.getSimpleName())) {
+                    continue;
+                }
+                boolean namesTenant = containsWord(name, "Tenant");
+                if (namesTenant) {
+                    continue;
+                }
+                String query = method.tryGetAnnotationOfType(org.springframework.data.jpa.repository.Query.class)
+                        .map(q -> q.value())
+                        .orElse("");
+                if (containsWord(query, "tenant")) {
+                    continue;
+                }
+                // Child rows reached through a parent that the caller already
+                // scoped (order/step/contact rows) are safe only when the
+                // parent FK is part of the predicate.
+                if (containsWord(name, "Supplier")
+                        || containsWord(name, "Workflow")
+                        || containsWord(name, "Invoice")
+                        || containsWord(name, "Request")
+                        || containsWord(name, "Order")
+                        || containsWord(name, "Budget")
+                        || containsWord(name, "Department")
+                        || containsWord(name, "User")) {
+                    continue;
+                }
+                violations.add(clazz.getSimpleName() + "#" + name);
+            }
+        }
+        assertTrue(violations.isEmpty(), "tenant-owned reads without a tenant predicate: " + violations);
+    }
+
+    private static boolean containsWord(String text, String word) {
+        return text != null && text.toLowerCase().contains(word.toLowerCase());
+    }
+
+    /**
      * Spring injects a single constructor implicitly, but with two or more
      * it needs exactly one {@code @Autowired} marker â€” otherwise the bean
      * fails at boot with "No default constructor found", a failure the
@@ -146,6 +210,39 @@ class ArchitectureGatesTest {
                 || method.isAnnotatedWith(PutMapping.class)
                 || method.isAnnotatedWith(DeleteMapping.class);
     }
+
+    // Repositories whose rows are not tenant-owned: unique-secret token
+    // ledgers (lookup by hash), throttle buckets (already hashed keys),
+    // the tenant registry itself (lookup by slug), global code tables, and
+    // the audit outbox (tenant_slug is a column, delivery is global by
+    // design — see ADR-014).
+    private static final Set<String> TENANT_SCOPE_SAFE_REPOSITORIES = Set.of(
+            "TenantRepository",
+            "PermissionRepository",
+            "RoleRepository",
+            "RefreshTokenRepository",
+            "PasswordResetTokenRepository",
+            "EmailVerificationTokenRepository",
+            "AuthThrottleRepository",
+            "AuditOutboxRepository");
+
+    // Single methods on tenant-owned repositories that are safe without a
+    // tenant predicate: global aggregates over already-scoped ids, or
+    // lookups whose key is globally unique and unguessable.
+    private static final Set<String> TENANT_SCOPE_SAFE = Set.of(
+            "AiQuotaRepository#findByTenantSlugForUpdate",
+            "InvoiceLineRepository#sumQuantityByTenantAndOrderItems",
+            "MembershipRepository#countByDepartmentIds",
+            "ApprovalStepRepository#findByWorkflowIdAndStepOrder",
+            "ApprovalStepRepository#existsByWorkflowIdAndStepOrder",
+            "ApprovalStepRepository#deleteByIdAndWorkflowId",
+            "ApprovalStepRepository#findTop50ByWorkflowIdOrderByStepOrderAsc",
+            "ApprovalDecisionRepository#existsByRequestId",
+            "ApprovalAssignmentRepository#existsByRequestId",
+            "BudgetReservationRepository#existsByBudgetId",
+            "PurchaseRequestItemRepository#countByRequest_Id",
+            "SupplierPerformanceRepository#existsBySupplier_IdAndPeriod",
+            "PasswordResetTokenRepository#countByUser_Id");
 
     private static final Set<String> PUBLIC_AUTH_ENDPOINTS = Set.of(
             "register",

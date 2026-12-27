@@ -47,8 +47,7 @@ short engineering reference.
 
 ## Gates
 
-- `backend-ci`: `./mvnw -B verify` runs Checkstyle, Spotless, 150
-  unit/ArchUnit tests, 248 integration tests and JaCoCo. Coverage floors are
+- `backend-ci`: `./mvnw -B verify` runs Checkstyle, Spotless, 187 unit/ArchUnit tests, 250 integration tests and JaCoCo. Coverage floors are
   line 0.70 and branch 0.40; per-module floors remain future work.
 - `contract-ci`: generated API types match the live contract.
 - `frontend-ci`: `npm run build`, `npm test` (85), `playwright test` (121

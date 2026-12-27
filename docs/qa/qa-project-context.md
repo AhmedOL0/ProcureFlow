@@ -1,7 +1,7 @@
 # QA Project Context
 
 - **Project / product:** ProcureFlow, an AI-assisted multi-tenant B2B procurement and supplier management SaaS covering request to approval, order, receipt, invoice, payment, budget and audit.
-- **Repository / paths:** Monorepo at the repository root: `backend/` (Spring Boot 4.1.3, Java 25), `frontend/` (Angular 21 SPA), `infrastructure/` (compose, monitoring, Terraform skeleton, k6), `docs/` and `context/`.
+- **Repository / paths:** Monorepo at the repository root: `backend/` (Spring Boot 4.2.1, Java 25), `frontend/` (Angular 21 SPA), `infrastructure/` (compose, monitoring, Terraform skeleton, k6), `docs/` and `context/`.
 - **Last verified:** 2026-12-16
 - **Owner / maintainers:** ProcureFlow maintainer (solo project owner)
 - **Status:** Current, with explicit unknowns listed in section 9
@@ -30,7 +30,7 @@ Evidence labels used in this file: `OBSERVED` (with source path or command), `CO
 | Area | Choice / version | Source / evidence |
 |---|---|---|
 | Frontend | Angular 21.2.27, Angular Material 21.2.14, TypeScript, Signals, RxJS, Reactive Forms, ECharts 6.1.0 | `OBSERVED` in `frontend/package.json` and `context/ui-context.md` |
-| Backend / API | Java 25 LTS, Spring Boot 4.1.3, Spring Framework 7, Security 7, Hibernate 7, Jackson 3, springdoc 3.3.0, REST under `/api/v1` | `OBSERVED` in `backend/pom.xml` and `docs/decisions/ADR-015-java-25-spring-boot-4.md` |
+| Backend / API | Java 25 LTS, Spring Boot 4.2.1, Spring Framework 7, Security 7, Hibernate 7, Jackson 3, springdoc 3.3.1, REST under `/api/v1` | `OBSERVED` in `backend/pom.xml` and `docs/decisions/ADR-015-java-25-spring-boot-4.md` |
 | Data stores / queues | PostgreSQL 16 with Flyway V1-V23 and `ddl-auto=validate`; MongoDB 8 optional for derived AI extraction history; transactional outbox tables in PostgreSQL | `OBSERVED` in `backend/src/main/resources/db/migration/`, `docker-compose.yml`, `backend/src/main/resources/application.yml` |
 | Hosting / observability | Local Docker Compose, production-shape overlay with TLS edge, Prometheus and Alertmanager configs, Grafana starter dashboard; Terraform is a validate-only skeleton. No cloud deployment exists. | `OBSERVED` in `docker-compose.yml`, `docker-compose.prod.yml`, `infrastructure/`, `docs/operations/` |
 | Repo layout | Modular monolith backend with domain packages and ArchUnit boundaries; single Angular SPA; monorepo root with infra and docs | `OBSERVED` in `backend/src/main/java/com/procureflow/` and `ArchitectureRulesTest` |

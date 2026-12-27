@@ -22,5 +22,5 @@
 
 The audit numbers (115 integration tests, 19 Playwright journeys, no
 throttling) describe the October baseline. Current main carries 248
-integration tests, 150 unit/ArchUnit tests, 85 Vitest tests and 121
+integration tests, 187 unit/ArchUnit tests, 85 Vitest tests and 121
 Playwright runs. Do not quote the baseline as the shipped state.
