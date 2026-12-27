@@ -20,8 +20,6 @@ public interface SupplierContactRepository extends JpaRepository<SupplierContact
     @Query("select c from SupplierContact c where c.id = :id and c.supplier.tenant.slug = :slug")
     Optional<SupplierContact> findByIdAndTenantSlug(@Param("id") UUID id, @Param("slug") String slug);
 
-    List<SupplierContact> findAllBySupplier_Id(UUID supplierId);
-
     @Query("select c from SupplierContact c where c.supplier.id in :supplierIds"
             + " order by c.supplier.id, c.primary desc, c.name")
     List<SupplierContact> findAllBySupplierIds(@Param("supplierIds") Collection<UUID> supplierIds);

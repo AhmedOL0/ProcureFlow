@@ -5,13 +5,13 @@ Multi-tenant procurement and supplier management, built as one Spring Boot API a
 A buying team uses ProcureFlow to raise a request, get it approved against a real budget, order from a supplier, receive the goods, and match the invoice before payment. The AI copilot explains spend and drafts requests from plain text. One backend serves many tenants, and tenant data never crosses the boundary.
 
 > Status: **v0.1.0 release candidate, unsigned (tagged 29 November 2026).**
-> Main now runs on Java 25 LTS and Spring Boot 4.1.3 and carries the
+> Main now runs on Java 25 LTS and Spring Boot 4.2.1 and carries the
 > post-tag hardening recorded in `CHANGELOG.md`. That is maintenance,
 > not release signing: no newer candidate or tag exists and the v0.1.0
 > checklist remains unsigned. The Angular frontend
 > covers every main screen (dashboard, workspace, procurement,
 > fulfillment, budgets, analytics, copilot, admin) against the real API;
-> the backend carries 248 integration tests plus 150 unit/ArchUnit tests,
+> the backend carries 250 integration tests plus 187 unit/ArchUnit tests,
 > and the frontend carries 85 Vitest tests plus 121 Playwright runs
 > (counts below). JaCoCo floors (line 0.70 / branch 0.40) are enforced in
 > CI. Screenshots below were captured from the seeded demo workspace in
@@ -169,9 +169,9 @@ responses include a `timestamp`.
 Full picture in `docs/testing/strategy.md`. These are the gates I run before
 pushing:
 
-- Backend: `cd backend && ./mvnw verify`: 248 integration tests
+- Backend: `cd backend && ./mvnw verify`: 250 integration tests
   (Testcontainers over real PostgreSQL 16, plus MongoDB for extraction
-  history) plus 150 unit/ArchUnit tests: auth,
+  history) plus 187 unit/ArchUnit tests: auth,
   tenant isolation, suppliers (incl. xlsx/csv import + antivirus scan), procurement, approvals (incl. decision
   races), budgets (incl. reservation race), orders, invoices,
   notifications, audit, analytics (incl. aggregation bounds), copilot + extraction history, documents (PDF/xlsx export),

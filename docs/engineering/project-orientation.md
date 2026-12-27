@@ -42,7 +42,7 @@ session context in `context/`, and delivery evidence in `docs/audit/`.
 | Concern | Choice / version | Constraint or reason | Verified in |
 |---|---|---|---|
 | Language/runtime | Java 25 LTS | Stability-first LTS; not Java 27 | `backend/pom.xml`, `backend/Dockerfile` |
-| Framework | Spring Boot 4.1.3 | Mature 4.x line; Framework 7, Security 7, Hibernate 7, Jackson 3 | `backend/pom.xml` |
+| Framework | Spring Boot 4.2.1 | Mature 4.x line; Framework 7, Security 7, Hibernate 7, Jackson 3 | `backend/pom.xml` |
 | Frontend | Angular 21.2, TypeScript strict, Signals | Angular CLI 22 needs Node >=24.15; this machine has 24.14 | `frontend/package.json` |
 | Data stores | PostgreSQL 16; MongoDB 8 | PostgreSQL is the system of record; Mongo is derived + TTL | `docker-compose.yml`, `application.yml` |
 | Migrations | Flyway 12.4, `ddl-auto=validate` | Append-only V1-V23; never restart older code on a newer schema | `backend/src/main/resources/db/migration/` |

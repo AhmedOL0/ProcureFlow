@@ -5,7 +5,7 @@ commit, not that it usually passes.
 
 ## Code and tests
 
-- [ ] Backend runs on JDK 25 (`java -version`) with the Spring Boot 4.1.3
+- [ ] Backend runs on JDK 25 (`java -version`) with the Spring Boot 4.2.1
   parent.
 - [ ] `main` is green on GitHub Actions: backend, frontend, contract,
   infrastructure, security.

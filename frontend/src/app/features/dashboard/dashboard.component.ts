@@ -100,6 +100,11 @@ export class DashboardComponent {
   private readonly canSeeInvoices = this.auth.hasAuthority('invoice:read');
 
   protected readonly loading = signal(true);
+  protected readonly updatedAt = signal<string | null>(null);
+  protected readonly updatedLabel = computed(() => {
+    const at = this.updatedAt();
+    return at ? this.lang.tx('dashboard.updated', { when: timeAgo(at) }) : '';
+  });
   protected readonly failure = signal<ApiFailure | null>(null);
   protected readonly problemText = computed(() => {
     const failure = this.failure();
@@ -357,6 +362,7 @@ export class DashboardComponent {
         this.recent.set(recent.rows);
         this.activeSuppliers.set(found.total);
         this.openOrders.set(sent.total + partial.total);
+        this.updatedAt.set(new Date().toISOString());
         this.loading.set(false);
         this.loadFinance();
       },

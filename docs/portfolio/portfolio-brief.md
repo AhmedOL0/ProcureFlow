@@ -8,7 +8,7 @@ CI evidence, never from memory.
 ## One-line pitch
 
 ProcureFlow is a multi-tenant procure-to-pay SaaS: Angular 21 SPA,
-Spring Boot 4.1 / Java 25 LTS modular monolith, PostgreSQL, MongoDB for
+Spring Boot 4.2.1 / Java 25 LTS modular monolith, PostgreSQL, MongoDB for
 derived AI history, and a Groq copilot behind a validated provider port.
 
 ## What is real
@@ -16,8 +16,7 @@ derived AI history, and a Groq copilot behind a validated provider port.
 - Full flow: request -> approval -> budget reservation -> order -> goods
   receipt -> invoice -> payment, with a 15-minute JWT and rotating
   refresh tokens.
-- 248 integration tests on real PostgreSQL 16 via Testcontainers, 150
-  unit/ArchUnit tests, 85 Vitest tests, 121 Playwright runs (functional,
+- 250 integration tests on real PostgreSQL 16 via Testcontainers, 187 unit/ArchUnit tests, 85 Vitest tests, 121 Playwright runs (functional,
   axe on Chromium, mobile 390x844, reflow and text spacing), a targeted
   PIT mutation run at 99% killed, and a populated-database upgrade test
   from the v0.1.0 tag schema (V22) to the current head (V23).
@@ -75,7 +74,7 @@ no cache degradation claim is made either way.
 ## CV lines
 
 - Designed and shipped a multi-tenant B2B procurement platform on Java
-  25 LTS / Spring Boot 4.1 and Angular 21, with 248 integration tests and
+  25 LTS / Spring Boot 4.1 and Angular 21, with 250 integration tests and
   real-database concurrency coverage.
 - Hardened correctness: request-order race locking, per-step delegation,
   idempotent payments/receipts, tenant-scoped idempotency keys and

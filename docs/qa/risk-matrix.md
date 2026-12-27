@@ -73,7 +73,7 @@
 - **Blast radius:** All tenants whose records are exposed; procurement requests, suppliers, budgets, orders, invoices, audit rows and exports are confidential business data.
 - **Detection method:** TenantIsolationIT, AuthorizationMatrixIT, DocumentExportIT cross-tenant cases and ArchUnit boundaries; no production monitoring exists yet because no production deployment exists.
 - **Current mitigation / tests:** TenantFilter populates TenantContext and clears it in finally; repositories use tenant-scoped queries; cross-tenant reads and writes answer 404 before permission checks; drafts are visible only to requester and tenant admins; audit outbox is tenant-scoped.
-- **Gap:** Permission-matrix negative paths in `AuthorizationMatrixIT` and `TenantIsolationIT` now assert the full error envelope (status, exact code, non-blank message and traceId, no exception text) through the shared `assertErrorEnvelope` helper, and `RestExceptionHandlerTest` pins every handler mapping. A new endpoint still depends on reviewer discipline plus ArchUnit and IT coverage rather than a generated tenant-scope check.
+- **Gap:** Permission-matrix negative paths in `AuthorizationMatrixIT` and `TenantIsolationIT` now assert the full error envelope (status, exact code, non-blank message and traceId, no exception text) through the shared `assertErrorEnvelope` helper, and `RestExceptionHandlerTest` pins every handler mapping. A structural gate now requires tenant-owned repository reads to name the tenant in the derived path or Query (documented exceptions only), complementing ArchUnit and IT coverage (2026-12-27).
 
 ### R-2 Money-path correctness and idempotency (Score 10, High)
 
@@ -82,7 +82,7 @@
 - **Blast radius:** Budgets, purchase requests, orders, invoices and payment records for affected tenants; financial reporting and audit trail become wrong.
 - **Detection method:** OrderIT, BudgetIT, InvoiceIT, ApprovalIT and ProcurementIT two-thread race tests, idempotency replay assertions, server-side totals and durable read-backs; integration tests fail on duplicate effects.
 - **Current mitigation / tests:** Row locks on money-moving paths; per-tenant unique clientReference for receipts and payments; Idempotency-Key scoped to tenant and requester with REQUIRES_NEW loser handling; immutable decisions; budget reservation released on cancel; integer minor units with ISO currency; mixed currencies split.
-- **Gap:** A targeted PIT mutation gate now covers the pure money, password, JWT and AI-validation helpers (99% killed, one equivalent survivor) via the `mutation` Maven profile. Property-based tests now cover the money-parsing helpers (jqwik, 5 properties) and InvoiceService gained 22 branch-focused unit tests (2026-12-19); property coverage beyond money parsing is still future work.
+- **Gap:** A targeted PIT mutation gate now covers the pure money, password, JWT and AI-validation helpers (99% killed, one equivalent survivor) via the `mutation` Maven profile. Property-based tests now cover the money-parsing helpers (jqwik, 5 properties) and InvoiceService gained 22 branch-focused unit tests (2026-12-19); property coverage now also spans MoneyText round-trips and PasswordPolicy invariants (2026-12-27); widening further stays future work.
 
 ### R-3 Authentication and session lifecycle (Score 10, High)
 
